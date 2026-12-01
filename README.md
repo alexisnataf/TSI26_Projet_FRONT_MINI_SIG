@@ -21,5 +21,5 @@ GDAL ..."
 1. Pour chaque fonctionnalité veuillez créer une branche spécifique en suivant cette ordre : <br>
    **git checkout main <br>
    git pull <br>
-   git checkout -b n<USnumero_nom_de_la_branche>** <br> 
+   git checkout -b <USnumero_nom_de_la_branche>** <br> 
 3. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
