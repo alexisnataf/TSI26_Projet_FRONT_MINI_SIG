@@ -5,24 +5,29 @@
 
 ## Build and Run
 
-bash``` git clone https://github.com/alexisnataf/TSI26_Projet_FRONT_MINI_SIG.git <br>
-cd TSI26_Projet_FRONT_MINI_SIG <br>
-cmake -S . -B build <br>
-cmake --build build <br>
-./build/projet_geomatique <br> 
+```
+git clone https://github.com/alexisnataf/TSI26_Projet_FRONT_MINI_SIG.git
+cd TSI26_Projet_FRONT_MINI_SIG
+cmake -S . -B build
+cmake --build build
+./build/projet_geomatique 
 ```
 
 Vous devez avoir sur le terminal :
 
-"Projet géomatique TSI26 Front OK <br>
+```
+"Projet géomatique TSI26 Front OK
 GDAL ..."
+```
 
 ## Indispensables 
 
-1. Pour chaque fonctionnalité veuillez créer une branche spécifique en suivant cette ordre : <br>
-   **git checkout main <br>
-   git pull <br>
-   git checkout -b <USnumero_nom_de_la_branche>** <br> 
+1. Pour chaque fonctionnalité veuillez créer une branche spécifique en suivant cette ordre :
+```
+   git checkout main
+   git pull
+   git checkout -b <USnumero_nom_de_la_branche>
+```
 3. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
 
 
