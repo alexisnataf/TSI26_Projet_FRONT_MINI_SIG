@@ -9,6 +9,14 @@ FetchContent_Declare(geoback
     GIT_TAG v0.1)
 FetchContent_MakeAvailable(geoback)
 file(GLOB_RECURSE FRONT_SRC CONFIGURE_DEPENDS src/*.cpp)
-add_executable(projet_geomatique ${FRONT_SRC})
+add_executable(projet_geomatique ${FRONT_SRC}
+    src/layer_manager.h
+        src/layer.h)
 
 target_link_libraries(projet_geomatique PRIVATE geoback)
+
+add_executable(test_layer_manager
+    tests/test_layer_manager.cpp
+    src/layer_manager.cpp
+)
+target_include_directories(test_layer_manager PRIVATE src)
