@@ -19,6 +19,10 @@ add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG})
 
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
+find_package(Qt6 REQUIRED COMPONENTS Qml)
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
+
 target_link_libraries(projet_geomatique PRIVATE Qt6::Widgets)
+target_link_libraries(projet_geomatique PRIVATE Qt6::Qml)
+
