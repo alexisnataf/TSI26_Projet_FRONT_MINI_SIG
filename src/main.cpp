@@ -1,4 +1,5 @@
 #include <iostream>
+#include "export.h"
 #include "geoback/version.hpp"
 #include "qapplication.h"
 #include "mainwindow.h"
@@ -11,7 +12,9 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     MainWindow w;
-    w.show(); // Affiche la fenêtre principale
+    ExportWindow expw;
+    w.show();
+    expw.show();    // Affiche la fenêtre principale
 
     return app.exec(); // Lance la boucle d'événements
 }

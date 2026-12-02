@@ -12,7 +12,6 @@ class QDialogButtonBox;
 bool exportShapefile(const QString &path);
 bool exportRaster(const QString &path);
 
-
 class ExportWindow : public QMainWindow
 {
 public:
