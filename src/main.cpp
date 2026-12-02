@@ -13,8 +13,8 @@ int main(int argc, char *argv[]) {
 
     MainWindow w;
     ExportWindow expw;
-    w.show();
-    expw.show();    // Affiche la fenêtre principale
+    w.show();  // Affiche la fenêtre principale
+    expw.show();
 
     return app.exec(); // Lance la boucle d'événements
 }

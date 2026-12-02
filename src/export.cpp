@@ -17,13 +17,13 @@
 bool exportShapefile(const QString &path)
 {
     Q_UNUSED(path);
-    return false; // pas encore implémenté
+    return false; // pas encore implemente
 }
 
 bool exportRaster(const QString &path)
 {
     Q_UNUSED(path);
-    return false; // pas encore implémenté
+    return false; // pas encore implemente
 }
 
 
@@ -31,7 +31,7 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 {
     QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
-    setWindowTitle("MainWindow");
+    setWindowTitle("Exporter");
     resize(525, 325);
 
     auto *central = new QWidget(this);
