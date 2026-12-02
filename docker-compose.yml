@@ -2,7 +2,7 @@ services:
   db:
     image: 3dcitydb/3dcitydb-pg:5-alpine
     environment:
-      SRID: 2154
+      SRID: 3946
       POSTGRES_PASSWORD: postgres
     ports:
       - "5433:5432"
