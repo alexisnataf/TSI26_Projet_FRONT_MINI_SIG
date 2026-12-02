@@ -2,6 +2,9 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QVector>
+
+class LayerPanel;
 
 namespace Ui {
 class MainWindow;
@@ -15,8 +18,15 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+private slots:
+    void onLayerVisibilityChanged(int id, bool visible);
+    void onLayerOrderChanged(const QVector<int>& idsTopToBottom);
+
 private:
+    void setupLayerPanel();
+
     Ui::MainWindow *ui;
+    LayerPanel *m_layerPanel = nullptr;
 };
 
 #endif // MAINWINDOW_H

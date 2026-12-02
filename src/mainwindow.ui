@@ -146,7 +146,7 @@
      </rect>
     </property>
     <property name="title">
-     <string>Layers</string>
+     <string>Couches :</string>
     </property>
     <widget class="QWidget" name="verticalLayoutWidget">
      <property name="geometry">
