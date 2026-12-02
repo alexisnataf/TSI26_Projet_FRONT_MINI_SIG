@@ -1,11 +1,21 @@
-import QtQuick
-import QtLocation
-import QtPositioning
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtLocation 5.15
+import QtPositioning 5.15
 
-Window {
+ApplicationWindow {
+    width: Qt.platform.os == "android" ? Screen.width : 512
+    height: Qt.platform.os == "android" ? Screen.height : 512
+    visible: true
+
     Plugin {
         id: mapPlugin
-        name: "osm"
+        name: "osm" // "mapboxgl", "esri", ...
+        // specify plugin parameters if necessary
+        // PluginParameter {
+        //     name:
+        //     value:
+        // }
     }
 
     Map {
@@ -14,7 +24,7 @@ Window {
         plugin: mapPlugin
         center: QtPositioning.coordinate(59.91, 10.75) // Oslo
         zoomLevel: 14
-        property geoCoordinate startCentroid
+        property var startCentroid
 
         PinchHandler {
             id: pinch
@@ -42,11 +52,6 @@ Window {
                              : PointerDevice.Mouse
             rotationScale: 1/120
             property: "zoomLevel"
-        }
-        DragHandler {
-            id: drag
-            target: null
-            onTranslationChanged: (delta) => map.pan(-delta.x, -delta.y)
         }
         Shortcut {
             enabled: map.zoomLevel < map.maximumZoomLevel
