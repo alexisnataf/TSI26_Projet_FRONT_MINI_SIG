@@ -1,7 +1,10 @@
 # Les Règles pour tous 
 ## Ubuntu : 
 
-**sudo apt update && sudo apt install build-essential cmake libgdal-dev**
+```
+sudo apt update && sudo apt install build-essential cmake libgdal-dev
+sudo apt install qt6-base-dev  
+```
 
 ## Build and Run
 
@@ -28,7 +31,9 @@ GDAL ..."
    git pull
    git checkout -b <USnumero_nom_de_la_branche>
 ```
-3. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
+2. Il est fortement commandé de mettre à jour Qt pour avoir Qt6 :
+   **sudo apt install qt6-base-dev**
+4. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
 
 
 ## Diagramme UML
