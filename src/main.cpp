@@ -12,9 +12,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     MainWindow w;
-    ExportWindow expw;
-    w.show();  // Affiche la fenêtre principale
-    expw.show();
 
+    w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
 }

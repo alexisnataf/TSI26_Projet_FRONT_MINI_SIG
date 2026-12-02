@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "export.h"
 #include <QMainWindow>
 #include <QVector>
 
@@ -27,6 +28,8 @@ private:
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    ExportWindow *expw; //afficher la fenetre d'export
+
 };
 
 #endif // MAINWINDOW_H
