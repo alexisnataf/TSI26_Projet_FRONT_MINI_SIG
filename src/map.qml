@@ -3,10 +3,7 @@ import QtQuick.Controls 2.15
 import QtLocation 5.15
 import QtPositioning 5.15
 
-ApplicationWindow {
-    width: Qt.platform.os == "android" ? Screen.width : 512
-    height: Qt.platform.os == "android" ? Screen.height : 512
-    visible: true
+Item {
 
     Plugin {
         id: mapPlugin

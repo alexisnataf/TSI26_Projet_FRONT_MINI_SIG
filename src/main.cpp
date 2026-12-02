@@ -13,16 +13,17 @@ int main(int argc, char *argv[]) {
 
     QApplication app(argc, argv);
 
-    QQmlApplicationEngine engine("./src/map.qml");
+    /*
+    QQmlApplicationEngine engine("../src/map.qml");
     QObject *rootObject = engine.rootObjects().first();
     QQuickWindow *qmlWindow = qobject_cast<QQuickWindow *>(rootObject);
     QWidget *container = QWidget::createWindowContainer(qmlWindow);
     container->setMinimumSize(qmlWindow->size());
-    
+    */
     MainWindow w;
 
-    w.setMenuWidget(container);
-    w.setMinimumSize(qmlWindow->size());
+    //w.setMenuWidget(container);
+    //w.setMinimumSize(qmlWindow->size());
 
     w.show(); // Affiche la fenêtre principale
 

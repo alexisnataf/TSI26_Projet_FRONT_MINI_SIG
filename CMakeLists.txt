@@ -24,8 +24,8 @@ find_package(Qt5 REQUIRED COMPONENTS Quick)
 find_package(Qt5 REQUIRED COMPONENTS Widgets)
 find_package(Qt5 REQUIRED COMPONENTS Positioning)
 find_package(Qt5 REQUIRED COMPONENTS Location)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui QuickControls2 Location Qml)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Widgets QuickWidgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui QuickControls2 Location Qml Widgets QuickWidgets)
 
 target_link_libraries(projet_geomatique PRIVATE Qt5::Widgets)
 target_link_libraries(projet_geomatique PRIVATE Qt5::Qml)
@@ -38,7 +38,7 @@ target_link_libraries(projet_geomatique PRIVATE
     Qt::QuickControls2
     Qt::Location
     Qt::Qml
+    Qt::QuickWidgets
 )
-
 
 

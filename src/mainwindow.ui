@@ -14,16 +14,6 @@
    <string>MainWindow</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QGraphicsView" name="graphicsView">
-    <property name="geometry">
-     <rect>
-      <x>0</x>
-      <y>0</y>
-      <width>1141</width>
-      <height>551</height>
-     </rect>
-    </property>
-   </widget>
    <widget class="QComboBox" name="comboBoxProjet">
     <property name="geometry">
      <rect>
@@ -286,6 +276,32 @@
      </layout>
     </widget>
    </widget>
+   <widget class="QQuickWidget" name="quickWidgetMap">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>0</y>
+      <width>1141</width>
+      <height>561</height>
+     </rect>
+    </property>
+    <property name="resizeMode">
+     <enum>QQuickWidget::SizeRootObjectToView</enum>
+    </property>
+    <property name="source">
+     <url>
+      <string>file:///home/formation/Documents/TSI_Emma/Projet/TSI26_Projet_FRONT_MINI_SIG/src/map.qml</string>
+     </url>
+    </property>
+   </widget>
+   <zorder>quickWidgetMap</zorder>
+   <zorder>comboBoxProjet</zorder>
+   <zorder>comboBox_2</zorder>
+   <zorder>comboBox_3</zorder>
+   <zorder>pushButton</zorder>
+   <zorder>pushButton_2</zorder>
+   <zorder>groupBox</zorder>
+   <zorder>groupBox_2</zorder>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
@@ -299,6 +315,13 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QQuickWidget</class>
+   <extends>QWidget</extends>
+   <header location="global">QtQuickWidgets/QQuickWidget</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>
