@@ -31,10 +31,24 @@ GDAL ..."
    git pull
    git checkout -b <USnumero_nom_de_la_branche>
 ```
-2. Il est fortement commandé de mettre à jour Qt pour avoir Qt6 :
+2. Il est fortement REcommandé de mettre à jour Qt pour avoir Qt6 :
    **sudo apt install qt6-base-dev**
 4. Ne poussez jamais vers le main avant qu'un/une devops ne le valide.
 
+## Utiliser la bibliothèque du Back
+
+1. Récupérez la dernière version du Back :
+```
+git pull --no-rebase --no-edit origin main
+rm -rf build && cmake -S . -B build && cmake --build build
+```
+2. Les fonctions disponibles dans le DOSSIER **include/geoback/** du dépôt back : https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG
+3. Pour les inclure dans votre code et les appeler :
+```cpp
+#include "geoback/version.hpp"
+std::cout << geoback::gdalVersion() << std::endl;
+```
+4. **NE JAMAIS MODIFIER LES FICHIERS DU BACK SANS DEMANDER AUX BACKEURS ET SCRUM MASTERS**
 
 ## Diagramme UML
 [![](https://img.plantuml.biz/plantuml/svg/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)](https://editor.plantuml.com/uml/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)
