@@ -10,6 +10,7 @@ public:
     const std::vector<Layer>& getLayers() const;
     bool removeLayer(const std::string& id);
     bool moveLayer(const std::string& id, size_t newIndex);
+    bool setVisible(const std::string& id, bool visible);
 
 private:
     std::vector<Layer> layers;

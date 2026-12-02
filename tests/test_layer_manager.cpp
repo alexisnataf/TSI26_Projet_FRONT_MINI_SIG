@@ -66,8 +66,23 @@ int main() {
         std::cout << "[ERREUR] moveLayer ne fonctionne pas\n";
         return 1;
     }
+        LayerManager m;
+        m.addLayer({"1", "Couche 1"});
 
-       return 0;
+        bool ok = m.setVisible("1", false);
+        if (ok && !m.getLayers()[0].visible) {
+            std::cout << "[OK] setVisible fonctionne" << std::endl;
+        } else {
+            std::cout << "[ECHEC] setVisible" << std::endl;
+        }
+
+        if (!m.setVisible("inconnu", true)) {
+            std::cout << "[OK] setVisible refuse un id inconnu" << std::endl;
+        } else {
+            std::cout << "[ECHEC] setVisible id inconnu" << std::endl;
+        }
+
+        return 0;
 }
 
 

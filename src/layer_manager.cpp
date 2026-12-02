@@ -40,3 +40,13 @@ bool LayerManager::moveLayer(const std::string& id, size_t newIndex) {
     }
     return false;
 }
+
+bool LayerManager::setVisible(const std::string& id, bool visible) {
+    for (Layer& l : layers) {
+        if (l.id == id) {
+            l.visible = visible;
+            return true;
+        }
+    }
+    return false;
+}
