@@ -84,14 +84,14 @@ void MainWindow::setupLayerPanel()
     connect(m_layerPanel, &LayerPanel::orderChanged,
             this, &MainWindow::onLayerOrderChanged);
     ui->groupBox->resize(220, 400);
-    ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
+    //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
     m_manager.setVisible(id.toStdString(), visible);
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
-    ui->graphicsView->viewport()->update();
+    //ui->graphicsView->viewport()->update();
 }
 
 void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
@@ -99,5 +99,5 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
     for (int i = 0; i < idsTopToBottom.size(); ++i)
         m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
     qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
-    ui->graphicsView->viewport()->update();
+    //ui->graphicsView->viewport()->update();
 }
