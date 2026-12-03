@@ -1,3 +1,7 @@
+# **Liste des interactions de l'interface du SIG**
+
+### Première barre supérieure :
+
 **Projet**
 
 * Nouveau (clique unique) *Crtl+N* :
