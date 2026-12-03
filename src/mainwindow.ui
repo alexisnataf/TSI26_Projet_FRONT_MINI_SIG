@@ -6,42 +6,15 @@
    <rect>
     <x>0</x>
     <y>0</y>
-<<<<<<< HEAD
-    <width>1167</width>
-    <height>598</height>
-=======
     <width>945</width>
     <height>551</height>
->>>>>>> 84a08927dcba539343b6fb517940fa87f592f661
    </rect>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-<<<<<<< HEAD
-   <widget class="QGraphicsView" name="graphicsView">
-    <property name="geometry">
-     <rect>
-      <x>-20</x>
-      <y>-10</y>
-      <width>1181</width>
-      <height>581</height>
-     </rect>
-    </property>
-   </widget>
-   <widget class="QComboBox" name="comboBox">
-    <property name="geometry">
-     <rect>
-      <x>0</x>
-      <y>0</y>
-      <width>86</width>
-      <height>26</height>
-     </rect>
-    </property>
-=======
    <layout class="QHBoxLayout" name="horizontalLayout_3">
->>>>>>> 84a08927dcba539343b6fb517940fa87f592f661
     <item>
      <layout class="QVBoxLayout" name="verticalLayout_3">
       <property name="leftMargin">
@@ -336,13 +309,8 @@
     <rect>
      <x>0</x>
      <y>0</y>
-<<<<<<< HEAD
-     <width>1167</width>
-     <height>23</height>
-=======
      <width>945</width>
      <height>24</height>
->>>>>>> 84a08927dcba539343b6fb517940fa87f592f661
     </rect>
    </property>
   </widget>
