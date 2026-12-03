@@ -1,6 +1,6 @@
 services:
   db:
-    image: 3dcitydb/3dcitydb-pg:5-alpine
+    image: 3dcitydb/3dcitydb-pg:5
     environment:
       SRID: 3946
       POSTGRES_PASSWORD: postgres
