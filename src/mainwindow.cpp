@@ -22,7 +22,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::setupLayerPanel()
 {
-    expw = new ExportWindow(this);
+    expw = new ExportWindow(this);  // connextion de fenetre export avec comboBox
     connect(ui->comboBox,
         &QComboBox::activated,
         this,
