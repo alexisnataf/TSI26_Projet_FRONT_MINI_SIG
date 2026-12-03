@@ -2,7 +2,9 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QVector>
+#include <QString>
+#include <QStringList>
+#include "layer_manager.h"
 
 class LayerPanel;
 
@@ -19,14 +21,15 @@ public:
     ~MainWindow();
 
 private slots:
-    void onLayerVisibilityChanged(int id, bool visible);
-    void onLayerOrderChanged(const QVector<int>& idsTopToBottom);
+    void onLayerVisibilityChanged(const QString& id, bool visible);
+    void onLayerOrderChanged(const QStringList& idsTopToBottom);
 
 private:
     void setupLayerPanel();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    LayerManager m_manager;
 };
 
 #endif // MAINWINDOW_H
