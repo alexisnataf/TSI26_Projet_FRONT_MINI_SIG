@@ -138,7 +138,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
         expw->activateWindow();
     }
 
-    /////!!!attention ce ne marche pas encore c'est pour la suite
+    /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
     else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
