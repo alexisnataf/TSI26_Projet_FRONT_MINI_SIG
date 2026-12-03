@@ -1,5 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include <QUrl>
+#include <QQuickWidget>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -14,6 +16,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
+    // Charge fichier QML
+    ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
+    ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
+
 }
 
 void MainWindow::setupImportFiles(){
@@ -21,7 +27,7 @@ void MainWindow::setupImportFiles(){
     m_importPanel->resize(300, 180);
     m_importPanel->hide();
 
-    connect(ui->comboBox, &QComboBox::activated, this, [this](int index){
+    connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
     if (ui->comboBox->itemText(index) == "Import données"){
         m_importPanel->show();
         m_importPanel->raise();
@@ -38,11 +44,12 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+
 void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);  // connextion de fenetre export avec comboBox
     connect(ui->comboBox,
-        &QComboBox::activated,
+        static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
         this,
             [this](int index)
             {
