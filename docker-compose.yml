@@ -24,7 +24,7 @@ services:
         CITYDB_HOST: db
         CITYDB_NAME: postgres
         CITYDB_USERNAME: postgres
-        CITYBD_PASSWORD: postgres
+        CITYDB_PASSWORD: postgres
       volumes:
         - ./data/citygml:/data
       command: ["import","citygml", "--no-appearances", "/data/*.gml"]
