@@ -185,98 +185,6 @@
      </layout>
     </widget>
    </widget>
-   <widget class="QGroupBox" name="groupBox_2">
-    <property name="geometry">
-     <rect>
-      <x>890</x>
-      <y>90</y>
-      <width>201</width>
-      <height>411</height>
-     </rect>
-    </property>
-    <property name="title">
-     <string>ToolBox</string>
-    </property>
-    <widget class="QWidget" name="verticalLayoutWidget_2">
-     <property name="geometry">
-      <rect>
-       <x>0</x>
-       <y>30</y>
-       <width>194</width>
-       <height>381</height>
-      </rect>
-     </property>
-     <layout class="QVBoxLayout" name="verticalLayout_2">
-      <item>
-       <widget class="QTreeWidget" name="RasterTree">
-        <column>
-         <property name="text">
-          <string>Vecteurs</string>
-         </property>
-        </column>
-        <item>
-         <property name="text">
-          <string>Zone Tampon</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Intersection</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Centroïdes</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>De morceaux multiples à morceaux uniques</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Extraction de l'emprise</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Sélection par localisation</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Sélection par attribut</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Sélection par rayon</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Rasterisation</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-      <item>
-       <spacer name="verticalSpacer_2">
-        <property name="orientation">
-         <enum>Qt::Vertical</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>20</width>
-          <height>40</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-     </layout>
-    </widget>
-   </widget>
    <widget class="QQuickWidget" name="quickWidgetMap">
     <property name="geometry">
      <rect>
@@ -295,19 +203,114 @@
      </url>
     </property>
    </widget>
-   <widget class="QComboBox" name="comboBox">
+   <widget class="QTreeWidget" name="RasterTree">
     <property name="geometry">
      <rect>
-      <x>350</x>
-      <y>200</y>
-      <width>86</width>
-      <height>26</height>
+      <x>940</x>
+      <y>60</y>
+      <width>192</width>
+      <height>91</height>
      </rect>
     </property>
+    <column>
+     <property name="text">
+      <string>Tool Box</string>
+     </property>
+    </column>
     <item>
      <property name="text">
-      <string>qsl,M</string>
+      <string>Vecteur</string>
      </property>
+     <item>
+      <property name="text">
+       <string>Zone Tampon</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Intersection</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Centroïdes</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>De morceaux uniques à morceaux multiples</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par rayon</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par localisation</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par attribut</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Rasterisation</string>
+      </property>
+     </item>
+    </item>
+    <item>
+     <property name="text">
+      <string>Raster</string>
+     </property>
+     <item>
+      <property name="text">
+       <string>Calculatrice</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Pente</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Aspect</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction suivant une emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction de l'emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Lignes d'altitude</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Rugosité</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Vectorisation</string>
+      </property>
+     </item>
     </item>
    </widget>
    <zorder>quickWidgetMap</zorder>
@@ -317,8 +320,7 @@
    <zorder>pushButton</zorder>
    <zorder>pushButton_2</zorder>
    <zorder>groupBox</zorder>
-   <zorder>groupBox_2</zorder>
-   <zorder>comboBox</zorder>
+   <zorder>RasterTree</zorder>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
