@@ -21,6 +21,7 @@ int main(int argc, char *argv[]) {
     QWidget *container = QWidget::createWindowContainer(qmlWindow);
     container->setMinimumSize(qmlWindow->size());
     */
+   
     MainWindow w;
     w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
