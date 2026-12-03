@@ -1,5 +1,6 @@
 #pragma once
-#include <QVector>
+#include <QString>
+#include <QStringList>
 #include <QWidget>
 
 class QListWidget;
@@ -12,12 +13,12 @@ class LayerPanel : public QWidget {
 public:
     explicit LayerPanel(QWidget* parent = nullptr);
 
-    // Ajoute une couche en bas de la liste. 'id' sert à la retrouver dans votre projet.
-    void addLayer(int id, const QString& name, bool visible = true);
+    // Ajoute une couche en bas de la liste. 'id' sert à la retrouver dans le LayerManager.
+    void addLayer(const QString& id, const QString& name, bool visible = true);
 
 signals:
-    void visibilityChanged(int id, bool visible);
-    void orderChanged(const QVector<int>& idsTopToBottom);
+    void visibilityChanged(const QString& id, bool visible);
+    void orderChanged(const QStringList& idsTopToBottom);
 
 private:
     void toggleAll();
