@@ -84,7 +84,7 @@ void MainWindow::setupLayerPanel()
     connect(m_layerPanel, &LayerPanel::orderChanged,
             this, &MainWindow::onLayerOrderChanged);
     ui->groupBox->resize(220, 400);
-    ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
+    //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
