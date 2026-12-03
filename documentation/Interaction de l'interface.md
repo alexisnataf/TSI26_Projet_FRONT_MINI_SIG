@@ -4,17 +4,17 @@
 
   * Si il y a un projet en cours > modale proposant d'enregistrer le projet.
   * Sinon ouvrir une page vierge.
-* Ouvrir (clique ouvrant explorateur) *Crtl+O* :
+* Ouvrir (clique ouvrant l'explorateur) *Crtl+O* :
 
   * Si il y a un projet en cours > modale proposant d'enregistrer le projet.
   * Sinon ouvre l'explorateur de fichiers acceptant uniquement les formats acceptés.
-* Ouvrir un projet récent (menu déroulant) :
+* Ouvrir un projet récent (menu déroulant latéral) :
 
   * Propose les derniers projets ouverts dans un menu déroulant :
     * Si il y a un projet en cours > modale proposant d'enregistrer le projet.
     * Sinon ouvre le fichier choisi.
 * Enregistrer (clique unique) *Crtl+S* : enregistre le projet en cours.
-* Enregistrer sous… (clique ouvrant explorateur) *Crtl+Maj+S* : Ouvre l'explorateur de fichiers pour choisir le dossier voulu afin d'enregistrer le projet.
+* Enregistrer sous… (clique ouvrant l'explorateur) *Crtl+Maj+S* : Ouvre l'explorateur de fichiers pour choisir le dossier voulu afin d'enregistrer le projet.
 * Fermer (clique unique) :
 
   * Si le projet n'est pas enregistré > modale proposant d'enregistrer le projet puis renvoie à la page d'accueil du SIG.
@@ -29,10 +29,13 @@
 
 **Couche**
 
-* Importer une couche > Raster/Vecteur/Flux
-* Exporter une couche
-* Dupliquer une couche
-* Gestion de style
+* Importer une couche (menu déroulant latéral) :
+  * Vecteur (clique ouvrant l'explorateur) : Ouvre l'explorateur de fichiers acceptant uniquement les formats acceptés (Shapefile, Geopackage).
+  * Raster (clique ouvrant l'explorateur) : Ouvre l'explorateur de fichiers acceptant uniquement les formats acceptés (GeoTiff).
+  * Flux (clique ouvrant un modale) : Modale avec les champs obligatoires suivants : le type de flux (WMS, WMTS, WFS), un nom pour la couche (à remplir par l'utilisateur), l'URL du flux (à remplir par l'utilisateur).
+* Exporter une couche (clique ouvrant l'explorateur) : Ouvre l'explorateur de fichiers pour choisir le dossier voulu afin d'enregistrer la couche.
+* Dupliquer une couche (clique unique) : Duplique la couche sélectionnée avec un style par défaut. Le nom devra par défaut être <*Nom-de_la_couche*_duplicate>.
+* Gestion de style (clique ouvrant un modale) : Ouvre le gestionnaire de style permettant de choisir le style de la couche sélectionnée. Interface **à discuter**.
 * Copier le style
 * Coller le style
 * Ouvrir la table d'attributs
