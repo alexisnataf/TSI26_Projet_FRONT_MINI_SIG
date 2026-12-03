@@ -10,6 +10,7 @@
 
 class LayerPanel;
 class ImportFilesPanel;
+class BRCalculator;
 
 namespace Ui {
 class MainWindow;
@@ -30,10 +31,12 @@ private slots:
 private:
     void setupLayerPanel();
     void setupImportFiles();
+    void setupRasterCalculator();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
+    BRCalculator *rastcalc = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; //afficher la fenetre d'export
 

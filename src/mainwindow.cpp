@@ -5,6 +5,7 @@
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "BoxRasterCalculator.h"
 
 #include <QCheckBox>
 #include <QDebug>
@@ -100,4 +101,21 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
         m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
     qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
     ui->graphicsView->viewport()->update();
+}
+
+void MainWindow::setupRasterCalculator(){
+    rastcalc = new BRCalculator(this);
+    rastcalc->resize(300, 180);
+    rastcalc->hide();
+
+    connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+    if (ui->comboBox->itemText(index) == "Boite à outils"){
+        rastcalc->show();
+        rastcalc->raise();
+        rastcalc->activateWindow();
+    }
+    else{
+        rastcalc->hide();
+        }
+    });
 }
