@@ -1,0 +1,76 @@
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
+#include "layerpanel.h"
+#include "export.h"
+
+#include <QCheckBox>
+#include <QDebug>
+#include <QSpacerItem>
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+    , ui(new Ui::MainWindow)
+{
+    ui->setupUi(this);
+    setupLayerPanel();
+}
+
+MainWindow::~MainWindow()
+{
+    delete ui;
+}
+
+void MainWindow::setupLayerPanel()
+{
+    expw = new ExportWindow(this);
+    connect(ui->comboBox,
+        &QComboBox::activated,
+        this,
+            [this](int index)
+            {
+                if (ui->comboBox->itemText(index) == "Export données")
+                {
+                    expw->show();
+                    expw->raise();
+                    expw->activateWindow();
+                }
+            });
+    // 1. On retire du groupe "Layers" les cases "Couche 1/2/3" posées en dur dans le .ui
+    for (QCheckBox *box : {ui->checkBox, ui->checkBox_2, ui->checkBox_3}) {
+        ui->verticalLayout->removeWidget(box);
+        box->deleteLater();
+    }
+    ui->verticalLayout->removeItem(ui->verticalSpacer);
+    delete ui->verticalSpacer;
+
+    m_layerPanel = new LayerPanel;
+    ui->verticalLayout->addWidget(m_layerPanel);
+
+    // Couches de test créées dans le LayerManager, puis affichées dans le panneau
+    m_manager.addLayer({"1", "Couche 1", true});
+    m_manager.addLayer({"2", "Couche 2", true});
+    m_manager.addLayer({"3", "Couche 3", true});
+    for (const Layer& l : m_manager.getLayers())
+        m_layerPanel->addLayer(QString::fromStdString(l.id),
+                               QString::fromStdString(l.name), l.visible);
+
+    connect(m_layerPanel, &LayerPanel::visibilityChanged,
+            this, &MainWindow::onLayerVisibilityChanged);
+    connect(m_layerPanel, &LayerPanel::orderChanged,
+            this, &MainWindow::onLayerOrderChanged);
+}
+
+void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
+{
+    m_manager.setVisible(id.toStdString(), visible);
+    qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
+    ui->graphicsView->viewport()->update();
+}
+
+void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
+{
+    for (int i = 0; i < idsTopToBottom.size(); ++i)
+        m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
+    qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
+    ui->graphicsView->viewport()->update();
+}

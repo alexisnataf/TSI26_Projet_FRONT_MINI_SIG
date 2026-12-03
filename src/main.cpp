@@ -1,7 +1,18 @@
 #include <iostream>
+#include "export.h"
 #include "geoback/version.hpp"
+#include "qapplication.h"
+#include "mainwindow.h"
 
-int main() {
+int main(int argc, char *argv[]) {
+    std::cout << "Projet Géomatique TSI26 Front OK" << std::endl;
+    std::cout << geoback::gdalVersion() << std::endl;
 
-    return 0;
+
+    QApplication app(argc, argv);
+
+    MainWindow w;
+
+    w.show();  // Affiche la fenêtre principale
+    return app.exec(); // Lance la boucle d'événements
 }
