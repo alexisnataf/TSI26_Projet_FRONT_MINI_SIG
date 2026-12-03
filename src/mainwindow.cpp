@@ -1,11 +1,11 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "layerpanel.h"
+#include "filesimport.h"
 #include "export.h"
 
 #include <QCheckBox>
 #include <QDebug>
-#include <QSpacerItem>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -13,6 +13,24 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     setupLayerPanel();
+    setupImportFiles();
+}
+
+void MainWindow::setupImportFiles(){
+    m_importPanel = new ImportFilesPanel(this);
+    m_importPanel->resize(300, 180);
+    m_importPanel->hide();
+
+    connect(ui->comboBox, &QComboBox::activated, this, [this](int index){
+    if (ui->comboBox->itemText(index) == "Import données"){
+        m_importPanel->show();
+        m_importPanel->raise();
+        m_importPanel->activateWindow();
+    }
+    else{
+        m_importPanel->hide();
+        }
+    });
 }
 
 MainWindow::~MainWindow()

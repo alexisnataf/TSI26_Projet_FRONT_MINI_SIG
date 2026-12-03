@@ -6,8 +6,10 @@
 #include <QString>
 #include <QStringList>
 #include "layer_manager.h"
+#include "filesimport.h"
 
 class LayerPanel;
+class ImportFilesPanel;
 
 namespace Ui {
 class MainWindow;
@@ -27,9 +29,11 @@ private slots:
 
 private:
     void setupLayerPanel();
+    void setupImportFiles();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    ImportFilesPanel *m_importPanel = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; //afficher la fenetre d'export
 
