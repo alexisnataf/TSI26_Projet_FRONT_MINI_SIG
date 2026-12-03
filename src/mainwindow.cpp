@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "layerpanel.h"
+#include "export.h"
 
 #include <QCheckBox>
 #include <QDebug>
@@ -21,6 +22,20 @@ MainWindow::~MainWindow()
 
 void MainWindow::setupLayerPanel()
 {
+    expw = new ExportWindow(this);
+    connect(ui->comboBox,
+        &QComboBox::activated,
+        this,
+            [this](int index)
+            {
+                if (ui->comboBox->itemText(index) == "Export données")
+                {
+                    expw->show();
+                    expw->raise();
+                    expw->activateWindow();
+                }
+            });
+    // 1. On retire du groupe "Layers" les cases "Couche 1/2/3" posées en dur dans le .ui
     for (QCheckBox *box : {ui->checkBox, ui->checkBox_2, ui->checkBox_3}) {
         ui->verticalLayout->removeWidget(box);
         box->deleteLater();

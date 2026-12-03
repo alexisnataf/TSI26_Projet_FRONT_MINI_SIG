@@ -3,6 +3,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake git ca-certificates libgdal-dev \
+    qt6-base-dev libgl1-mesa-dev libxkbcommon-x11-0 fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /mini_sig
