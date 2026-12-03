@@ -14,7 +14,17 @@
    <string>MainWindow</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QComboBox" name="comboBoxProjet">
+   <widget class="QGraphicsView" name="graphicsView">
+    <property name="geometry">
+     <rect>
+      <x>-20</x>
+      <y>-10</y>
+      <width>1141</width>
+      <height>551</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QComboBox" name="comboBox">
     <property name="geometry">
      <rect>
       <x>0</x>
@@ -136,7 +146,7 @@
      </rect>
     </property>
     <property name="title">
-     <string>Layers</string>
+     <string>Couches :</string>
     </property>
     <widget class="QWidget" name="verticalLayoutWidget">
      <property name="geometry">
@@ -294,8 +304,9 @@
      </url>
     </property>
    </widget>
+   <zorder>graphicsView</zorder>
    <zorder>quickWidgetMap</zorder>
-   <zorder>comboBoxProjet</zorder>
+   <zorder>comboBox</zorder>
    <zorder>comboBox_2</zorder>
    <zorder>comboBox_3</zorder>
    <zorder>pushButton</zorder>
