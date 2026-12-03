@@ -36,9 +36,11 @@
 * Exporter une couche (clique ouvrant l'explorateur) : Ouvre l'explorateur de fichiers pour choisir le dossier voulu afin d'enregistrer la couche.
 * Dupliquer une couche (clique unique) : Duplique la couche sélectionnée avec un style par défaut. Le nom devra par défaut être <*Nom-de_la_couche*_duplicate>.
 * Gestion de style (clique ouvrant un modale) : Ouvre le gestionnaire de style permettant de choisir le style de la couche sélectionnée. Interface **à discuter**.
-* Copier le style
-* Coller le style
-* Ouvrir la table d'attributs
+* Copier le style (clique unique) : Enregistre dans le presse-papier le style de la couche sélectionnée.
+* Coller le style (clique unique) :
+  * Si style dans le presse-papier: applique à la couche sélectionnée le style enregistré dans le presse-papier.
+  * Sinon ne fait rien.
+* Ouvrir la table d'attributs (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs de la couche en cours.
 
 **Outils**
 
