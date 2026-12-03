@@ -1,6 +1,9 @@
 #include <iostream>
 #include "export.h"
 #include "geoback/version.hpp"
+#include <QQuickView>
+#include <QQuickItem>
+#include <QQmlApplicationEngine>
 #include "qapplication.h"
 #include "mainwindow.h"
 
@@ -11,8 +14,15 @@ int main(int argc, char *argv[]) {
 
     QApplication app(argc, argv);
 
+    /*
+    QQmlApplicationEngine engine("../src/map.qml");
+    QObject *rootObject = engine.rootObjects().first();
+    QQuickWindow *qmlWindow = qobject_cast<QQuickWindow *>(rootObject);
+    QWidget *container = QWidget::createWindowContainer(qmlWindow);
+    container->setMinimumSize(qmlWindow->size());
+    */
     MainWindow w;
-
     w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
+
 }
