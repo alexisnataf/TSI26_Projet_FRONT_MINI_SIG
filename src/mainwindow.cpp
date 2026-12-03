@@ -35,7 +35,7 @@ void MainWindow::setupLayerPanel()
                     expw->activateWindow();
                 }
             });
-    // 1. On retire du groupe "Layers" les cases "Couche 1/2/3" posées en dur dans le .ui
+
     for (QCheckBox *box : {ui->checkBox, ui->checkBox_2, ui->checkBox_3}) {
         ui->verticalLayout->removeWidget(box);
         box->deleteLater();
@@ -44,7 +44,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel);
+    ui->verticalLayout->addWidget(m_layerPanel);  // le panneau est maintenant créé par le .ui
 
     // Couches de test créées dans le LayerManager, puis affichées dans le panneau
     m_manager.addLayer({"1", "Couche 1", true});
@@ -58,6 +58,8 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerVisibilityChanged);
     connect(m_layerPanel, &LayerPanel::orderChanged,
             this, &MainWindow::onLayerOrderChanged);
+    ui->groupBox->resize(220, 400);
+    ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
