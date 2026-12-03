@@ -301,8 +301,145 @@
        </layout>
       </item>
      </layout>
+    </widget>
+   </widget>
+   <widget class="QQuickWidget" name="quickWidgetMap">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>0</y>
+      <width>1141</width>
+      <height>561</height>
+     </rect>
+    </property>
+    <property name="resizeMode">
+     <enum>QQuickWidget::SizeRootObjectToView</enum>
+    </property>
+    <property name="source">
+     <url>
+      <string>file:///home/formation/Documents/TSI_Emma/Projet/TSI26_Projet_FRONT_MINI_SIG/src/map.qml</string>
+     </url>
+    </property>
+   </widget>
+   <widget class="QTreeWidget" name="RasterTree">
+    <property name="geometry">
+     <rect>
+      <x>940</x>
+      <y>60</y>
+      <width>192</width>
+      <height>91</height>
+     </rect>
+    </property>
+    <column>
+     <property name="text">
+      <string>Tool Box</string>
+     </property>
+    </column>
+    <item>
+     <property name="text">
+      <string>Vecteur</string>
+     </property>
+     <item>
+      <property name="text">
+       <string>Zone Tampon</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Intersection</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Centroïdes</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>De morceaux uniques à morceaux multiples</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par rayon</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par localisation</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Sélection par attribut</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Rasterisation</string>
+      </property>
+     </item>
     </item>
-   </layout>
+    <item>
+     <property name="text">
+      <string>Raster</string>
+     </property>
+     <item>
+      <property name="text">
+       <string>Calculatrice</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Pente</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Aspect</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction suivant une emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Extraction de l'emprise</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Lignes d'altitude</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Rugosité</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Vectorisation</string>
+      </property>
+     </item>
+    </item>
+   </widget>
+   <zorder>graphicsView</zorder>
+   <zorder>quickWidgetMap</zorder>
+   <zorder>comboBox</zorder>
+   <zorder>comboBox_2</zorder>
+   <zorder>comboBox_3</zorder>
+   <zorder>pushButton</zorder>
+   <zorder>pushButton_2</zorder>
+   <zorder>groupBox</zorder>
+   <zorder>RasterTree</zorder>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
