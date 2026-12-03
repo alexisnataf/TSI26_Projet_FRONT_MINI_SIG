@@ -1,11 +1,11 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "layerpanel.h"
+#include "filesimport.h"
 #include "export.h"
 
 #include <QCheckBox>
 #include <QDebug>
-#include <QSpacerItem>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -13,6 +13,24 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     setupLayerPanel();
+    setupImportFiles();
+}
+
+void MainWindow::setupImportFiles(){
+    m_importPanel = new ImportFilesPanel(this);
+    m_importPanel->resize(300, 180);
+    m_importPanel->hide();
+
+    connect(ui->comboBox, &QComboBox::activated, this, [this](int index){
+    if (ui->comboBox->itemText(index) == "Import données"){
+        m_importPanel->show();
+        m_importPanel->raise();
+        m_importPanel->activateWindow();
+    }
+    else{
+        m_importPanel->hide();
+        }
+    });
 }
 
 MainWindow::~MainWindow()
@@ -40,35 +58,37 @@ void MainWindow::setupLayerPanel()
         ui->verticalLayout->removeWidget(box);
         box->deleteLater();
     }
-    ui->verticalLayout->removeItem(ui->verticalSpacer);   // le panneau doit occuper la place
+    ui->verticalLayout->removeItem(ui->verticalSpacer);
     delete ui->verticalSpacer;
 
-    // 2. On met notre panneau à leur place, dans le même layout
     m_layerPanel = new LayerPanel;
     ui->verticalLayout->addWidget(m_layerPanel);
 
-    // 3. Couches de test, à remplacer par les vraies couches du projet
-    m_layerPanel->addLayer(1, "Couche 1");
-    m_layerPanel->addLayer(2, "Couche 2");
-    m_layerPanel->addLayer(3, "Couche 3");
+    // Couches de test créées dans le LayerManager, puis affichées dans le panneau
+    m_manager.addLayer({"1", "Couche 1", true});
+    m_manager.addLayer({"2", "Couche 2", true});
+    m_manager.addLayer({"3", "Couche 3", true});
+    for (const Layer& l : m_manager.getLayers())
+        m_layerPanel->addLayer(QString::fromStdString(l.id),
+                               QString::fromStdString(l.name), l.visible);
 
-    // 4. Le panneau prévient la fenêtre quand l'utilisateur agit
     connect(m_layerPanel, &LayerPanel::visibilityChanged,
             this, &MainWindow::onLayerVisibilityChanged);
     connect(m_layerPanel, &LayerPanel::orderChanged,
             this, &MainWindow::onLayerOrderChanged);
 }
 
-void MainWindow::onLayerVisibilityChanged(int id, bool visible)
+void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
+    m_manager.setVisible(id.toStdString(), visible);
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
-    // TODO : mettre à jour la couche (backend) puis redessiner la vue
     ui->graphicsView->viewport()->update();
 }
 
-void MainWindow::onLayerOrderChanged(const QVector<int>& idsTopToBottom)
+void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
 {
+    for (int i = 0; i < idsTopToBottom.size(); ++i)
+        m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
     qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
-    // TODO : transmettre l'ordre au backend puis redessiner la vue
     ui->graphicsView->viewport()->update();
 }

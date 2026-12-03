@@ -3,9 +3,13 @@
 
 #include "export.h"
 #include <QMainWindow>
-#include <QVector>
+#include <QString>
+#include <QStringList>
+#include "layer_manager.h"
+#include "filesimport.h"
 
 class LayerPanel;
+class ImportFilesPanel;
 
 namespace Ui {
 class MainWindow;
@@ -20,14 +24,17 @@ public:
     ~MainWindow();
 
 private slots:
-    void onLayerVisibilityChanged(int id, bool visible);
-    void onLayerOrderChanged(const QVector<int>& idsTopToBottom);
+    void onLayerVisibilityChanged(const QString& id, bool visible);
+    void onLayerOrderChanged(const QStringList& idsTopToBottom);
 
 private:
     void setupLayerPanel();
+    void setupImportFiles();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    ImportFilesPanel *m_importPanel = nullptr;
+    LayerManager m_manager;
     ExportWindow *expw; //afficher la fenetre d'export
 
 };
