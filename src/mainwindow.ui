@@ -188,10 +188,10 @@
    <widget class="QGroupBox" name="groupBox_2">
     <property name="geometry">
      <rect>
-      <x>970</x>
-      <y>70</y>
-      <width>161</width>
-      <height>171</height>
+      <x>890</x>
+      <y>90</y>
+      <width>201</width>
+      <height>411</height>
      </rect>
     </property>
     <property name="title">
@@ -203,39 +203,20 @@
        <x>0</x>
        <y>30</y>
        <width>194</width>
-       <height>141</height>
+       <height>381</height>
       </rect>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
-       <widget class="QComboBox" name="comboBox_4">
-        <item>
+       <widget class="QTreeWidget" name="RasterTree">
+        <column>
          <property name="text">
-          <string>Raster</string>
+          <string>Vecteurs</string>
          </property>
-        </item>
+        </column>
         <item>
          <property name="text">
-          <string>Découper selon emprise</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Fusion</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Assigner une projection</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-      <item>
-       <widget class="QComboBox" name="comboBox_5">
-        <item>
-         <property name="text">
-          <string>Vecteur</string>
+          <string>Zone Tampon</string>
          </property>
         </item>
         <item>
@@ -245,17 +226,37 @@
         </item>
         <item>
          <property name="text">
-          <string>Tampon</string>
+          <string>Centroïdes</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>Extraire les sommets</string>
+          <string>De morceaux multiples à morceaux uniques</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>Centroïde</string>
+          <string>Extraction de l'emprise</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Sélection par localisation</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Sélection par attribut</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Sélection par rayon</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Rasterisation</string>
          </property>
         </item>
        </widget>
@@ -294,6 +295,21 @@
      </url>
     </property>
    </widget>
+   <widget class="QComboBox" name="comboBox">
+    <property name="geometry">
+     <rect>
+      <x>350</x>
+      <y>200</y>
+      <width>86</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <item>
+     <property name="text">
+      <string>qsl,M</string>
+     </property>
+    </item>
+   </widget>
    <zorder>quickWidgetMap</zorder>
    <zorder>comboBoxProjet</zorder>
    <zorder>comboBox_2</zorder>
@@ -302,6 +318,7 @@
    <zorder>pushButton_2</zorder>
    <zorder>groupBox</zorder>
    <zorder>groupBox_2</zorder>
+   <zorder>comboBox</zorder>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">

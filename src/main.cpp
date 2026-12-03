@@ -20,6 +20,7 @@ int main(int argc, char *argv[]) {
     QWidget *container = QWidget::createWindowContainer(qmlWindow);
     container->setMinimumSize(qmlWindow->size());
     */
+   
     MainWindow w;
 
     //w.setMenuWidget(container);
