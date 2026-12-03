@@ -31,11 +31,13 @@ services:
 
   front:
       build: .
+      hostname: ${HOST_NAME}
       depends_on:
         db:
           condition: service_healthy
       environment:
         DISPLAY: ${DISPLAY:-:0}
+        XAUTHORITY: /tmp/.docker.xauth
         QT_QPA_PLATFORM: ${QT_QPA_PLATFORM:-xcb}
         POSTGRES_HOST: db
         POSTGRES_PORT: 5432
@@ -44,6 +46,7 @@ services:
         POSTGRES_DB: postgres
       volumes:
         - /tmp/.X11-unix:/tmp/.X11-unix:rw
+        - ${XAUTHORITY:-${HOME}/.Xauthority}:/tmp/.docker.xauth:ro
       
 volumes:
   db_data:
