@@ -1,8 +1,11 @@
 #include "layerpanel.h"
 
 #include <QAbstractItemModel>
+#include <QEvent>
 #include <QListWidget>
+#include <QMouseEvent>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
@@ -11,6 +14,7 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     m_list->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_list->setDragDropMode(QAbstractItemView::InternalMove);
     m_list->setDefaultDropAction(Qt::MoveAction);
+    m_list->viewport()->installEventFilter(this);
 
     auto* toggleBtn = new QPushButton("Tout cocher / décocher");
 
@@ -70,4 +74,25 @@ void LayerPanel::styleItem(QListWidgetItem* item)
     item->setForeground(item->checkState() == Qt::Checked ? palette().text()
                                                           : palette().placeholderText());
     m_updating = wasUpdating;
+}
+
+bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
+{
+    if (obj == m_list->viewport() && event->type() == QEvent::MouseButtonPress) {
+        auto* me = static_cast<QMouseEvent*>(event);
+        if (me->button() == Qt::RightButton) {
+            QListWidgetItem* item = m_list->itemAt(me->pos());
+            if (item) {
+                m_list->setCurrentItem(item);
+                const QString id = item->data(Qt::UserRole).toString();
+                const QPoint globalPos = me->globalPos();
+                // Différé : le menu s'ouvre une fois l'événement souris entièrement traité
+                QTimer::singleShot(0, this, [this, id, globalPos] {
+                    emit layerContextMenuRequested(id, globalPos);
+                });
+            }
+            return true;   // clic droit consommé (pas de sélection/drag parasite)
+        }
+    }
+    return QWidget::eventFilter(obj, event);
 }
