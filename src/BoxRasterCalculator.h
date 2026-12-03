@@ -2,6 +2,12 @@
 #define BOXRASTERCALCULATOR_H
 #include <QMainWindow>
 #include <QString>
+#include <QLineEdit>
+#include <QRadioButton>
+#include <QPushButton>
+#include <QComboBox>
+#include <QLineEdit>
+
 
 class QGroupBox;
 class QLineEdit;
@@ -20,6 +26,7 @@ public:
 private:
     void browse();
     void doExport();
+    void browseRasterFiles();
 
     QLineEdit *m_lineEditDirectory;
     QToolButton *m_toolButtonBrowse;
@@ -28,6 +35,9 @@ private:
     QGroupBox *m_groupRaster;
     QLineEdit *m_lineEditRaster;
     QDialogButtonBox *m_buttonBox;
+    QString rasterfile;
+    QRadioButton *radioRaster;
+    QLineEdit *editRaster;
 };
 
 

@@ -1,4 +1,5 @@
 #include "BoxRasterCalculator.h"
+
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -12,6 +13,14 @@
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QToolButton>
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QFileDialog>
+#include <QDebug>
+#include <QWidget>
+#include <QGroupBox>
 
 
 bool BRCexportShapefile(const QString &path)
@@ -37,8 +46,19 @@ BRCalculator::BRCalculator(QWidget *parent) : QMainWindow(parent)
     auto *central = new QWidget(this);
     setCentralWidget(central);
 
-    // Destination
-    auto *groupDestination = new QGroupBox("Destination", central);
+    // Couche en entrée
+
+    radioRaster = new QRadioButton("Raster (.GeoTIFF)", central);
+    QHBoxLayout *rasterLineEdit = new QHBoxLayout();
+    editRaster = new QLineEdit(central);
+    editRaster->setReadOnly(true);
+    QPushButton *rasterButton = new QPushButton("...", central);
+    rasterButton->setMaximumWidth(30);
+    rasterLineEdit->addWidget(editRaster);
+    rasterLineEdit->addWidget(rasterButton);
+
+    // Destination de sortie
+    auto *groupDestination = new QGroupBox("Sortie", central);
     groupDestination->setGeometry(10, 0, 502, 73);
     auto *gridDestination = new QGridLayout(groupDestination);
     auto *labelDirectory = new QLabel("Dossier de sortie");
@@ -49,20 +69,9 @@ BRCalculator::BRCalculator(QWidget *parent) : QMainWindow(parent)
     gridDestination->addWidget(m_lineEditDirectory, 0, 1);
     gridDestination->addWidget(m_toolButtonBrowse, 0, 2);
 
-    // Shapefile
-    m_groupShp = new QGroupBox("Exporter en Shapefile (.shp)", central);
-    m_groupShp->setGeometry(10, 90, 502, 71);
-    m_groupShp->setCheckable(true);
-    m_groupShp->setChecked(false);
-    auto *formShp = new QFormLayout(m_groupShp);
-    m_lineEditShp = new QLineEdit("vue.shp");
-    formShp->addRow("Nom du fichier", m_lineEditShp);
-
     // Raster
     m_groupRaster = new QGroupBox("Exporter en raster (GeoTIFF)", central);
     m_groupRaster->setGeometry(10, 170, 502, 71);
-    m_groupRaster->setCheckable(true);
-    m_groupRaster->setChecked(false);
     auto *formRaster = new QFormLayout(m_groupRaster);
     m_lineEditRaster = new QLineEdit("vue.tif");
     formRaster->addRow("Nom du fichier", m_lineEditRaster);
@@ -79,6 +88,14 @@ BRCalculator::BRCalculator(QWidget *parent) : QMainWindow(parent)
     connect(m_toolButtonBrowse, &QToolButton::clicked, this, &BRCalculator::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted, this, &BRCalculator::doExport);
     connect(m_buttonBox, &QDialogButtonBox::rejected, this, &QWidget::close);
+}
+
+void BRCalculator::browseRasterFiles(){
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.GeoTIFF)");
+    if (!file.isEmpty()){
+        rasterfile = file;
+        editRaster->setText(file);
+    }
 }
 
 void BRCalculator::browse()
@@ -102,14 +119,8 @@ void BRCalculator::doExport()
     }
 
     QStringList ok, ko;
-    if (m_groupShp->isChecked()) {
-        const QString p = QDir(dir).filePath(m_lineEditShp->text());
-        (BRCexportShapefile(p) ? ok : ko) << p;
-    }
-    if (m_groupRaster->isChecked()) {
-        const QString p = QDir(dir).filePath(m_lineEditRaster->text());
-        (BRCexportRaster(p) ? ok : ko) << p;
-    }
+    const QString p = QDir(dir).filePath(m_lineEditRaster->text());
+    (BRCexportRaster(p) ? ok : ko) << p;
 
     QString msg;
     if (!ok.isEmpty()) msg += "Exporté :\n" + ok.join('\n') + "\n";

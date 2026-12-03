@@ -17,6 +17,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
+    setupRasterCalculator();
     // Charge fichier QML
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -105,11 +106,11 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
 
 void MainWindow::setupRasterCalculator(){
     rastcalc = new BRCalculator(this);
-    rastcalc->resize(300, 180);
+    rastcalc->resize(600, 600);
     rastcalc->hide();
 
-    connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-    if (ui->comboBox->itemText(index) == "Boite à outils"){
+    connect(ui->comboBox_2, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+    if (ui->comboBox_2->itemText(index) == "Boite à outils"){
         rastcalc->show();
         rastcalc->raise();
         rastcalc->activateWindow();
