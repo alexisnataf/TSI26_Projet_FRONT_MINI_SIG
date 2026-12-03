@@ -24,3 +24,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 target_link_libraries(projet_geomatique PRIVATE Qt6::Widgets)
 
+add_executable(test_layer_manager tests/test_layer_manager.cpp src/layer_manager.cpp)
+
+target_include_directories(test_layer_manager PRIVATE src)
+
+target_link_libraries(test_layer_manager PRIVATE geoback Qt6::Widgets)
