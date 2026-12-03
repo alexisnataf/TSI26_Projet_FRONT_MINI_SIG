@@ -4,7 +4,6 @@
 #include "filesimport.h"
 #include "export.h"
 
-
 #include <QCheckBox>
 #include <QDebug>
 

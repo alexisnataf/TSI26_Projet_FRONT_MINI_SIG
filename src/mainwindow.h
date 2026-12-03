@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 #include "layer_manager.h"
+#include "filesimport.h"
 
 class LayerPanel;
 class ImportFilesPanel;
