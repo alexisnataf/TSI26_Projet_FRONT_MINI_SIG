@@ -86,7 +86,7 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
                 m_list->setCurrentItem(item);
                 const QString id = item->data(Qt::UserRole).toString();
                 const QPoint globalPos = me->globalPos();
-                // Différé : le menu s'ouvre une fois l'événement souris entièrement traité
+
                 QTimer::singleShot(0, this, [this, id, globalPos] {
                     emit layerContextMenuRequested(id, globalPos);
                 });
