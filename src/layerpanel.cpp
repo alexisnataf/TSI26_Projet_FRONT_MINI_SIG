@@ -91,7 +91,7 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
                     emit layerContextMenuRequested(id, globalPos);
                 });
             }
-            return true;   // clic droit consommé (pas de sélection/drag parasite)
+            return true; 
         }
     }
     return QWidget::eventFilter(obj, event);

@@ -114,7 +114,6 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
         if (QString::fromStdString(l.id) == id)
             layerName = QString::fromStdString(l.name);
 
-    // Action "pas encore développée" : simple message d'information
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
             QString("pour l'instant j'ai pas codé mais revenez plus tard")
@@ -138,7 +137,8 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
         expw->raise();
         expw->activateWindow();
     }
-    // Branchements futurs : remplacer notAvailable(...) par la vraie fonctionnalité
+
+    /////!!!attention ce ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
     else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
