@@ -1,4 +1,5 @@
 #include <iostream>
+#include "export.h"
 #include "geoback/version.hpp"
 #include <QQuickView>
 #include <QQuickItem>
@@ -22,12 +23,7 @@ int main(int argc, char *argv[]) {
     */
    
     MainWindow w;
-
-    //w.setMenuWidget(container);
-    //w.setMinimumSize(qmlWindow->size());
-
-    w.show(); // Affiche la fenêtre principale
-
+    w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
 
 }
