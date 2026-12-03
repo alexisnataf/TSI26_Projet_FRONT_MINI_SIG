@@ -5,6 +5,7 @@
 #include <QVector>
 
 class LayerPanel;
+class ImportFilesPanel;
 
 namespace Ui {
 class MainWindow;
@@ -24,9 +25,11 @@ private slots:
 
 private:
     void setupLayerPanel();
+    void setupImportFiles();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    ImportFilesPanel *m_importPanel = nullptr;
 };
 
 #endif // MAINWINDOW_H
