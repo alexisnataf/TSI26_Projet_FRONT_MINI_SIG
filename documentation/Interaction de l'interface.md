@@ -46,14 +46,26 @@
   * Sinon ne fait rien.
 * Ouvrir la table d'attributs (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs de la couche en cours.
 
-**Outils**
+**Outils 2D**
 
-Vecteur:
-Intersecter
-Zone tampon
-Différence
-Regrouper
-Différence symétrique
+* Vecteur:
+  - Intersecter : Entrée = 2 chemin de couches vecteurs appartenant au projet, sortie = un chemin d'enregistrement d'une couche vecteur 
+  - Zone tampon : Entrée = 1 chemin de couche vecteur appartenant au projet, un rayon de tampon à choisir par l'utilisateur, sortie = 
+  - Centroïdes
+  - De morceaux multiples à morceaux uniques
+  - Exctraction emprise
+  - Sélection par attribute
+  - Sélection par localisation
+  - Sélection dans un rayon
+  - Rasteurisation
 
-Raster:
-Découper selon une emprise
+* Raster:
+  - Calculatrice
+  - Hillshade
+  - Pente
+  - Aspect
+  - Extraction de l'emprise
+  - Extraction selon une emprise
+  - Lignes de niveau
+  - Rugosité
+  - Vectorisation
