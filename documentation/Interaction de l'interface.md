@@ -46,26 +46,44 @@
   * Sinon ne fait rien.
 * Ouvrir la table d'attributs (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs de la couche en cours.
 
-**Outils 2D**
+**Vecteur**
 
-* Vecteur:
-  - Intersecter : Entrée = 2 chemin de couches vecteurs appartenant au projet, sortie = un chemin d'enregistrement d'une couche vecteur 
-  - Zone tampon : Entrée = 1 chemin de couche vecteur appartenant au projet, un rayon de tampon à choisir par l'utilisateur, sortie = 
-  - Centroïdes : Entrée = 1 chemin de couche vecteur appartenant au projet avec entités de surface, sortie = 1 chemin d'enregistrement d'une couche vecteur contenant des ponctuels centroïdes des surfaces
-  - De morceaux multiples à morceaux uniques : Entrée = 1 chemin de couche vecteur appartenant au projet avec plusieurs entités, sortie = 1 chemin d'enregistrement d'une couche vecteur créé contenant une unique entité regroupant toutes ces entités
-  - Exctraction emprise : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = 1 chemin d'enregistrement d'une couche vecteur emprise
-  - Sélection par attributs : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
-  - Sélection par localisation : Entrée = 1 chemin de couche vecteur appartenant au projet + le chemin d'une couche emprise appartenant au projet, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
-  - Sélection dans un rayon : Entrée = 1 chemin de couche vecteur appartenant au projet + 1 rayon à entrer par l'utilisateur, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
-  - Rasteurisation : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Intersecter : Entrée = 2 chemin de couches vecteurs appartenant au projet, sortie = un chemin d'enregistrement d'une couche vecteur
+- Zone tampon : Entrée = 1 chemin de couche vecteur appartenant au projet, un rayon de tampon à choisir par l'utilisateur, sortie =
+- Centroïdes : Entrée = 1 chemin de couche vecteur appartenant au projet avec entités de surface, sortie = 1 chemin d'enregistrement d'une couche vecteur contenant des ponctuels centroïdes des surfaces
+- De morceaux multiples à morceaux uniques : Entrée = 1 chemin de couche vecteur appartenant au projet avec plusieurs entités, sortie = 1 chemin d'enregistrement d'une couche vecteur créé contenant une unique entité regroupant toutes ces entités
+- Exctraction emprise : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = 1 chemin d'enregistrement d'une couche vecteur emprise
+- Sélection par attributs : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
+- Sélection par localisation : Entrée = 1 chemin de couche vecteur appartenant au projet + le chemin d'une couche emprise appartenant au projet, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
+- Sélection dans un rayon : Entrée = 1 chemin de couche vecteur appartenant au projet + 1 rayon à entrer par l'utilisateur, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
+- Rasteurisation : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
 
-* Raster:
-  - Calculatrice : Entrée = 1 chemin de couche raster appartenant au projet + 1 champ où l'utilisateur entre le calcul souhaité, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Hillshade : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Pente : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Aspect : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Extraction de l'emprise : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche vecteur créée
-  - Extraction selon une emprise : Entrée = 1 chemin de couche raster appartenant au projet + 1 chemin de couche emprise appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Lignes de niveau : Entrée = 1 chemin de couche raster appartenant au projet + 1 champ où l'utilisateur entre la distance entre les lignes souhaitée, sortie = 1 chemin d'enregistrement de la couche vecteur créée
-  - Rugosité : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
-  - Vectorisation : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche vecteur créée
+
+**Raster**
+
+- Calculatrice : Entrée = 1 chemin de couche raster appartenant au projet + 1 champ où l'utilisateur entre le calcul souhaité, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Hillshade : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Pente : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Aspect : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Extraction de l'emprise : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche vecteur créée
+- Extraction selon une emprise : Entrée = 1 chemin de couche raster appartenant au projet + 1 chemin de couche emprise appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Lignes de niveau : Entrée = 1 chemin de couche raster appartenant au projet + 1 champ où l'utilisateur entre la distance entre les lignes souhaitée, sortie = 1 chemin d'enregistrement de la couche vecteur créée
+- Rugosité : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
+- Vectorisation : Entrée = 1 chemin de couche raster appartenant au projet, sortie = 1 chemin d'enregistrement de la couche vecteur créée
+
+**Traitement 3D**
+
+
+### Deuxième barre supérieure (les icons)
+
+* Enregistrer projet (clique unique) *Crtl+S*
+* Importer couche (clique ouvrant l'explorateur)
+* Sélection (clique unique) : L'utilisateur passe en mode sélection et peux cliquer sur des entités de la couche sélectionnée. Les entités seront mis en évidence.
+* Inverser sélection (clique unique) : Inverse les entités sélectionnées de la couche en cours avec les non-sélectionnées.
+* Intéroger entité (clique unique) : L'utilisateur peut cliquer sur une entité afin d'obtenir ses informations. Suite au clique, les informations apparaissent dans un modale où rien ne peut être modifié.
+* Toolbox (clique ouvrant un modale) : Un modale s'ouvre avec une barre de recherche et deux menus déroulants (vecteur, raster) reprenant les outils cités plus haut.
+* Table d'attributs (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs de la couche en cours.
+* Table d'attributs des entités sélectionnées (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs des entités sélectionnées de la couche en cours.
+* Retour en arrière (clique unique) : Annule le dernier changement effectué par l'utilisateur.
+* Retour en avant (clique unique) : S'il est disponible, refait le dernier changement annulé par l'utilisateur.
+* Refresh (clique unique) *F5* : Actualise la page.
