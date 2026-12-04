@@ -15,6 +15,10 @@ class BRCalculator;
 class BRSlope;
 class BRAspect;
 class BRRugosite;
+class BRHillshade;
+class BRExtraction;
+class BRVectorisation; 
+class BRLignesNiveau;
 
 namespace Ui {
 class MainWindow;
@@ -40,6 +44,10 @@ private:
     void setupRasterSlope();
     void setupRasterAspect();
     void setupRasterRugosite();
+    void setupRasterHillshade();
+    void setupRasterExtraction();
+    void setupRasterVectorisation();
+    void setupRasterLignesNiveau();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -48,6 +56,10 @@ private:
     BRSlope *rastslope = nullptr;
     BRAspect *rastaspect = nullptr;
     BRRugosite *rastrugosite = nullptr;
+    BRHillshade *rastHillshade = nullptr;
+    BRExtraction *rastExtraction = nullptr;
+    BRVectorisation *rastVectorisation = nullptr;
+    BRLignesNiveau *rastLignesNiveau = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; 
 

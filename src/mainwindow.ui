@@ -254,6 +254,26 @@
                  <string>Rugosité</string>
                 </property>
                </item>
+               <item>
+                <property name="text">
+                 <string>Hillshade</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Extraction par emprise</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Vectorisation</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Lignes de niveau</string>
+                </property>
+               </item>
               </widget>
              </item>
              <item>
