@@ -6,7 +6,10 @@
 #include "filesimport.h"
 #include "export.h"
 
+#include <QAction>
 #include <QCheckBox>
+#include <QMenu>
+#include <QMessageBox>
 #include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -16,7 +19,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
-    // Charge fichier QML
+   
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
@@ -69,9 +72,8 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel);  // le panneau est maintenant créé par le .ui
+    ui->verticalLayout->addWidget(m_layerPanel); 
 
-    // Couches de test créées dans le LayerManager, puis affichées dans le panneau
     m_manager.addLayer({"1", "Couche 1", true});
     m_manager.addLayer({"2", "Couche 2", true});
     m_manager.addLayer({"3", "Couche 3", true});
@@ -83,6 +85,8 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerVisibilityChanged);
     connect(m_layerPanel, &LayerPanel::orderChanged,
             this, &MainWindow::onLayerOrderChanged);
+    connect(m_layerPanel, &LayerPanel::layerContextMenuRequested,
+            this, &MainWindow::onLayerContextMenu);
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
 }
@@ -100,4 +104,44 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
         m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
     qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
     //ui->graphicsView->viewport()->update();
+}
+
+void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
+{
+    // Nom de la couche, pour les messages
+    QString layerName = id;
+    for (const Layer& l : m_manager.getLayers())
+        if (QString::fromStdString(l.id) == id)
+            layerName = QString::fromStdString(l.name);
+
+    auto notAvailable = [this, layerName](const QString& feature) {
+        QMessageBox::information(this, feature,
+            QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                .arg(feature, layerName));
+    };
+
+    QMenu menu(this);
+    QAction* actSymbology  = menu.addAction("Symbologie");
+    QAction* actZoom       = menu.addAction("Zoomer sur la couche");
+    QAction* actAttrTable  = menu.addAction("Ouvrir la table attributaire");
+    QAction* actProjection = menu.addAction("Changer la projection");
+    QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
+    menu.addSeparator();
+    QAction* actExport     = menu.addAction("Exporter les entités sélectionnées");
+
+    QAction* chosen = menu.exec(globalPos);
+    if (!chosen) return;
+
+    if (chosen == actExport) {
+        expw->show();
+        expw->raise();
+        expw->activateWindow();
+    }
+
+    /////!!!attention cela ne marche pas encore c'est pour la suite
+    else if (chosen == actSymbology)  notAvailable("Symbologie");
+    else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
+    else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
+    else if (chosen == actProjection) notAvailable("Changer la projection");
+    else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
 }
