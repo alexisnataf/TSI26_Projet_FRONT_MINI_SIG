@@ -5,6 +5,10 @@
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "BoxRasterCalculator.h"
+#include "BoxRasterSlope.h"
+#include "BoxRasterAspect.h"
+#include "BoxRasterRugosite.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -19,6 +23,11 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
+    setupRasterCalculator();
+    setupRasterSlope();
+    setupRasterAspect();
+    setupRasterRugosite();
+    // Charge fichier QML
    
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -72,7 +81,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel); 
+    ui->verticalLayout->addWidget(m_layerPanel);
 
     m_manager.addLayer({"1", "Couche 1", true});
     m_manager.addLayer({"2", "Couche 2", true});
@@ -144,4 +153,66 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
+}
+
+void MainWindow::setupRasterCalculator(){
+    rastcalc = new BRCalculator(this);
+    rastcalc->resize(600, 600);
+    rastcalc->hide();
+
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Calculatrice"){
+            rastcalc->show();
+            rastcalc->raise();
+            rastcalc->activateWindow();
+        }
+        else{
+            rastcalc->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterSlope() {
+    rastslope = new BRSlope(this);
+    rastslope->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Pente"){
+            rastslope->show();
+            rastslope->raise();
+            rastslope->activateWindow();
+        }
+        else{
+            rastslope->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterAspect() {
+    rastaspect = new BRAspect(this);
+    rastaspect->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Aspect"){
+            rastaspect->show();
+            rastaspect->raise();
+            rastaspect->activateWindow();
+        }
+        else{
+            rastaspect->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterRugosite() {
+    rastrugosite = new BRRugosite(this);
+    rastrugosite->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Rugosité"){
+            rastrugosite->show();
+            rastrugosite->raise();
+            rastrugosite->activateWindow();
+        }
+        else{
+            rastrugosite->hide();
+            }
+        });
 }
