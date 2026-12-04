@@ -75,6 +75,7 @@ BRCalculator::BRCalculator(QWidget *parent)
     QVBoxLayout *layoutCalcul = new QVBoxLayout(groupCalcul);
 
     QTextEdit *zoneCalcul = new QTextEdit(this);
+    zoneCalcul->setText("nomCouche...ajoutez votre calcul");
     layoutCalcul->addWidget(zoneCalcul);
 
     // Partie volontairement vide pour l'instant
