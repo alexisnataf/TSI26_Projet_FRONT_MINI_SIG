@@ -6,6 +6,7 @@
 #include "filesimport.h"
 #include "export.h"
 #include "BoxRasterCalculator.h"
+#include "BoxRasterSlope.h"
 
 #include <QCheckBox>
 #include <QDebug>
@@ -18,6 +19,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupLayerPanel();
     setupImportFiles();
     setupRasterCalculator();
+    setupRasterSlope();
     // Charge fichier QML
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -119,6 +121,23 @@ void MainWindow::setupRasterCalculator(){
             rastcalc->activateWindow();
         } else {
             rastcalc->hide();
+        }
+    });
+}
+
+void MainWindow::setupRasterSlope() {
+    rastslope = new BRSlope(this);
+    rastslope->hide();
+    connect(ui->RasterTree, &QTreeWidget::itemClicked,
+            this, [this](QTreeWidgetItem *item, int column) {
+        Q_UNUSED(column);
+
+        if (item && item->text(0) == "Pente") {
+            rastslope->show();
+            rastslope->raise();
+            rastslope->activateWindow();
+        } else {
+            rastslope->hide();
         }
     });
 }

@@ -11,6 +11,7 @@
 class LayerPanel;
 class ImportFilesPanel;
 class BRCalculator;
+class BRSlope;
 
 namespace Ui {
 class MainWindow;
@@ -32,11 +33,13 @@ private:
     void setupLayerPanel();
     void setupImportFiles();
     void setupRasterCalculator();
+    void setupRasterSlope();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
     BRCalculator *rastcalc = nullptr;
+    BRSlope *rastslope = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; //afficher la fenetre d'export
 
