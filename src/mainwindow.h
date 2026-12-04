@@ -37,7 +37,7 @@ private:
     LayerPanel *m_layerPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
     LayerManager m_manager;
-    ExportWindow *expw; 
+    ExportWindow *expw;
 
 };
 
