@@ -160,67 +160,59 @@ void MainWindow::setupRasterCalculator(){
     rastcalc->resize(600, 600);
     rastcalc->hide();
 
-    connect(ui->RasterTree, &QTreeWidget::itemClicked,
-            this, [this](QTreeWidgetItem *item, int column) {
-        Q_UNUSED(column);
-
-        if (item && item->text(0) == "Calculatrice") {
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Calculatrice"){
             rastcalc->show();
             rastcalc->raise();
             rastcalc->activateWindow();
-        } else {
-            rastcalc->hide();
         }
-    });
+        else{
+            rastcalc->hide();
+            }
+        });
 }
 
 void MainWindow::setupRasterSlope() {
     rastslope = new BRSlope(this);
     rastslope->hide();
-    connect(ui->RasterTree, &QTreeWidget::itemClicked,
-            this, [this](QTreeWidgetItem *item, int column) {
-        Q_UNUSED(column);
-
-        if (item && item->text(0) == "Pente") {
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Pente"){
             rastslope->show();
             rastslope->raise();
             rastslope->activateWindow();
-        } else {
-            rastslope->hide();
         }
-    });
+        else{
+            rastslope->hide();
+            }
+        });
 }
 
 void MainWindow::setupRasterAspect() {
     rastaspect = new BRAspect(this);
     rastaspect->hide();
-    connect(ui->RasterTree, &QTreeWidget::itemClicked,
-            this, [this](QTreeWidgetItem *item, int column) {
-        Q_UNUSED(column);
-
-        if (item && item->text(0) == "Aspect") {
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Aspect"){
             rastaspect->show();
             rastaspect->raise();
             rastaspect->activateWindow();
-        } else {
-            rastaspect->hide();
         }
-    });
+        else{
+            rastaspect->hide();
+            }
+        });
 }
 
 void MainWindow::setupRasterRugosite() {
     rastrugosite = new BRRugosite(this);
     rastrugosite->hide();
-    connect(ui->RasterTree, &QTreeWidget::itemClicked,
-            this, [this](QTreeWidgetItem *item, int column) {
-        Q_UNUSED(column);
-
-        if (item && item->text(0) == "Rugosité") {
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Rugosité"){
             rastrugosite->show();
             rastrugosite->raise();
             rastrugosite->activateWindow();
-        } else {
-            rastrugosite->hide();
         }
-    });
+        else{
+            rastrugosite->hide();
+            }
+        });
 }
