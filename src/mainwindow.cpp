@@ -9,7 +9,10 @@
 #include "BoxRasterSlope.h"
 #include "BoxRasterAspect.h"
 #include "BoxRasterRugosite.h"
-
+#include "BoxRasterHillshade.h"
+#include "BoxRasterExtraction.h"
+#include "BoxRasterVectorisation.h"
+#include "BoxRasterLignesNiveau.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QMenu>
@@ -27,6 +30,10 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterSlope();
     setupRasterAspect();
     setupRasterRugosite();
+    setupRasterHillshade();
+    setupRasterExtraction();
+    setupRasterVectorisation();
+    setupRasterLignesNiveau();
     // Charge fichier QML
    
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
@@ -55,7 +62,6 @@ MainWindow::~MainWindow()
 {
     delete ui;
 }
-
 
 void MainWindow::setupLayerPanel()
 {
@@ -216,3 +222,65 @@ void MainWindow::setupRasterRugosite() {
             }
         });
 }
+
+void MainWindow::setupRasterHillshade() {
+    rastHillshade = new BRHillshade(this);
+    rastHillshade->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Hillshade"){
+            rastHillshade->show();
+            rastHillshade->raise();
+            rastHillshade->activateWindow();
+        }
+        else{
+            rastHillshade->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterExtraction() {
+    rastExtraction = new BRExtraction(this);
+    rastExtraction->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Extraction par emprise"){
+            rastExtraction->show();
+            rastExtraction->raise();
+            rastExtraction->activateWindow();
+        }
+        else{
+            rastExtraction->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterVectorisation() {
+    rastVectorisation = new BRVectorisation(this);
+    rastVectorisation->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Vectorisation"){
+            rastVectorisation->show();
+            rastVectorisation->raise();
+            rastVectorisation->activateWindow();
+        }
+        else{
+            rastVectorisation->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterLignesNiveau() {
+    rastLignesNiveau = new BRLignesNiveau(this);
+    rastLignesNiveau->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Lignes de niveau"){
+            rastLignesNiveau->show();
+            rastLignesNiveau->raise();
+            rastLignesNiveau->activateWindow();
+        }
+        else{
+            rastLignesNiveau->hide();
+            }
+        });
+}
+
+
