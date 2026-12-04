@@ -16,7 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxkbcommon-dev \
     libxkbcommon-x11-dev \
     qtquickcontrols2-5-dev \
-    qt6-base-dev \
     libgl1-mesa-dev \
     libxkbcommon-x11-0 \
     fonts-dejavu-core \
