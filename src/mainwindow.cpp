@@ -5,6 +5,8 @@
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "projectmenu.h"
+
 
 #include <QAction>
 #include <QCheckBox>
@@ -17,6 +19,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    new ProjectMenu(this);
     setupLayerPanel();
     setupImportFiles();
    
