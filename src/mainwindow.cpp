@@ -8,6 +8,7 @@
 #include "BoxRasterCalculator.h"
 #include "BoxRasterSlope.h"
 #include "BoxRasterAspect.h"
+#include "BoxRasterRugosite.h"
 #include <QCheckBox>
 #include <QDebug>
 
@@ -21,6 +22,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
+    setupRasterRugosite();
     // Charge fichier QML
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -74,7 +76,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel);  // le panneau est maintenant créé par le .ui
+    ui->verticalLayout->addWidget(m_layerPanel);
 
     // Couches de test créées dans le LayerManager, puis affichées dans le panneau
     m_manager.addLayer({"1", "Couche 1", true});
@@ -156,6 +158,23 @@ void MainWindow::setupRasterAspect() {
             rastaspect->activateWindow();
         } else {
             rastaspect->hide();
+        }
+    });
+}
+
+void MainWindow::setupRasterRugosite() {
+    rastrugosite = new BRRugosite(this);
+    rastrugosite->hide();
+    connect(ui->RasterTree, &QTreeWidget::itemClicked,
+            this, [this](QTreeWidgetItem *item, int column) {
+        Q_UNUSED(column);
+
+        if (item && item->text(0) == "Rugosité") {
+            rastrugosite->show();
+            rastrugosite->raise();
+            rastrugosite->activateWindow();
+        } else {
+            rastrugosite->hide();
         }
     });
 }

@@ -13,6 +13,7 @@ class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
 class BRAspect;
+class BRRugosite;
 
 namespace Ui {
 class MainWindow;
@@ -36,6 +37,7 @@ private:
     void setupRasterCalculator();
     void setupRasterSlope();
     void setupRasterAspect();
+    void setupRasterRugosite();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -43,6 +45,7 @@ private:
     BRCalculator *rastcalc = nullptr;
     BRSlope *rastslope = nullptr;
     BRAspect *rastaspect = nullptr;
+    BRRugosite *rastrugosite = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; //afficher la fenetre d'export
 
