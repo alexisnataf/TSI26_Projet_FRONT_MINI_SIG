@@ -19,7 +19,7 @@ Item {
         id: map
         anchors.fill: parent
         plugin: mapPlugin
-        center: QtPositioning.coordinate(59.91, 10.75) // Oslo
+        center: QtPositioning.coordinate(43.2965, 5.3698) 
         zoomLevel: 14
         property var startCentroid
 
