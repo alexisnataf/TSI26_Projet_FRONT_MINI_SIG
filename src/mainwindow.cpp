@@ -109,14 +109,16 @@ void MainWindow::setupRasterCalculator(){
     rastcalc->resize(600, 600);
     rastcalc->hide();
 
-    connect(ui->comboBox_2, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-    if (ui->comboBox_2->itemText(index) == "Boite à outils"){
-        rastcalc->show();
-        rastcalc->raise();
-        rastcalc->activateWindow();
-    }
-    else{
-        rastcalc->hide();
+    connect(ui->RasterTree, &QTreeWidget::itemClicked,
+            this, [this](QTreeWidgetItem *item, int column) {
+        Q_UNUSED(column);
+
+        if (item && item->text(0) == "Calculatrice") {
+            rastcalc->show();
+            rastcalc->raise();
+            rastcalc->activateWindow();
+        } else {
+            rastcalc->hide();
         }
     });
 }
