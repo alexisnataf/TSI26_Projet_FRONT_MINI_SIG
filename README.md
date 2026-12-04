@@ -50,6 +50,39 @@ std::cout << geoback::gdalVersion() << std::endl;
 ```
 4. **NE JAMAIS MODIFIER LES FICHIERS DU BACK SANS DEMANDER AUX BACKEURS ET SCRUM MASTERS**
 
+## Base de données 3D (bâtiments Lyon 1er arrondissement CityGML)
+
+**Prérequis :** Docker installé (vérifier avec `docker compose --version`).
+- Sur Ubuntu : si une commande affiche `permission denied`, la relancer avec `sudo` devant.
+
+1. Le fichier **bati-lyon-2154.gml** est fourni dans le dossier **data/citygml**
+2. Voici la marche à suivre pour lancer la base avec docker-compose et importer les données (une seule fois) à partir de la racine du projet :
+```bash
+docker compose up -d db
+docker compose --profile import run --rm import
+```
+3. Pour vérifier que l'import a réussi : 
+```bash
+docker compose exec db psql -U postgres -c "SELECT count(*) FROM citydb.feature;"
+```
+- Doit afficher : **46030**
+
+4. Commandes supplémentaires Docker : 
+- **Démarrer** la base : 
+```bash
+docker compose up -d db
+```
+- **Arrêter** la base :
+```bash
+docker compose down
+```
+
+5. ⚠️ **NE JAMAIS FAIRE :** 
+```bash
+docker compose down -v
+```
+- Cette commande **SUPPRIME** toutes les données sauvegardées.
+
 ## Diagramme UML
 [![](https://img.plantuml.biz/plantuml/svg/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)](https://editor.plantuml.com/uml/RL3B2i8m4BplL-IeXrpq9Y85Yo9uyE2zX7HR0saMDbjHyEDD7vHItLEOcTsPIHR5iBIDXqiGvCfOLFkFrcgRBv5D3d2arZwmUA8LOeVU9ovHPwG69G40qtDOkf4BiWIlhWxug_JlcX8-cWpeQCWcfYp_c5cKpZoAen2COon6iTO7DJK1kBC9iI9kJAVisK48yxxf_icthobB9_jp703wWcgdQfJ24d6vMaC_6OOo_UiN)
 
@@ -86,3 +119,8 @@ std::cout << geoback::gdalVersion() << std::endl;
 - Adnan
 - Malek
 - Nino
+
+
+## Première maquette
+
+![carte](documentation/carte_maquette.jpg "maquet du menu")
