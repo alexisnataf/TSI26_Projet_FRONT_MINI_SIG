@@ -10,6 +10,7 @@ class QLineEdit;
 class QToolButton;
 class QDialogButtonBox;
 
+
 bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
                           const QString &path, QString *error = nullptr);
 bool exportRaster(const QString &path);
