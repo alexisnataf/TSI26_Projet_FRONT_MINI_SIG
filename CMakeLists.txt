@@ -11,7 +11,7 @@ set(CMAKE_AUTORCC ON)
 include(FetchContent)
 FetchContent_Declare(geoback 
     GIT_REPOSITORY https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
-    GIT_TAG v0.2)
+    GIT_TAG v0.4)
 FetchContent_MakeAvailable(geoback)
 
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
