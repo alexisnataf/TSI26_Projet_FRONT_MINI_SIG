@@ -3,6 +3,7 @@
 
 #include "export.h"
 #include <QMainWindow>
+#include <QPoint>
 #include <QString>
 #include <QStringList>
 #include "layer_manager.h"
@@ -27,6 +28,7 @@ public:
 private slots:
     void onLayerVisibilityChanged(const QString& id, bool visible);
     void onLayerOrderChanged(const QStringList& idsTopToBottom);
+    void onLayerContextMenu(const QString& id, const QPoint& globalPos);
 
 private:
     void setupLayerPanel();
@@ -38,8 +40,8 @@ private:
     ImportFilesPanel *m_importPanel = nullptr;
     BRCalculator *rastcalc = nullptr;
     LayerManager m_manager;
-    ExportWindow *expw; //afficher la fenetre d'export
+    ExportWindow *expw; 
 
 };
 
-#endif // MAINWINDOW_H
+#endif
