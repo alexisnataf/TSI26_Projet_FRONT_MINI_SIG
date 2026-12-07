@@ -5,6 +5,7 @@
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "selectLocalisation.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -144,4 +145,23 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
+}
+
+void MainWindow::setupSelectLocalisation(){
+    rastcalc = new BRCalculator(this);
+    rastcalc->resize(600, 600);
+    rastcalc->hide();
+
+    connect(ui->RasterTree, &QTreeWidget::itemClicked,
+            this, [this](QTreeWidgetItem *item, int column) {
+        Q_UNUSED(column);
+
+        if (item && item->text(0) == "Calculatrice") {
+            rastcalc->show();
+            rastcalc->raise();
+            rastcalc->activateWindow();
+        } else {
+            rastcalc->hide();
+        }
+    });
 }
