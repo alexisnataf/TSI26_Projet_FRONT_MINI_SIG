@@ -4,11 +4,11 @@
 #include <QMouseEvent>
 #include <QPainter>
 
-ResizeGrip::ResizeGrip(QWidget* target, const QSize& minSize)
-    : QWidget(target), m_target(target), m_minSize(minSize)
+ResizeGrip::ResizeGrip(QWidget* target, const QSize& minSize, Qt::Corner corner)
+    : QWidget(target), m_target(target), m_minSize(minSize), m_corner(corner)
 {
     setFixedSize(14, 14);
-    setCursor(Qt::SizeFDiagCursor);
+    setCursor(m_corner == Qt::BottomLeftCorner ? Qt::SizeBDiagCursor : Qt::SizeFDiagCursor);
     setToolTip("Glisser pour redimensionner (double-clic : taille automatique)");
     target->installEventFilter(this);   // pour suivre les changements de taille de la cible
     placeAtCorner();
@@ -16,7 +16,8 @@ ResizeGrip::ResizeGrip(QWidget* target, const QSize& minSize)
 
 void ResizeGrip::placeAtCorner()
 {
-    move(m_target->width() - width(), m_target->height() - height());
+    const int x = (m_corner == Qt::BottomLeftCorner) ? 0 : m_target->width() - width();
+    move(x, m_target->height() - height());
     raise();
 }
 
@@ -31,8 +32,12 @@ void ResizeGrip::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.setPen(palette().color(QPalette::Dark));
-    for (int k = 2; k <= 10; k += 4)                  // trois petites diagonales
-        p.drawLine(k, height() - 2, width() - 2, k);
+    for (int k = 2; k <= 10; k += 4) {                // trois petites diagonales
+        if (m_corner == Qt::BottomLeftCorner)
+            p.drawLine(width() - k, height() - 2, 2, k);
+        else
+            p.drawLine(k, height() - 2, width() - 2, k);
+    }
 }
 
 void ResizeGrip::mousePressEvent(QMouseEvent* event)
@@ -47,9 +52,12 @@ void ResizeGrip::mouseMoveEvent(QMouseEvent* event)
     if (!(event->buttons() & Qt::LeftButton)) return;
 
     const QPoint delta = event->globalPos() - m_pressGlobalPos;
-    QSize size = m_startSize + QSize(delta.x(), delta.y());
+    // Poignée à gauche : on tire vers la gauche pour agrandir, donc le sens horizontal est inversé
+    const int dx = (m_corner == Qt::BottomLeftCorner) ? -delta.x() : delta.x();
+    QSize size = m_startSize + QSize(dx, delta.y());
     if (m_maxSize) size = size.boundedTo(m_maxSize());   // pas plus grand que la place disponible
-    size = size.expandedTo(m_minSize);                   // pas plus petit que le minimum
+    size = size.expandedTo(m_minSize);                   // pas plus petit que le minimum fixé
+    size = size.expandedTo(m_target->minimumSizeHint()); // ni plus petit que ce dont le contenu a besoin
 
     // La cible est gérée par un layout : un simple resize() serait annulé, on impose la taille.
     m_target->setFixedSize(size);

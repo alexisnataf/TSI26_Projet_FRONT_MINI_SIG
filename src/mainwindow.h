@@ -10,6 +10,8 @@
 #include "filesimport.h"
 
 class LayerPanel;
+class ResizeGrip;
+class QToolButton;
 class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
@@ -39,6 +41,8 @@ private slots:
 
 private:
     void setupLayerPanel();
+    void setupToolBox();
+    void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
     void setupRasterCalculator();
     void setupRasterSlope();
@@ -51,6 +55,10 @@ private:
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
+    QToolButton *m_toolBoxCollapseBtn = nullptr;
+    ResizeGrip *m_toolBoxGrip = nullptr;
+    bool m_toolBoxCollapsed = false;
     ImportFilesPanel *m_importPanel = nullptr;
     BRCalculator *rastcalc = nullptr;
     BRSlope *rastslope = nullptr;
