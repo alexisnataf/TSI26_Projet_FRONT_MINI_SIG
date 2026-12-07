@@ -70,12 +70,20 @@ void main() {
 }
 )";
 
+struct ViewState {
+    float cx, cy, w, h;
+    double lastX = 0, lastY = 0;
+    double pressX = 0, pressY = 0;
+};
+
+
 GLuint compileShader(GLenum type, const char* src) {
     GLuint s = glCreateShader(type);
     glShaderSource(s, 1, &src, nullptr);
     glCompileShader(s);
     return s;
 }
+
 
 GLuint createProgram(const char* vs, const char* fs) {
     GLuint p = glCreateProgram();
@@ -89,38 +97,115 @@ GLuint createProgram(const char* vs, const char* fs) {
     return p;
 }
 
-struct ViewState {
-    float cx, cy, w, h;
-    double lastX = 0, lastY = 0;
+
+void screenToWorld(GLFWwindow* win, const ViewState& view,
+                   double mouseX, double mouseY,
+                   float& worldX, float& worldY) {
+    int winW, winH;
+    glfwGetWindowSize(win, &winW, &winH);
+
+    // Coordonnées normalisées OpenGL (NDC entre -1 et +1)
+    float ndcX = static_cast<float>(2.0 * mouseX / winW - 1.0);
+    float ndcY = static_cast<float>(1.0 - 2.0 * mouseY / winH);
+
+    worldX = view.cx + ndcX * (view.w * 0.5f);
+    worldY = view.cy + ndcY * (view.h * 0.5f);
+}
+
+// Test géométrique rapide (produit vectoriel 2D)
+bool pointInTriangle(float px, float py,
+                     float ax, float ay,
+                     float bx, float by,
+                     float cx, float cy) {
+    float d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+    float d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
+    float d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+
+    bool hasNeg = (d1 < 0.0f) || (d2 < 0.0f) || (d3 < 0.0f);
+    bool hasPos = (d1 > 0.0f) || (d2 > 0.0f) || (d3 > 0.0f);
+    return !(hasNeg && hasPos);
+}
+
+int getPolygonIdAt(const geoback::VectorData& layer, float worldX, float worldY) {
+    const auto& verts   = layer.polygons.vertices;
+    const auto& indices = layer.polygons.indices;
+    const auto& featIds = layer.polygons.featureIds;
+
+    // Parcours de chaque triangle (3 indices par triangle)
+    for (size_t i = 0; i + 2 < indices.size(); i += 3) {
+        std::uint32_t i0 = indices[i];
+        std::uint32_t i1 = indices[i + 1];
+        std::uint32_t i2 = indices[i + 2];
+
+        float ax = verts[i0 * 3], ay = verts[i0 * 3 + 1];
+        float bx = verts[i1 * 3], by = verts[i1 * 3 + 1];
+        float cx = verts[i2 * 3], cy = verts[i2 * 3 + 1];
+
+        if (pointInTriangle(worldX, worldY, ax, ay, bx, by, cx, cy)) {
+            return static_cast<int>(featIds[i0]);
+        }
+    }
+
+    return -1; // Clic dans le vide (aucun polygone)
+}
+
+static double pressX = 0, pressY = 0;
+static const double CLICK_THRESHOLD = 5.0;  // pixels
+
+
+struct AppState {
+    ViewState view;              // w, h, cx, cy, lastX, lastY
+    //const geoback::VectorData* layer;
+    int selectedId = 0;
+    double click_x = 0, click_y = 0;
+    bool clicked = false;
+    double pressX = 0, pressY = 0;
 };
 
-void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-        double xpos, ypos;
-        glfwGetCursorPos(window, &xpos, &ypos);
-        std::cout << "Cursor Position at (" << xpos << " : " << ypos << ")";
+static void mouse_callback(GLFWwindow* window, int button, int action, int mods)
+{
+    AppState* state = static_cast<AppState*>(glfwGetWindowUserPointer(window));
+    if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+
+    double mx, my;
+    glfwGetCursorPos(window, &mx, &my);
+
+    if (action == GLFW_PRESS) {
+        pressX = mx;
+        pressY = my;
+    }
+    else if (action == GLFW_RELEASE) {
+        // Clic uniquement si le curseur n'a pas bougé
+        double dx = mx - pressX;
+        double dy = my - pressY;
+        if (dx * dx + dy * dy < CLICK_THRESHOLD * CLICK_THRESHOLD) {
+            glfwGetCursorPos(window, &state->click_x, &state->click_y);
+            state->clicked = true;
+        }
     }
 }
 
 void setupControls(GLFWwindow* win) {
     glfwSetScrollCallback(win, [](GLFWwindow* w, double, double yoff) {
-        ViewState& v = *(ViewState*)glfwGetWindowUserPointer(w);
-        float factor = 1.0f / (1.0f + (float)yoff * 0.1f);
-        v.w *= factor;
-        v.h *= factor;
-    });
+    printf("scroll: yoff=%.2f\n", yoff);  // ← si rien ne s'affiche, le callback n'est pas enregistré
+    auto& s = *(AppState*)glfwGetWindowUserPointer(w);
+    float factor = 1.0f / (1.0f + (float)yoff * 0.1f);
+    s.view.w *= factor;
+    s.view.h *= factor;
+});
 
     glfwSetCursorPosCallback(win, [](GLFWwindow* w, double x, double y) {
-        ViewState& v = *(ViewState*)glfwGetWindowUserPointer(w);
+        AppState& s = *(AppState*)glfwGetWindowUserPointer(w);  // ← AppState
         if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
             int px, py;
             glfwGetWindowSize(w, &px, &py);
-            v.cx -= (float)(x - v.lastX) * v.w / (float)px;
-            v.cy += (float)(y - v.lastY) * v.h / (float)py;
+            s.view.cx -= (float)(x - s.view.lastX) * s.view.w / (float)px;
+            s.view.cy += (float)(y - s.view.lastY) * s.view.h / (float)py;
         }
-        v.lastX = x;
-        v.lastY = y;
+        s.view.lastX = x;
+        s.view.lastY = y;
     });
+    glfwSetMouseButtonCallback(win, mouse_callback);
 }
 
 int main() {
@@ -198,17 +283,17 @@ int main() {
     float h = (float)(layer.extent[3] - layer.extent[1]);
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
 
-    ViewState view = {
-        .cx = (float)(layer.extent[0] + layer.extent[2]) / 2.f,
-        .cy = (float)(layer.extent[1] + layer.extent[3]) / 2.f,
-        .w = w,
-        .h = h
-    };
-    glfwSetWindowUserPointer(win, &view);
+    AppState state;
+    state.view.cx = (float)(layer.extent[0] + layer.extent[2]) / 2.f;
+    state.view.cy = (float)(layer.extent[1] + layer.extent[3]) / 2.f;
+    state.view.w = w;
+    state.view.h = h;
+
+    glfwSetWindowUserPointer(win, &state);
     setupControls(win);
 
 
-    glfwSetMouseButtonCallback(win, mouse_button_callback);
+    int selectedId = -1;
 
     // 5. Boucle de rendu
     GLsizei indexCount = static_cast<GLsizei>(indices.size());
@@ -222,14 +307,22 @@ int main() {
         glUseProgram(program);
 
         float mvp[16] = {
-            2.f / view.w,  0.f,           0.f,    0.f,
-            0.f,           2.f / view.h,  0.f,    0.f,
+            2.f / state.view.w,  0.f,           0.f,    0.f,
+            0.f,           2.f / state.view.h,  0.f,    0.f,
             0.f,           0.f,          -1.f,    0.f,
-            -2.f * view.cx / view.w, -2.f * view.cy / view.h, -0.5f, 1.f
+            -2.f * state.view.cx / state.view.w, -2.f * state.view.cy / state.view.h, -0.5f, 1.f
         };
         glUniformMatrix4fv(uMVP, 1, GL_FALSE, mvp);
-        glUniform1i(uSelectedId, 0); // Passez l'ID d'un polygone (ex: 0, 1...) pour le surligner
 
+        if (state.clicked)
+        {
+            state.clicked = false;
+            float wx, wy;
+            screenToWorld(win, state.view, state.click_x, state.click_y, wx, wy);
+            selectedId = getPolygonIdAt(layer, wx, wy);
+        }
+        glUniform1i(uSelectedId, selectedId); // Passez l'ID d'un polygone (ex: 0, 1...) pour le surligner
+        //std::cout<<selectedId;
         // Un seul appel de rendu pour toute la couche
         glBindVertexArray(vao);
         glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr);
