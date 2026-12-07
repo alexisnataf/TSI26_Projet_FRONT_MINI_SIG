@@ -30,7 +30,7 @@ QDoubleSpinBox *makeSpinBox(QWidget *parent, double min, double max,
     return box;
 }
 
-} // namespace
+}
 
 BottomBar::BottomBar(QWidget *parent)
     : QWidget(parent)
@@ -47,9 +47,11 @@ BottomBar::BottomBar(QWidget *parent)
     m_rotation = makeSpinBox(this, 0.0, 360.0, QStringLiteral("°"),
                              tr("Rotation de la carte (degrés)"));
     m_rotation->setWrapping(true);
+    m_rotation->setSingleStep(5.0);
 
     m_tilt = makeSpinBox(this, 0.0, 0.0, QStringLiteral("°"),
                          tr("Inclinaison de la vue (mode 3D uniquement)"));
+    m_tilt->setSingleStep(5.0);
 
     m_zoom = makeSpinBox(this, 0.0, 20.0, QString(), tr("Niveau de zoom de la carte"));
 
@@ -65,8 +67,6 @@ BottomBar::BottomBar(QWidget *parent)
                             "lat min, lon min : lat max, lon max (degrés)"));
     m_extent->setMinimumWidth(290);
 
-    // Ordre de gauche à droite : Emprise, Coordonnées, Zoom, Inclinaison, Rotation, SCR
-    // Le stretch en tête colle l'ensemble à droite de la barre.
     layout->addStretch(1);
     layout->addWidget(new QLabel(tr("Emprise"), this));
     layout->addWidget(m_extent);
@@ -74,14 +74,12 @@ BottomBar::BottomBar(QWidget *parent)
     layout->addWidget(m_coords);
     layout->addWidget(new QLabel(tr("Zoom"), this));
     layout->addWidget(m_zoom);
-    layout->addWidget(new QLabel(tr("Inclinaison"), this));
-    layout->addWidget(m_tilt);
     layout->addWidget(new QLabel(tr("Rotation"), this));
     layout->addWidget(m_rotation);
+    layout->addWidget(new QLabel(tr("Inclinaison"), this));
+    layout->addWidget(m_tilt);
     layout->addWidget(m_crsButton);
 
-    // valueChanged (et non editingFinished) pour que les flèches et les touches
-    // haut/bas agissent aussi. keyboardTracking(false) : pas d'envoi à chaque frappe.
     connect(m_rotation, qOverload<double>(&QDoubleSpinBox::valueChanged),
             this, &BottomBar::applyRotation);
     connect(m_tilt, qOverload<double>(&QDoubleSpinBox::valueChanged),
@@ -104,7 +102,6 @@ void BottomBar::attachMap(QObject *map)
         return;
     m_map = map;
 
-    // Bloqués : un recadrage de valeur par setRange ne doit pas être renvoyé à la carte.
     const QSignalBlocker blockZoom(m_zoom);
     const QSignalBlocker blockTilt(m_tilt);
     m_zoom->setRange(map->property("minimumZoomLevel").toDouble(),
