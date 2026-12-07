@@ -7,6 +7,7 @@
 class QEvent;
 class QListWidget;
 class QListWidgetItem;
+class QToolButton;
 
 class LayerPanel : public QWidget {
     Q_OBJECT
@@ -15,10 +16,16 @@ public:
 
     void addLayer(const QString& id, const QString& name, bool visible = true);
 
+    // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
+    void setCollapsed(bool collapsed);
+    bool isCollapsed() const { return m_collapsed; }
+
 signals:
     void visibilityChanged(const QString& id, bool visible);
     void orderChanged(const QStringList& idsTopToBottom);
     void layerContextMenuRequested(const QString& id, const QPoint& globalPos);
+    void collapsedChanged(bool collapsed);   // le panneau a été réduit / rouvert
+    void closeRequested();                   // clic sur le bouton fermer
 
 protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
@@ -29,5 +36,8 @@ private:
     void styleItem(QListWidgetItem* item);
 
     QListWidget* m_list;
+    QWidget*     m_body;          // contenu masqué quand on réduit
+    QToolButton* m_collapseBtn;
+    bool         m_collapsed = false;
     bool         m_updating = false;
 };
