@@ -19,6 +19,7 @@ class BRHillshade;
 class BRExtraction;
 class BRVectorisation; 
 class BRLignesNiveau;
+class BottomBar;
 
 namespace Ui {
 class MainWindow;
@@ -48,6 +49,7 @@ private:
     void setupRasterExtraction();
     void setupRasterVectorisation();
     void setupRasterLignesNiveau();
+    void setupBottomBar();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -60,6 +62,7 @@ private:
     BRExtraction *rastExtraction = nullptr;
     BRVectorisation *rastVectorisation = nullptr;
     BRLignesNiveau *rastLignesNiveau = nullptr;
+    BottomBar *m_bottomBar = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; 
 
