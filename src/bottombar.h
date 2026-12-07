@@ -32,6 +32,7 @@ private slots:
     void onBearingChanged();
     void onTiltChanged();
     void onZoomLevelChanged();
+    void updateExtent();
     void applyRotation();
     void applyTilt();
     void applyZoom();
@@ -49,6 +50,7 @@ private:
     QDoubleSpinBox *m_tilt = nullptr;
     QDoubleSpinBox *m_zoom = nullptr;
     QLineEdit      *m_coords = nullptr;
+    QLineEdit      *m_extent = nullptr;
 };
 
 #endif // BOTTOMBAR_H
