@@ -21,6 +21,7 @@ class BRHillshade;
 class BRExtraction;
 class BRVectorisation; 
 class BRLignesNiveau;
+class BottomBar;
 class BVIntersection;
 class BVUniqueToMultiple;
 class BVCentroides;
@@ -59,6 +60,7 @@ private:
     void setupRasterExtraction();
     void setupRasterVectorisation();
     void setupRasterLignesNiveau();
+    void setupBottomBar();
     void setupVecteurIntersection();
     void setupVecteurUniqueToMultiple();
     void setupVecteurCentroides();
@@ -82,6 +84,7 @@ private:
     BRExtraction *rastExtraction = nullptr;
     BRVectorisation *rastVectorisation = nullptr;
     BRLignesNiveau *rastLignesNiveau = nullptr;
+    BottomBar *m_bottomBar = nullptr;
     BVIntersection *vectIntersected = nullptr;
     BVUniqueToMultiple *vectUTM = nullptr;
     BVCentroides *vectCentroides = nullptr;

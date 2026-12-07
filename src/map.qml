@@ -5,6 +5,9 @@ import QtPositioning 5.15
 
 Item {
 
+    // Position de la souris sur la carte, écoutée par la barre inférieure (BottomBar)
+    signal mouseCoordinateChanged(double lat, double lon)
+
     Plugin {
         id: mapPlugin
         name: "osm" // "mapboxgl", "esri", ...
@@ -17,6 +20,7 @@ Item {
 
     Map {
         id: map
+        objectName: "map" // retrouvée depuis le C++ (MainWindow::setupBottomBar)
         anchors.fill: parent
         plugin: mapPlugin
         center: QtPositioning.coordinate(43.2965, 5.3698) 
@@ -49,6 +53,14 @@ Item {
                              : PointerDevice.Mouse
             rotationScale: 1/120
             property: "zoomLevel"
+        }
+        HoverHandler {
+            id: hover
+            onPointChanged: {
+                var coord = map.toCoordinate(hover.point.position, false)
+                if (coord.isValid)
+                    mouseCoordinateChanged(coord.latitude, coord.longitude)
+            }
         }
         Shortcut {
             enabled: map.zoomLevel < map.maximumZoomLevel
