@@ -5,6 +5,7 @@
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "resizegrip.h"
 #include "BoxRasterCalculator.h"
 #include "BoxRasterSlope.h"
 #include "BoxRasterAspect.h"
@@ -37,6 +38,9 @@ MainWindow::MainWindow(QWidget *parent)
     new ProjectMenu(this);
     setupLayerPanel();
     setupImportFiles();
+//<<<<<<< HEAD
+
+//======
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
@@ -54,10 +58,11 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurRasteurisation();
     // Charge fichier QML
    
+//>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
-}
+}//
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
@@ -65,13 +70,13 @@ void MainWindow::setupImportFiles(){
     m_importPanel->hide();
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-    if (ui->comboBox->itemText(index) == "Import données"){
-        m_importPanel->show();
-        m_importPanel->raise();
-        m_importPanel->activateWindow();
-    }
-    else{
-        m_importPanel->hide();
+        if (ui->comboBox->itemText(index) == "Import données"){
+            m_importPanel->show();
+            m_importPanel->raise();
+            m_importPanel->activateWindow();
+        }
+        else{
+            m_importPanel->hide();
         }
     });
 }
@@ -81,12 +86,13 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+
 void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);
     connect(ui->comboBox,
-        static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-        this,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this,
             [this](int index)
             {
                 if (ui->comboBox->itemText(index) == "Export données")
@@ -105,7 +111,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel);
+    ui->verticalLayout->addWidget(m_layerPanel); 
 
     m_manager.addLayer({"1", "Couche 1", true});
     m_manager.addLayer({"2", "Couche 2", true});
@@ -122,6 +128,49 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerContextMenu);
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
+
+    // Poignée en bas à droite du cadre "Couches" : on la glisse pour le redimensionner à la souris
+    // (double-clic sur la poignée : retour à la taille automatique)
+    auto* grip = new ResizeGrip(ui->groupBox);
+    grip->setMaxSizeProvider([this] {
+        // largeur : on garde de la place pour la carte et la ToolBox ; hauteur : celle de la carte
+        return QSize(centralWidget()->width() - ui->groupBox_2->width() - 250,
+                     ui->quickWidgetMap->height());
+    });
+
+    // Ancre le cadre en haut de sa colonne (sinon il est centré verticalement quand il est réduit)
+    ui->horizontalLayout->setAlignment(ui->groupBox, Qt::AlignTop);
+
+    // Réduire : le cadre se resserre sur la barre du haut ; agrandir : il retrouve sa taille
+    connect(m_layerPanel, &LayerPanel::collapsedChanged, this, [this, grip](bool collapsed) {
+        QWidget* gb = ui->groupBox;
+        if (collapsed) {
+            const int w = gb->width();                   // on garde la largeur actuelle
+            gb->setMinimumSize(0, 0);
+            gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+            gb->layout()->activate();
+            gb->setFixedSize(w, gb->minimumSizeHint().height());   // hauteur = juste ce qu'il faut
+        } else if (grip->hasUserSize()) {
+            grip->applyUserSize();                       // taille choisie à la souris
+        } else {
+            gb->setMinimumSize(0, 0);                    // le layout reprend la main (largeur et hauteur)
+            gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        }
+        grip->setVisible(!collapsed);                    // pas de redimensionnement si réduit
+    });
+    // Fermer : le cadre disparaît et la carte reprend la place
+    connect(m_layerPanel, &LayerPanel::closeRequested, ui->groupBox, &QWidget::hide);
+
+    // Rouvrir le panneau depuis le menu "Vue" > "Liste de couches"
+    connect(ui->comboBox_2,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this, [this](int index) {
+        if (ui->comboBox_2->itemText(index) == "Liste de couches") {
+            ui->groupBox->show();
+            ui->groupBox->raise();
+            m_layerPanel->setCollapsed(false);
+        }
+    });
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
@@ -149,8 +198,8 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-            QString("pour l'instant j'ai pas codé mais revenez plus tard")
-                .arg(feature, layerName));
+                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                     .arg(feature, layerName));
     };
 
     QMenu menu(this);

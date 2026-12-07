@@ -82,7 +82,7 @@ private:
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
     LayerManager m_manager;
-    ExportWindow *expw; 
+    ExportWindow *expw;
 
 };
 
