@@ -66,6 +66,8 @@ BottomBar::BottomBar(QWidget *parent)
     m_extent->setMinimumWidth(290);
 
     // Ordre de gauche à droite : Emprise, Coordonnées, Zoom, Inclinaison, Rotation, SCR
+    // Le stretch en tête colle l'ensemble à droite de la barre.
+    layout->addStretch(1);
     layout->addWidget(new QLabel(tr("Emprise"), this));
     layout->addWidget(m_extent);
     layout->addWidget(new QLabel(tr("Coordonnées"), this));
@@ -77,7 +79,6 @@ BottomBar::BottomBar(QWidget *parent)
     layout->addWidget(new QLabel(tr("Rotation"), this));
     layout->addWidget(m_rotation);
     layout->addWidget(m_crsButton);
-    layout->addStretch(1);
 
     // valueChanged (et non editingFinished) pour que les flèches et les touches
     // haut/bas agissent aussi. keyboardTracking(false) : pas d'envoi à chaque frappe.
