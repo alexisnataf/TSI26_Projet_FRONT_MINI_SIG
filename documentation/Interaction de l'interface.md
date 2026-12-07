@@ -58,7 +58,6 @@
 - Sélection dans un rayon : Entrée = 1 chemin de couche vecteur appartenant au projet + 1 rayon à entrer par l'utilisateur, sortie = la même couche mais les attributs sélectionnés sont mis en valeur
 - Rasteurisation : Entrée = 1 chemin de couche vecteur appartenant au projet, sortie = 1 chemin d'enregistrement de la couche raster créée
 
-
 **Raster**
 
 - Calculatrice : Entrée = 1 chemin de couche raster appartenant au projet + 1 champ où l'utilisateur entre le calcul souhaité, sortie = 1 chemin d'enregistrement de la couche raster créée
@@ -73,8 +72,7 @@
 
 **Traitement 3D**
 
-
-### Deuxième barre supérieure (les icons)
+### Deuxième barre supérieure (les icons) :
 
 * Enregistrer projet (clique unique) *Crtl+S*
 * Importer couche (clique ouvrant l'explorateur)
@@ -87,3 +85,25 @@
 * Retour en arrière (clique unique) : Annule le dernier changement effectué par l'utilisateur.
 * Retour en avant (clique unique) : S'il est disponible, refait le dernier changement annulé par l'utilisateur.
 * Refresh (clique unique) *F5* : Actualise la page.
+
+### Unique barre inférieure :
+
+* Changement de SRC (clique ouvrant un modale) : Un modale s'ouvre et propose une liste de SCR possible. Lorsque l'utilisateur clique sur le bouton, la vue s'adapte au nouveau SCR sélectionné.
+* Rotation (champs de texte) : L'utilisateur peut introduire une valeur pour modifier la rotation de la carte.
+* Inclinaison (champs de texte) :
+  * Si mode 3D : L'utilisateur peut introduire une valeur pour modifier l'inclinaison de la vue 3D de la carte.
+  * Sinon, champs de texte grisé et non modifiable.
+* Zoom/Echelle (champs de texte) : L'utilisateur peut introduire une valeur pour modifier le niveau de zoom de la carte.
+* Coordonnées (champs de texte) : L'utilisateur peut introduire une valeur pour choisir la position du centre de la carte.
+
+### Clique droit sur une couche dans le panneau "Couches" :
+
+* Zoom sur la couche (clique unique) : Zoom la vue sur l'emprise totale de la couche en fonction de son centroïde.
+* Renommer la couche (clique unique) : L'utilisateur peut renommer la couche (uniquement dans le projet en cours).
+* Dupliquer la couche (clique unique) : Créé une copie de la couche.
+* Supprimer la couche (clique unique) *suppr* : Supprime la couche du projet en cours.
+* Table d'attributs (clique ouvrant un nouveau pannel) : Ouvre un pannel venant du bas de la page avec la table d'attributs de la couche en cours.
+* Exporter (clique ouvrant l'explorateur) : Ouvre l'explorateur de fichiers pour choisir le dossier voulu afin d'enregistrer la couche.
+* SCR de la couche (clique ouvrant un modale) : Un modale s'ouvre et propose une liste de SCR possible. Lorsque l'utilisateur clique sur le bouton, le SCR de la couche s'adapte au nouveau SCR sélectionné.
+* Style (clique ouvrant un modale) : Ouvre le gestionnaire de style permettant de choisir le style de la couche sélectionnée. Interface **à discuter**.
+* Ouvrir le chemin (clique ouvrant un nouveau pannel) : Ouvre l'explorateur au niveau du fichier correspondant à la couche.
