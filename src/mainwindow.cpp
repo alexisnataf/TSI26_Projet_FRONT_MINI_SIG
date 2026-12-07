@@ -22,6 +22,8 @@
 #include "BoxVecteurSelectionAttributs.h"
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
+#include "bottombar.h"
+#include <QQuickItem>
 
 
 #include <QAction>
@@ -61,8 +63,27 @@ MainWindow::MainWindow(QWidget *parent)
 //>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
+    setupBottomBar(); // après setSource : la carte QML doit exister
 
 }//
+
+void MainWindow::setupBottomBar()
+{
+    m_bottomBar = new BottomBar(this);
+    ui->statusbar->addPermanentWidget(m_bottomBar, 1);
+
+    QQuickItem *root = ui->quickWidgetMap->rootObject();
+    QObject *map = root ? root->findChild<QObject *>("map") : nullptr;
+    if (!map) {
+        qWarning() << "Barre inférieure : carte QML introuvable"
+                   << "(lancer l'application depuis la racine du dépôt)";
+        return;
+    }
+
+    m_bottomBar->attachMap(map);
+    connect(root, SIGNAL(mouseCoordinateChanged(double,double)),
+            m_bottomBar, SLOT(onMouseCoordinate(double,double)));
+}
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
