@@ -27,7 +27,6 @@ public:
 private:
     void browse();
     void doExport();
-
     QLineEdit *m_lineEditDirectory;
     QToolButton *m_toolButtonBrowse;
     QGroupBox *m_groupShp;

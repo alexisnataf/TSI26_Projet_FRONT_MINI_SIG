@@ -1,5 +1,6 @@
 #include "export.h"
 #include "geoback/layer_manager.h"
+#include "qpushbutton.h"
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -75,11 +76,13 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
     m_lineEditRaster = new QLineEdit("vue.tif");
     formRaster->addRow("Nom du fichier", m_lineEditRaster);
 
-    // Boutons OK / Annuler
+    // Boutons Exporter / Annuler
     m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
                                        Qt::Horizontal, central);
     m_buttonBox->setGeometry(10, 250, 502, 27);
 
+    m_buttonBox->button(QDialogButtonBox::Ok)->setText("Exporter");
+    m_buttonBox->button(QDialogButtonBox::Cancel)->setText("Annuler");
     setMenuBar(new QMenuBar(this));
     setStatusBar(new QStatusBar(this));
 
