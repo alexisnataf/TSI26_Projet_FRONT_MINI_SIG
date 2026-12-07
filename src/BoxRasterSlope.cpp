@@ -41,7 +41,7 @@ BRSlope::BRSlope(QWidget *parent)
 {
     QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
-    setWindowTitle("Slope");
+    setWindowTitle("Pente");
     resize(525, 325);
 
     QWidget *central = new QWidget(this);

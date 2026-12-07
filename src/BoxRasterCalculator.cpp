@@ -41,7 +41,7 @@ BRCalculator::BRCalculator(QWidget *parent)
 {
     QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
-    setWindowTitle("Raster Calculator");
+    setWindowTitle("Calculatrice Raster");
     resize(525, 325);
 
     QWidget *central = new QWidget(this);
