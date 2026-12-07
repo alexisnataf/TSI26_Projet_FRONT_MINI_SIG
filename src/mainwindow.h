@@ -61,7 +61,7 @@ private:
     BRVectorisation *rastVectorisation = nullptr;
     BRLignesNiveau *rastLignesNiveau = nullptr;
     LayerManager m_manager;
-    ExportWindow *expw; 
+    ExportWindow *expw;
 
 };
 

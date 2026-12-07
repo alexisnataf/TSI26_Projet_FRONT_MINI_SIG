@@ -1,4 +1,7 @@
 #include "export.h"
+#include "geoback/layer_manager.h"
+#include "qpushbutton.h"
+
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -14,16 +17,22 @@
 #include <QToolButton>
 
 
-bool exportShapefile(const QString &path)
+bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
+                          const QString &path, QString *error)
 {
-    Q_UNUSED(path);
-    return false; // pas encore implemente
+    try {
+        manager.exportLayer(id, path.toStdString());
+        return true;
+    } catch (const std::exception &e) {   // geoback::Error (LayerNotFound, ExportError...)
+        if (error) *error = QString::fromUtf8(e.what());
+        return false;
+    }
 }
 
 bool exportRaster(const QString &path)
 {
     Q_UNUSED(path);
-    return false; // pas encore implemente
+    return false; // pas encore implémenté
 }
 
 
@@ -67,14 +76,15 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
     m_lineEditRaster = new QLineEdit("vue.tif");
     formRaster->addRow("Nom du fichier", m_lineEditRaster);
 
-    // Boutons OK / Annuler
+    // Boutons Exporter / Annuler
     m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
                                        Qt::Horizontal, central);
     m_buttonBox->setGeometry(10, 250, 502, 27);
 
+    m_buttonBox->button(QDialogButtonBox::Ok)->setText("Exporter");
+    m_buttonBox->button(QDialogButtonBox::Cancel)->setText("Annuler");
     setMenuBar(new QMenuBar(this));
     setStatusBar(new QStatusBar(this));
-
 
     connect(m_toolButtonBrowse, &QToolButton::clicked, this, &ExportWindow::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted, this, &ExportWindow::doExport);
@@ -102,17 +112,30 @@ void ExportWindow::doExport()
     }
 
     QStringList ok, ko;
+
     if (m_groupShp->isChecked()) {
-        const QString p = QDir(dir).filePath(m_lineEditShp->text());
-        (exportShapefile(p) ? ok : ko) << p;
+        if (!m_manager || m_layerId == geoback::InvalidLayerId) {
+            QMessageBox::warning(this, "Export", "Aucune couche vecteur à exporter.");
+            return;
+        }
+        QString name = m_lineEditShp->text().trimmed();
+        if (!name.endsWith(".shp", Qt::CaseInsensitive))
+            name += ".shp";                      // exigé par le backend
+        const QString p = QDir(dir).filePath(name);
+
+        QString err;
+        if (exportLayerShapefile(*m_manager, m_layerId, p, &err)) ok << p;
+        else ko << p + " : " + err;
     }
+
     if (m_groupRaster->isChecked()) {
         const QString p = QDir(dir).filePath(m_lineEditRaster->text());
-        (exportRaster(p) ? ok : ko) << p;
+        if (exportRaster(p)) ok << p;
+        else ko << p + " : export raster non implémenté";
     }
 
     QString msg;
     if (!ok.isEmpty()) msg += "Exporté :\n" + ok.join('\n') + "\n";
-    if (!ko.isEmpty()) msg += "Échec (export non implémenté) :\n" + ko.join('\n');
+    if (!ko.isEmpty()) msg += "Échec :\n" + ko.join('\n');
     QMessageBox::information(this, "Export", msg);
 }

@@ -31,6 +31,9 @@ MainWindow::MainWindow(QWidget *parent)
     new ProjectMenu(this);
     setupLayerPanel();
     setupImportFiles();
+//<<<<<<< HEAD
+
+//======
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
@@ -40,10 +43,11 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterVectorisation();
     setupRasterLignesNiveau();
    
+//>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
-}
+}//
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
@@ -51,13 +55,13 @@ void MainWindow::setupImportFiles(){
     m_importPanel->hide();
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-    if (ui->comboBox->itemText(index) == "Import données"){
-        m_importPanel->show();
-        m_importPanel->raise();
-        m_importPanel->activateWindow();
-    }
-    else{
-        m_importPanel->hide();
+        if (ui->comboBox->itemText(index) == "Import données"){
+            m_importPanel->show();
+            m_importPanel->raise();
+            m_importPanel->activateWindow();
+        }
+        else{
+            m_importPanel->hide();
         }
     });
 }
@@ -72,8 +76,8 @@ void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);
     connect(ui->comboBox,
-        static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-        this,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this,
             [this](int index)
             {
                 if (ui->comboBox->itemText(index) == "Export données")
@@ -179,8 +183,8 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-            QString("pour l'instant j'ai pas codé mais revenez plus tard")
-                .arg(feature, layerName));
+                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                     .arg(feature, layerName));
     };
 
     QMenu menu(this);
