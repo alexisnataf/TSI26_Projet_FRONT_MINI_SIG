@@ -35,7 +35,7 @@ BRLignesNiveau::BRLignesNiveau(QWidget *parent)
 {
     QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
-    setWindowTitle("LignesNiveau");
+    setWindowTitle("Lignes de Niveau");
     resize(525, 325);
 
     QWidget *central = new QWidget(this);
