@@ -320,17 +320,32 @@
                </item>
                <item>
                 <property name="text">
-                 <string>Tampon</string>
+                 <string>De morceaux multiples à morceau unique</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Extraire les sommets</string>
+                 <string>Centroides</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Centroïde</string>
+                 <string>Zone Tampon</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Sélection dans un rayon</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Sélection par attribut</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Rasterisation</string>
                 </property>
                </item>
               </widget>

@@ -13,6 +13,13 @@
 #include "BoxRasterExtraction.h"
 #include "BoxRasterVectorisation.h"
 #include "BoxRasterLignesNiveau.h"
+#include "BoxVecteurIntersection.h"
+#include "BoxVecteurUniqueToMultiple.h"
+#include "BoxVecteurCentroides.h"
+#include "BoxVecteurZoneTampon.h"
+#include "BoxVecteurSelectionRayon.h"
+#include "BoxVecteurSelectionAttributs.h"
+#include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 
 
@@ -38,6 +45,13 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterExtraction();
     setupRasterVectorisation();
     setupRasterLignesNiveau();
+    setupVecteurIntersection();
+    setupVecteurUniqueToMultiple();
+    setupVecteurCentroides();
+    setupVecteurZoneTampon();
+    setupVecteurSelectionRayon();
+    setupVecteurSelectionAttributs();
+    setupVecteurRasteurisation();
     // Charge fichier QML
    
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
@@ -287,4 +301,108 @@ void MainWindow::setupRasterLignesNiveau() {
         });
 }
 
+void MainWindow::setupVecteurIntersection() {
+    vectIntersected = new BVIntersection(this);
+    vectIntersected->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Intersection"){
+            vectIntersected->show();
+            vectIntersected->raise();
+            vectIntersected->activateWindow();
+        }
+        else{
+            vectIntersected->hide();
+            }
+        });
+}
 
+
+void MainWindow::setupVecteurUniqueToMultiple() {
+    vectUTM = new BVUniqueToMultiple(this);
+    vectUTM->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "De morceaux multiples à morceau unique"){
+            vectUTM->show();
+            vectUTM->raise();
+            vectUTM->activateWindow();
+        }
+        else{
+            vectUTM->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurCentroides() {
+    vectCentroides = new BVCentroides(this);
+    vectCentroides->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Centroides"){
+            vectCentroides->show();
+            vectCentroides->raise();
+            vectCentroides->activateWindow();
+        }
+        else{
+            vectCentroides->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurZoneTampon() {
+    vectZoneTampon = new BVZoneTampon(this);
+    vectZoneTampon->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Zone Tampon"){
+            vectZoneTampon->show();
+            vectZoneTampon->raise();
+            vectZoneTampon->activateWindow();
+        }
+        else{
+            vectZoneTampon->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurSelectionRayon() {
+    vectSelectionRayon = new BVSelectionRayon(this);
+    vectSelectionRayon->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Sélection dans un rayon"){
+            vectSelectionRayon->show();
+            vectSelectionRayon->raise();
+            vectSelectionRayon->activateWindow();
+        }
+        else{
+            vectSelectionRayon->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurSelectionAttributs() {
+    vectSelectionAttributs = new BVSelectionAttributs(this);
+    vectSelectionAttributs->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Sélection par attribut"){
+            vectSelectionAttributs->show();
+            vectSelectionAttributs->raise();
+            vectSelectionAttributs->activateWindow();
+        }
+        else{
+            vectSelectionAttributs->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurRasteurisation() {
+    vectRasteurisation = new BVRasteurisation(this);
+    vectRasteurisation->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Rasterisation"){
+            vectRasteurisation->show();
+            vectRasteurisation->raise();
+            vectRasteurisation->activateWindow();
+        }
+        else{
+            vectRasteurisation->hide();
+            }
+        });
+}
