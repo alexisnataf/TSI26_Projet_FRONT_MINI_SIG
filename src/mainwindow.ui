@@ -23,6 +23,61 @@
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
+         <widget class="QComboBox" name="comboBox">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <item>
+           <property name="text">
+            <string>Projet</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Nouveau</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Ouvrir</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Ouvrir un projet récent</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Enregistrer</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Enregistrer sous…</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Import données</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Export données</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Fermer</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item>
          <widget class="QComboBox" name="comboBox_3">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -73,31 +128,6 @@
           <item>
            <property name="text">
             <string>Informations éléments</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
-         <widget class="QComboBox" name="comboBox">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <item>
-           <property name="text">
-            <string>Projet</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Import données</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Export données</string>
            </property>
           </item>
          </widget>
@@ -208,7 +238,7 @@
           </property>
           <property name="source">
            <url>
-            <string></string>
+            <string/>
            </url>
           </property>
          </widget>
@@ -335,7 +365,7 @@
      <x>0</x>
      <y>0</y>
      <width>945</width>
-     <height>24</height>
+     <height>23</height>
     </rect>
    </property>
   </widget>

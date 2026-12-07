@@ -14,6 +14,8 @@
 #include "BoxRasterExtraction.h"
 #include "BoxRasterVectorisation.h"
 #include "BoxRasterLignesNiveau.h"
+#include "projectmenu.h"
+
 
 #include <QAction>
 #include <QCheckBox>
@@ -26,6 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    new ProjectMenu(this);
     setupLayerPanel();
     setupImportFiles();
     setupRasterCalculator();
