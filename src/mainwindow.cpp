@@ -26,9 +26,9 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
-<<<<<<< HEAD
+//<<<<<<< HEAD
 
-=======
+//======
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
@@ -39,11 +39,11 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterLignesNiveau();
     // Charge fichier QML
    
->>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
+//>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
-}
+}//
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
