@@ -24,6 +24,20 @@ target_link_libraries(projet_geomatique PRIVATE geoback)
 find_package(Qt5 REQUIRED COMPONENTS
     Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location)
 
+
+find_package(GDAL CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
+find_package(GLEW REQUIRED)
+find_package(glfw3 REQUIRED)
+
+target_link_libraries(projet_geomatique PRIVATE 
+    glfw
+    GDAL::GDAL
+    OpenGL::GL
+    GLEW::GLEW
+    OpenGL::GL
+    )
+
 target_link_libraries(projet_geomatique PRIVATE
     Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Qml Qt5::Quick
     Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location)
