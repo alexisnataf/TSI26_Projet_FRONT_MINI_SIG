@@ -132,14 +132,22 @@ void ProjectMenu::openProject()
 
 void ProjectMenu::save()
 {
-    if (!m_open) return;
+    if (!m_open) {
+        QMessageBox::information(m_window, "Aucun projet",
+                                 "Aucun projet n'est ouvert. Créez ou ouvrez un projet d'abord.");
+        return;
+    }
     if (m_path.isEmpty()) { saveAs(); return; }
     if (writeProject(m_path)) m_dirty = false;
 }
 
 void ProjectMenu::saveAs()
 {
-    if (!m_open) return;
+    if (!m_open) {
+        QMessageBox::information(m_window, "Aucun projet",
+                                 "Aucun projet n'est ouvert. Créez ou ouvrez un projet d'abord.");
+        return;
+    }
     QString path = QFileDialog::getSaveFileName(m_window, "Enregistrer sous", QString(), kSaveFilter);
     if (path.isEmpty()) return;
     if (writeProject(path)) {
