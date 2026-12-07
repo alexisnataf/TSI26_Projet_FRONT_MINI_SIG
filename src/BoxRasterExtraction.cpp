@@ -36,7 +36,7 @@ BRExtraction::BRExtraction(QWidget *parent)
 {
     QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
-    setWindowTitle("Extraction");
+    setWindowTitle("Extraction par emprise");
     resize(525, 325);
 
     QWidget *central = new QWidget(this);
