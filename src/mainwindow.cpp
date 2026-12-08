@@ -22,7 +22,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    ui->mapwidget->setMinimumSize(100, 100);
+    //ui->mapwidget->setMinimumSize(100, 100);
     setupLayerPanel();
     setupImportFiles();
     setupRasterCalculator();

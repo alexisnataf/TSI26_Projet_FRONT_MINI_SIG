@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
     QSurfaceFormat::setDefaultFormat(fmt);
 
     MainWindow w;
-    w.resize(1024, 768);
+    w.resize(945, 551);
     w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
 
