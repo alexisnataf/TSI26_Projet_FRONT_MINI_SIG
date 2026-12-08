@@ -47,4 +47,8 @@ private:
     GLuint uMVP = 0, uSelectedId = 0;
     GLuint vao = 0, vboPos = 0, vboId = 0, ebo = 0;
     GLsizei indexCount = 0;
+
+signals:
+    void mouseCoordinateChanged(double lat, double lon);
+
 };   
