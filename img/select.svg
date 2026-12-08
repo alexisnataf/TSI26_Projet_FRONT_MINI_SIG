@@ -2,25 +2,25 @@
 <svg id="Select" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <style>
+      .cls-1 {
+        stroke-dasharray: 24.56 24.56;
+      }
+
+      .cls-1, .cls-2 {
+        fill: none;
+        stroke: #c96016;
+        stroke-width: 15px;
+      }
+
       .cls-1, .cls-2, .cls-3 {
         stroke-miterlimit: 10;
       }
 
-      .cls-1, .cls-3 {
-        fill: none;
-        stroke: #c96016;
-        stroke-width: 7px;
-      }
-
-      .cls-2 {
+      .cls-3 {
         fill: #383838;
         fill-rule: evenodd;
         stroke: #fff;
         stroke-width: 5px;
-      }
-
-      .cls-3 {
-        stroke-dasharray: 12.27 12.27;
       }
 
       .cls-4 {
@@ -31,17 +31,19 @@
   <g>
     <rect class="cls-4" x="143.9" y="82.57" width="294.11" height="294.11"/>
     <g>
-      <polyline class="cls-1" points="438.01 370.67 438.01 376.67 432.01 376.67"/>
-      <line class="cls-3" x1="419.74" y1="376.67" x2="156.03" y2="376.67"/>
-      <polyline class="cls-1" points="149.9 376.67 143.9 376.67 143.9 370.67"/>
-      <line class="cls-3" x1="143.9" y1="358.41" x2="143.9" y2="94.7"/>
-      <polyline class="cls-1" points="143.9 88.57 143.9 82.57 149.9 82.57"/>
-      <line class="cls-3" x1="162.16" y1="82.57" x2="425.87" y2="82.57"/>
-      <polyline class="cls-1" points="432.01 82.57 438.01 82.57 438.01 88.57"/>
-      <line class="cls-3" x1="438.01" y1="100.83" x2="438.01" y2="364.54"/>
+      <polyline class="cls-2" points="438.01 364.67 438.01 376.67 426.01 376.67"/>
+      <line class="cls-1" x1="401.45" y1="376.67" x2="168.18" y2="376.67"/>
+      <polyline class="cls-2" points="155.9 376.67 143.9 376.67 143.9 364.67"/>
+      <line class="cls-1" x1="143.9" y1="340.12" x2="143.9" y2="106.85"/>
+      <polyline class="cls-2" points="143.9 94.57 143.9 82.57 155.9 82.57"/>
+      <line class="cls-1" x1="180.45" y1="82.57" x2="413.73" y2="82.57"/>
+      <polyline class="cls-2" points="426.01 82.57 438.01 82.57 438.01 94.57"/>
+      <line class="cls-1" x1="438.01" y1="119.12" x2="438.01" y2="352.4"/>
     </g>
   </g>
-  <line class="cls-1" x1="290.95" y1="205.55" x2="290.95" y2="253.69"/>
-  <line class="cls-1" x1="266.88" y1="229.62" x2="315.03" y2="229.62"/>
-  <polygon class="cls-2" points="203.66 312.05 28.37 391.05 108.57 408.19 122 497.32 203.66 312.05"/>
+  <g>
+    <line class="cls-2" x1="290.95" y1="184.75" x2="290.95" y2="274.5"/>
+    <line class="cls-2" x1="246.08" y1="229.62" x2="335.83" y2="229.62"/>
+  </g>
+  <polygon class="cls-3" points="203.66 312.05 28.37 391.05 108.57 408.19 122 497.32 203.66 312.05"/>
 </svg>
