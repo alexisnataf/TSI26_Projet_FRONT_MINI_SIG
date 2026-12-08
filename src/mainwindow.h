@@ -17,7 +17,7 @@ class BRAspect;
 class BRRugosite;
 class BRHillshade;
 class BRExtraction;
-class BRVectorisation; 
+class BRVectorisation;
 class BRLignesNiveau;
 
 namespace Ui {

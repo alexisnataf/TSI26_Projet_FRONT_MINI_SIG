@@ -29,12 +29,18 @@ bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
     }
 }
 
-bool exportRaster(const QString &path)
-{
-    Q_UNUSED(path);
-    return false; // pas encore implémenté
-}
 
+bool exportLayerRaster(geoback::LayerManager &manager, geoback::LayerId id,
+                       const QString &path, QString *error)
+{
+    try {
+        manager.exportLayer(id, path.toStdString());
+        return true;
+    } catch (const std::exception &e) {
+        if (error) *error = QString::fromUtf8(e.what());
+        return false;
+    }
+}
 
 ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -112,7 +118,6 @@ void ExportWindow::doExport()
     }
 
     QStringList ok, ko;
-
     if (m_groupShp->isChecked()) {
         if (!m_manager || m_layerId == geoback::InvalidLayerId) {
             QMessageBox::warning(this, "Export", "Aucune couche vecteur à exporter.");
@@ -129,9 +134,19 @@ void ExportWindow::doExport()
     }
 
     if (m_groupRaster->isChecked()) {
-        const QString p = QDir(dir).filePath(m_lineEditRaster->text());
-        if (exportRaster(p)) ok << p;
-        else ko << p + " : export raster non implémenté";
+        if (!m_manager || m_layerId == geoback::InvalidLayerId) {
+            QMessageBox::warning(this, "Export", "Aucune couche raster à exporter.");
+            return;
+        }
+        QString name = m_lineEditRaster->text().trimmed();
+        if (!name.endsWith(".tif", Qt::CaseInsensitive)
+            && !name.endsWith(".tiff", Qt::CaseInsensitive))
+            name += ".tif";
+        const QString p = QDir(dir).filePath(name);
+
+        QString err;
+        if (exportLayerRaster(*m_manager, m_layerId, p, &err)) ok << p;
+        else ko << p + " : " + err;
     }
 
     QString msg;

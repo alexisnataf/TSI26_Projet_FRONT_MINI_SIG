@@ -42,7 +42,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterExtraction();
     setupRasterVectorisation();
     setupRasterLignesNiveau();
-   
+
 //>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -96,7 +96,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel); 
+    ui->verticalLayout->addWidget(m_layerPanel);
 
     m_manager.addLayer({"1", "Couche 1", true});
     m_manager.addLayer({"2", "Couche 2", true});
