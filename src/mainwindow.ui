@@ -78,31 +78,6 @@
          </widget>
         </item>
         <item>
-         <widget class="QComboBox" name="comboBox_3">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <item>
-           <property name="text">
-            <string>Outils</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Rasters</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Vecteurs</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
          <widget class="QComboBox" name="comboBox_2">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -128,6 +103,41 @@
           <item>
            <property name="text">
             <string>Informations éléments</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Passer en vue 2D</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Passer en vue 3D</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="comboBox_3">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <item>
+           <property name="text">
+            <string>Outils</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Rasters</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Vecteurs</string>
            </property>
           </item>
          </widget>

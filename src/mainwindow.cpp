@@ -24,7 +24,7 @@
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 #include "bottombar.h"
-
+#include "viewmenu.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -44,6 +44,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
+    new ViewMenu(this);
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();
