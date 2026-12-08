@@ -19,10 +19,12 @@ file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src
 add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
     map2.qml src/map.qml)
 
+target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
-    Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location)
+    Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location 
+    OpenGL)
 
 
 find_package(GDAL CONFIG REQUIRED)
@@ -40,4 +42,5 @@ target_link_libraries(projet_geomatique PRIVATE
 
 target_link_libraries(projet_geomatique PRIVATE
     Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Qml Qt5::Quick
-    Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location)
+    Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location 
+    Qt5::OpenGL)
