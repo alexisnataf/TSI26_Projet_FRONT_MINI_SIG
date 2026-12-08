@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 //#include "mapwidget.h" 
 #include <QUrl>
+#include <iostream>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -46,6 +47,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();
+    setupBottomBar();
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -71,14 +73,14 @@ void MainWindow::setupBottomBar()
     ui->statusbar->addPermanentWidget(m_bottomBar, 1);
 
     if (!ui->mapwidget) {
-        qWarning() << "Barre inférieure : carte QML introuvable"
+        std::cout<<"pas de barre";
+        qWarning() << "Barre inférieure : carte introuvable"
                    << "(lancer l'application depuis la racine du dépôt)";
         return;
     }
-    /*
     m_bottomBar->attachMap(ui->mapwidget);
     connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
-        m_bottomBar, &BottomBar::onMouseCoordinate);*/
+        m_bottomBar, &BottomBar::onMouseCoordinate);
 }
 
 void MainWindow::setupImportFiles(){
