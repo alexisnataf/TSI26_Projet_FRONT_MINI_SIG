@@ -26,7 +26,6 @@ private:
     QRadioButton *radioVector;
     QRadioButton *radioRaster;
     QRadioButton *radioGml;
-    
     QLineEdit *editVector;
     QLineEdit *editRaster;
     QLineEdit *editGml; 
