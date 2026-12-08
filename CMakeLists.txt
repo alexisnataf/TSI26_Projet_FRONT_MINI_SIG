@@ -29,14 +29,9 @@ find_package(Qt5 REQUIRED COMPONENTS
 
 find_package(GDAL CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
-find_package(GLEW REQUIRED)
-find_package(glfw3 REQUIRED)
 
 target_link_libraries(projet_geomatique PRIVATE 
-    glfw
     GDAL::GDAL
-    OpenGL::GL
-    GLEW::GLEW
     OpenGL::GL
     )
 
