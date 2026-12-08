@@ -115,7 +115,7 @@ void ImportFilesPanel::browseRasterFiles(){
 
 void ImportFilesPanel::importButton(){
     if(vectorGrpBox->isChecked() && !vectorFile.isEmpty()){
-        qDebug() << "Import de la couche vecteur :" << vectorFile;
+        emit pathChanged(vectorFile.toStdString());
     }
     else if (gmlGrpBox->isChecked() && !gmlFile.isEmpty()){
         qDebug() << "Import de la couche GML :" << gmlFile;
