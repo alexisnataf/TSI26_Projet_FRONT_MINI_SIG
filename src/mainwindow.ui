@@ -226,22 +226,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QQuickWidget" name="quickWidgetMap">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="resizeMode">
-           <enum>QQuickWidget::SizeRootObjectToView</enum>
-          </property>
-          <property name="source">
-           <url>
-            <string/>
-           </url>
-          </property>
-         </widget>
+         <widget class="MapWidget" name="mapwidget"/>
         </item>
         <item>
          <widget class="QGroupBox" name="groupBox_2">
@@ -268,12 +253,12 @@
                 <property name="text">
                  <string>Calculatrice</string>
                 </property>
-                </item>
+               </item>
                <item>
                 <property name="text">
                  <string>Pente</string>
                 </property>
-                </item>
+               </item>
                <item>
                 <property name="text">
                  <string>Aspect</string>
@@ -388,9 +373,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>QQuickWidget</class>
-   <extends>QWidget</extends>
-   <header location="global">QtQuickWidgets/QQuickWidget</header>
+   <class>MapWidget</class>
+   <extends>QOpenGLWidget</extends>
+   <header>mapwidget.h</header>
   </customwidget>
  </customwidgets>
  <resources/>
