@@ -23,6 +23,7 @@
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 #include "bottombar.h"
+#include "iconbar.h"
 #include <QQuickItem>
 
 
@@ -38,6 +39,8 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     new ProjectMenu(this);
+    // Deuxième barre supérieure (icônes), juste sous la barre de menus
+    ui->verticalLayout_3->insertWidget(1, new IconBar(this));
     setupLayerPanel();
     setupImportFiles();
 //<<<<<<< HEAD
