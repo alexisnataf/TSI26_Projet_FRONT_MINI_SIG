@@ -61,6 +61,12 @@ ImportFilesPanel::ImportFilesPanel(QWidget *parent)
     layoutPrincipal->addLayout(rasterLineEdit);
     layoutPrincipal->addWidget(importButton);
     layoutPrincipal->addStretch();
+    
+
+    QVBoxLayout *layoutFenetre = new QVBoxLayout(this);
+    layoutFenetre->setContentsMargins(0, 0, 0, 0);
+    layoutFenetre->addWidget(central);
+    setMinimumSize(qMax(sizeHint().width(), 450), sizeHint().height());
 
     connect(vectorButton, SIGNAL(clicked(bool)), this, SLOT(browseVectorFiles()));
     connect(gmlButton, SIGNAL(clicked(bool)), this, SLOT(browseGmlFiles()));

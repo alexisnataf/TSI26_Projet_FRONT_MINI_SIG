@@ -96,7 +96,6 @@ void MainWindow::setupBottomBar()
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->resize(300, 180);
     m_importPanel->hide();
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
