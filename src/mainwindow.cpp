@@ -25,6 +25,9 @@
 #include "projectmenu.h"
 #include "bottombar.h"
 #include "viewmenu.h"
+#include "iconbar.h"
+#include <QQuickItem>
+
 
 #include <QAction>
 #include <QComboBox>
@@ -42,9 +45,12 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->mapwidget->setLayerPath("regions/regions-20180101.shp");
     ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
     new ViewMenu(this);
+    // Deuxième barre supérieure (icônes), juste sous la barre de menus
+    ui->verticalLayout_3->insertWidget(1, new IconBar(this));
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();
@@ -88,6 +94,9 @@ void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
     m_importPanel->hide();
 
+    connect(m_importPanel, &ImportFilesPanel::pathChanged,
+        ui->mapwidget, &MapWidget::reinitializeGL);
+
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox->itemText(index) == "Import données"){
             m_importPanel->show();
@@ -98,6 +107,7 @@ void MainWindow::setupImportFiles(){
             m_importPanel->hide();
         }
     });
+    std::cout<<"Fichier importé";
 }
 
 MainWindow::~MainWindow()

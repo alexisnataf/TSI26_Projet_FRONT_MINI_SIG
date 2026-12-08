@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Return" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        stroke: #c96016;
+        stroke-miterlimit: 10;
+        stroke-width: 35px;
+      }
+
+      .cls-2 {
+        fill: #c96016;
+      }
+    </style>
+  </defs>
+  <polyline class="cls-1" points="190.17 175.99 377.36 175.99 377.36 363.62 157.27 363.62"/>
+  <polygon class="cls-2" points="234.41 234.32 209.63 175.99 234.41 117.67 96.15 175.99 234.41 234.32"/>
+</svg>

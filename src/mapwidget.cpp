@@ -65,11 +65,10 @@ MapWidget::~MapWidget() {
     doneCurrent();
 }
 
-void MapWidget::initializeGL() {
+void MapWidget::initializeGL()
+{
     initializeOpenGLFunctions();
-    std::cout << "GL: " << glGetString(GL_VERSION) << std::endl;
 
-    // Initiaisation des shaders
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
         return;
@@ -87,54 +86,130 @@ void MapWidget::initializeGL() {
     uSelectedId = prog.uniformLocation("uSelectedId");
 
     GDALAllRegister();
-    // Chemin (à remplacer par celui des couches à afficher)
-    auto p = std::filesystem::current_path() / "regions" / "regions-20180101.shp";
-    geoback::LayerId id = manager.importLayer(p.string());
+
+    if (!layerPath.empty()) {
+        uploadLayer(layerPath);
+    }
+}
+
+//séparation de la construction des shaders et de l'ajout des couches parce que pas possible de tout réinitialiser
+
+bool MapWidget::uploadLayer(const std::string& path)
+{
+    indexCount = 0;
+
+    const geoback::LayerId id = manager.importLayer(path);
     layer = &manager.getVectorData(id);
 
-    // Récupération des sommets
     const auto& verts = layer->polygons.vertices;
-    const auto& idx   = layer->polygons.indices;
-    if (verts.empty() || idx.empty()) return;
+    const auto& idx = layer->polygons.indices;
+    const auto& featureIds = layer->polygons.featureIds;
 
-    // Création VAO / VBO / EBO
+    if (verts.empty() || idx.empty() || featureIds.empty()) {
+        qWarning() << "La couche ne contient pas de polygones à afficher :"
+                   << QString::fromStdString(path);
+        return false;
+    }
+
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vboPos);
     glGenBuffers(1, &vboId);
     glGenBuffers(1, &ebo);
+
     glBindVertexArray(vao);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboPos);
-    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(float),
-                 verts.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER,
+                 verts.size() * sizeof(float),
+                 verts.data(),
+                 GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ARRAY_BUFFER, vboId);
     glBufferData(GL_ARRAY_BUFFER,
-                 layer->polygons.featureIds.size() * sizeof(std::uint32_t),
-                 layer->polygons.featureIds.data(), GL_STATIC_DRAW);
+                 featureIds.size() * sizeof(std::uint32_t),
+                 featureIds.data(),
+                 GL_STATIC_DRAW);
     glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, sizeof(std::uint32_t), nullptr);
     glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,
                  idx.size() * sizeof(std::uint32_t),
-                 idx.data(), GL_STATIC_DRAW);
+                 idx.data(),
+                 GL_STATIC_DRAW);
 
     glBindVertexArray(0);
 
     indexCount = static_cast<GLsizei>(idx.size());
 
-    // Dimension  vue initiale
-    float aspect = width() / static_cast<float>(height());
-    float w = (float)(layer->extent[2] - layer->extent[0]);
-    float h = (float)(layer->extent[3] - layer->extent[1]);
-    if (w / h < aspect) w = h * aspect; else h = w / aspect;
-    view.cx = (float)(layer->extent[0] + layer->extent[2]) / 2.f;
-    view.cy = (float)(layer->extent[1] + layer->extent[3]) / 2.f;
-    view.w = w;
-    view.h = h;
+    const float extentWidth =
+        static_cast<float>(layer->extent[2] - layer->extent[0]);
+    const float extentHeight =
+        static_cast<float>(layer->extent[3] - layer->extent[1]);
+
+    if (extentWidth <= 0.0f || extentHeight <= 0.0f) {
+        qWarning() << "L'étendue de la couche est invalide :"
+                   << QString::fromStdString(path);
+        indexCount = 0;
+        return false;
+    }
+
+    const float aspect =
+        width() > 0 && height() > 0
+            ? static_cast<float>(width()) / static_cast<float>(height())
+            : 1.0f;
+
+    float viewWidth = extentWidth;
+    float viewHeight = extentHeight;
+
+    if (viewWidth / viewHeight < aspect) {
+        viewWidth = viewHeight * aspect;
+    } else {
+        viewHeight = viewWidth / aspect;
+    }
+
+    view.cx = static_cast<float>((layer->extent[0] + layer->extent[2]) / 2.0);
+    view.cy = static_cast<float>((layer->extent[1] + layer->extent[3]) / 2.0);
+    view.w = viewWidth;
+    view.h = viewHeight;
+
+    return true;
+}
+
+void MapWidget::reinitializeGL(std::string newPath)
+{
+    layerPath = newPath;
+    selectedId = -1;
+
+    // Si Qt n'a pas encore créé le contexte, initializeGL() chargera layerPath.
+    if (!context()) {
+        update();
+        return;
+    }
+
+    makeCurrent();
+
+    glDeleteBuffers(1, &vboPos);
+    glDeleteBuffers(1, &vboId);
+    glDeleteBuffers(1, &ebo);
+    glDeleteVertexArrays(1, &vao);
+
+    vboPos = 0;
+    vboId = 0;
+    ebo = 0;
+    vao = 0;
+    indexCount = 0;
+
+    if (prog.isLinked()) {
+        uploadLayer(layerPath);
+    } else {
+        qWarning() << "Impossible de charger la couche : le programme OpenGL n'est pas lié.";
+    }
+
+    doneCurrent();
+    update();
 }
 
 // Appel à chaque update
@@ -235,3 +310,7 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
     }
     return -1;
 }   
+
+void MapWidget::setLayerPath(const std::string& layer_path) {
+    layerPath = layer_path;
+}

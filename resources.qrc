@@ -1,0 +1,16 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>img/save.svg</file>
+        <file>img/add_layer.svg</file>
+        <file>img/select.svg</file>
+        <file>img/invert_select.svg</file>
+        <file>img/ask_layer.svg</file>
+        <file>img/toolbox.svg</file>
+        <file>img/attributs_table.svg</file>
+        <file>img/attributs_table_selected.svg</file>
+        <file>img/return.svg</file>
+        <file>img/restore.svg</file>
+        <file>img/refresh.svg</file>
+    </qresource>
+</RCC>

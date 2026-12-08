@@ -35,6 +35,10 @@ private:
     QString vectorFile;
     QString rasterFile;
     QString gmlFile;
+
+signals:
+    void pathChanged(std::string newPath);
+
 };
 
 #endif // FILESIMPORT_H
