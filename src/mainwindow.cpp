@@ -57,10 +57,10 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterExtraction();
     setupRasterVectorisation();
     setupRasterLignesNiveau();
-<<<<<<< HEAD
+
 
 //>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
-=======
+
     setupVecteurIntersection();
     setupVecteurUniqueToMultiple();
     setupVecteurCentroides();
@@ -73,7 +73,6 @@ MainWindow::MainWindow(QWidget *parent)
 #ifdef MAP_QML_PATH
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile(QStringLiteral(MAP_QML_PATH)));
 #else
->>>>>>> c6cbc703d249d748973fb4c4113f298ac1c578e0
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
 #endif
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
