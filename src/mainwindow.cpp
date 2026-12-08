@@ -22,17 +22,13 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    ui->mapwidget->setMinimumSize(800, 600);
+    ui->mapwidget->setMinimumSize(100, 100);
     setupLayerPanel();
     setupImportFiles();
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
     setupRasterRugosite();
-    // Charge fichier QML
-   
-    //ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
-    //ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
 }
 
