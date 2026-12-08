@@ -267,7 +267,7 @@ void BottomBar::showCrsDialog()
 
     auto *list = new QListWidget(&dialog);
     list->addItems({QStringLiteral("EPSG:4326 - WGS 84"),
-                    QStringLiteral("EPSG:3857 - WGS 84 / Pseudo-Mercator"),
+                    QStringLiteral("EPSG:3857 - Pseudo-Mercator"),
                     QStringLiteral("EPSG:2154 - RGF93 v1 / Lambert-93")});
     list->setCurrentRow(0);
     layout->addWidget(list);
