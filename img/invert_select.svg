@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Invert_Select" data-name="Invert Select" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: none;
+        stroke: #c96016;
+        stroke-miterlimit: 10;
+        stroke-width: 7px;
+      }
+
+      .cls-2 {
+        stroke-dasharray: 11.83 11.83;
+      }
+
+      .cls-3 {
+        fill: #c96016;
+      }
+
+      .cls-4 {
+        fill: #fde9dc;
+      }
+    </style>
+  </defs>
+  <g>
+    <rect class="cls-4" x="78.43" y="87.41" width="355.13" height="355.13"/>
+    <g>
+      <polyline class="cls-1" points="433.57 436.54 433.57 442.54 427.57 442.54"/>
+      <line class="cls-2" x1="415.73" y1="442.54" x2="90.35" y2="442.54"/>
+      <polyline class="cls-1" points="84.43 442.54 78.43 442.54 78.43 436.54"/>
+      <line class="cls-2" x1="78.43" y1="424.71" x2="78.43" y2="99.32"/>
+      <polyline class="cls-1" points="78.43 93.41 78.43 87.41 84.43 87.41"/>
+      <line class="cls-2" x1="96.27" y1="87.41" x2="421.65" y2="87.41"/>
+      <polyline class="cls-1" points="427.57 87.41 433.57 87.41 433.57 93.41"/>
+      <line class="cls-2" x1="433.57" y1="105.24" x2="433.57" y2="430.63"/>
+    </g>
+  </g>
+  <g>
+    <polyline class="cls-4" points="337.9 257.03 337.9 202.22 187.78 202.22 187.78 254.07"/>
+    <g>
+      <polyline class="cls-1" points="337.9 236.13 337.9 202.22 187.78 202.22 187.78 254.07"/>
+      <polygon class="cls-3" points="350.87 226.3 337.9 231.81 324.94 226.3 337.9 257.03 350.87 226.3"/>
+    </g>
+  </g>
+  <g>
+    <polyline class="cls-1" points="187.78 303.26 187.78 337.18 337.9 337.18 337.9 285.32"/>
+    <polygon class="cls-3" points="174.82 313.09 187.78 307.59 200.74 313.09 187.78 282.37 174.82 313.09"/>
+  </g>
+  <line class="cls-1" x1="262.84" y1="245.63" x2="262.84" y2="293.77"/>
+  <line class="cls-1" x1="238.77" y1="269.7" x2="286.91" y2="269.7"/>
+</svg>
