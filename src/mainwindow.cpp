@@ -2,16 +2,35 @@
 #include "ui_mainwindow.h"
 //#include "mapwidget.h" 
 #include <QUrl>
-#include <QQuickWidget>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
+#include "resizegrip.h"
 #include "BoxRasterCalculator.h"
 #include "BoxRasterSlope.h"
 #include "BoxRasterAspect.h"
 #include "BoxRasterRugosite.h"
+#include "BoxRasterHillshade.h"
+#include "BoxRasterExtraction.h"
+#include "BoxRasterVectorisation.h"
+#include "BoxRasterLignesNiveau.h"
+#include "BoxVecteurIntersection.h"
+#include "BoxVecteurUniqueToMultiple.h"
+#include "BoxVecteurCentroides.h"
+#include "BoxVecteurZoneTampon.h"
+#include "BoxVecteurSelectionRayon.h"
+#include "BoxVecteurSelectionAttributs.h"
+#include "BoxVecteurRasteurisation.h"
+#include "projectmenu.h"
+#include "bottombar.h"
+
 
 #include <QAction>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QToolButton>
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
@@ -22,29 +41,58 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    //ui->mapwidget->setMinimumSize(100, 100);
+    ui->mapwidget->setMinimumSize(500, 500);
+    new ProjectMenu(this);
     setupLayerPanel();
+    setupToolBox();
     setupImportFiles();
+
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
     setupRasterRugosite();
+    setupRasterHillshade();
+    setupRasterExtraction();
+    setupRasterVectorisation();
+    setupRasterLignesNiveau();
+    setupVecteurIntersection();
+    setupVecteurUniqueToMultiple();
+    setupVecteurCentroides();
+    setupVecteurZoneTampon();
+    setupVecteurSelectionRayon();
+    setupVecteurSelectionAttributs();
+    setupVecteurRasteurisation();
 
+}
+
+void MainWindow::setupBottomBar()
+{
+    m_bottomBar = new BottomBar(this);
+    ui->statusbar->addPermanentWidget(m_bottomBar, 1);
+
+    if (!ui->mapwidget) {
+        qWarning() << "Barre inférieure : carte QML introuvable"
+                   << "(lancer l'application depuis la racine du dépôt)";
+        return;
+    }
+    /*
+    m_bottomBar->attachMap(ui->mapwidget);
+    connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
+        m_bottomBar, &BottomBar::onMouseCoordinate);*/
 }
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->resize(300, 180);
     m_importPanel->hide();
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-    if (ui->comboBox->itemText(index) == "Import données"){
-        m_importPanel->show();
-        m_importPanel->raise();
-        m_importPanel->activateWindow();
-    }
-    else{
-        m_importPanel->hide();
+        if (ui->comboBox->itemText(index) == "Import données"){
+            m_importPanel->show();
+            m_importPanel->raise();
+            m_importPanel->activateWindow();
+        }
+        else{
+            m_importPanel->hide();
         }
     });
 }
@@ -59,8 +107,8 @@ void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);
     connect(ui->comboBox,
-        static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-        this,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this,
             [this](int index)
             {
                 if (ui->comboBox->itemText(index) == "Export données")
@@ -79,7 +127,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel);
+    ui->verticalLayout->addWidget(m_layerPanel); 
 
     m_manager.addLayer({"1", "Couche 1", true});
     m_manager.addLayer({"2", "Couche 2", true});
@@ -96,6 +144,136 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerContextMenu);
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
+
+    // Poignée en bas à droite du cadre "Couches" : on la glisse pour le redimensionner à la souris
+    // (double-clic sur la poignée : retour à la taille automatique)
+    auto* grip = new ResizeGrip(ui->groupBox);
+    grip->setMaxSizeProvider([this] {
+        // largeur : on garde de la place pour la carte et la ToolBox ; hauteur : celle de la carte
+        return QSize(centralWidget()->width() - ui->groupBox_2->width() - 250,
+                     ui->mapwidget->height());
+    });
+
+    // Ancre le cadre en haut de sa colonne (sinon il est centré verticalement quand il est réduit)
+    ui->horizontalLayout->setAlignment(ui->groupBox, Qt::AlignTop);
+
+    // Réduire : le cadre se resserre sur la barre du haut ; agrandir : il retrouve sa taille
+    connect(m_layerPanel, &LayerPanel::collapsedChanged, this, [this, grip](bool collapsed) {
+        QWidget* gb = ui->groupBox;
+        if (collapsed) {
+            const int w = gb->width();                   // on garde la largeur actuelle
+            gb->setMinimumSize(0, 0);
+            gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+            gb->layout()->activate();
+            gb->setFixedSize(w, gb->minimumSizeHint().height());   // hauteur = juste ce qu'il faut
+        } else if (grip->hasUserSize()) {
+            grip->applyUserSize();                       // taille choisie à la souris
+        } else {
+            gb->setMinimumSize(0, 0);                    // le layout reprend la main (largeur et hauteur)
+            gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        }
+        grip->setVisible(!collapsed);                    // pas de redimensionnement si réduit
+    });
+    // Fermer : le cadre disparaît et la carte reprend la place
+    connect(m_layerPanel, &LayerPanel::closeRequested, ui->groupBox, &QWidget::hide);
+
+    // Rouvrir le panneau depuis le menu "Vue" > "Liste de couches"
+    connect(ui->comboBox_2,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this, [this](int index) {
+        if (ui->comboBox_2->itemText(index) == "Liste de couches") {
+            ui->groupBox->show();
+            ui->groupBox->raise();
+            m_layerPanel->setCollapsed(false);
+        }
+    });
+}
+
+void MainWindow::setupToolBox()
+{
+    QGroupBox* gb = ui->groupBox_2;
+
+    // 1) Le contenu (les deux listes déroulantes) est regroupé dans un widget "corps" qu'on pourra masquer
+    m_toolBoxBody = new QWidget;
+    auto* bodyLayout = new QVBoxLayout(m_toolBoxBody);
+    bodyLayout->setContentsMargins(0, 0, 0, 0);
+    for (QComboBox* combo : {ui->comboBox_4, ui->comboBox_5}) {
+        ui->verticalLayout_2->removeWidget(combo);
+        bodyLayout->addWidget(combo);
+    }
+    bodyLayout->addStretch();
+    ui->verticalLayout_2->removeItem(ui->verticalSpacer_2);
+    delete ui->verticalSpacer_2;
+
+    // 2) Barre du haut : réduire / fermer (comme pour le panneau des couches)
+    m_toolBoxCollapseBtn = new QToolButton;
+    m_toolBoxCollapseBtn->setText("–");
+    m_toolBoxCollapseBtn->setToolTip("Réduire");
+    auto* closeBtn = new QToolButton;
+    closeBtn->setText("×");
+    closeBtn->setToolTip("Fermer");
+
+    auto* header = new QHBoxLayout;
+    header->addStretch();
+    header->addWidget(m_toolBoxCollapseBtn);
+    header->addWidget(closeBtn);
+
+    ui->verticalLayout_5->insertLayout(0, header);
+    ui->verticalLayout_5->addWidget(m_toolBoxBody);
+
+    // 3) Poignée en bas à GAUCHE : la ToolBox est collée au bord droit, elle s'agrandit vers la gauche
+    m_toolBoxGrip = new ResizeGrip(gb, QSize(160, 110), Qt::BottomLeftCorner);
+    m_toolBoxGrip->setMaxSizeProvider([this] {
+        // on garde de la place pour la carte et pour le cadre des couches
+        return QSize(centralWidget()->width() - ui->groupBox->width() - 250,
+                     ui->mapwidget->height());
+    });
+    // Une fois redimensionnée (ou remise en automatique), on l'ancre en haut de sa colonne
+    connect(m_toolBoxGrip, &ResizeGrip::targetResized, this, [this] {
+        ui->horizontalLayout->setAlignment(ui->groupBox_2,
+            m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
+    });
+
+    connect(m_toolBoxCollapseBtn, &QToolButton::clicked, this,
+            [this] { setToolBoxCollapsed(!m_toolBoxCollapsed); });
+    connect(closeBtn, &QToolButton::clicked, gb, &QWidget::hide);
+
+    // Rouvrir depuis le menu "Vue" > "Boite à outils"
+    connect(ui->comboBox_2,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this, [this, gb](int index) {
+        if (ui->comboBox_2->itemText(index) == "Boite à outils") {
+            gb->show();
+            gb->raise();
+            setToolBoxCollapsed(false);
+        }
+    });
+}
+
+void MainWindow::setToolBoxCollapsed(bool collapsed)
+{
+    if (m_toolBoxCollapsed == collapsed) return;
+    m_toolBoxCollapsed = collapsed;
+    m_toolBoxCollapseBtn->setText(collapsed ? "+" : "–");
+    m_toolBoxCollapseBtn->setToolTip(collapsed ? "Agrandir" : "Réduire");
+    m_toolBoxBody->setVisible(!collapsed);
+
+    QWidget* gb = ui->groupBox_2;
+    if (collapsed) {
+        const int w = gb->width();                       // on garde la largeur actuelle
+        gb->setMinimumSize(0, 0);
+        gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        gb->layout()->activate();
+        gb->setFixedSize(w, gb->minimumSizeHint().height());   // hauteur = juste la barre du haut
+        ui->horizontalLayout->setAlignment(gb, Qt::AlignTop);  // reste en haut de sa colonne
+    } else if (m_toolBoxGrip->hasUserSize()) {
+        m_toolBoxGrip->applyUserSize();                  // taille choisie à la souris
+    } else {
+        gb->setMinimumSize(0, 0);                        // le layout reprend la main
+        gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        ui->horizontalLayout->setAlignment(gb, Qt::Alignment());   // la ToolBox reprend toute la hauteur
+    }
+    m_toolBoxGrip->setVisible(!collapsed);               // pas de redimensionnement si réduit
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
@@ -123,8 +301,8 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-            QString("pour l'instant j'ai pas codé mais revenez plus tard")
-                .arg(feature, layerName));
+                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                     .arg(feature, layerName));
     };
 
     QMenu menu(this);
@@ -211,6 +389,172 @@ void MainWindow::setupRasterRugosite() {
         }
         else{
             rastrugosite->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterHillshade() {
+    rastHillshade = new BRHillshade(this);
+    rastHillshade->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Hillshade"){
+            rastHillshade->show();
+            rastHillshade->raise();
+            rastHillshade->activateWindow();
+        }
+        else{
+            rastHillshade->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterExtraction() {
+    rastExtraction = new BRExtraction(this);
+    rastExtraction->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Extraction par emprise"){
+            rastExtraction->show();
+            rastExtraction->raise();
+            rastExtraction->activateWindow();
+        }
+        else{
+            rastExtraction->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterVectorisation() {
+    rastVectorisation = new BRVectorisation(this);
+    rastVectorisation->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Vectorisation"){
+            rastVectorisation->show();
+            rastVectorisation->raise();
+            rastVectorisation->activateWindow();
+        }
+        else{
+            rastVectorisation->hide();
+            }
+        });
+}
+
+void MainWindow::setupRasterLignesNiveau() {
+    rastLignesNiveau = new BRLignesNiveau(this);
+    rastLignesNiveau->hide();
+    connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_4->itemText(index) == "Lignes de niveau"){
+            rastLignesNiveau->show();
+            rastLignesNiveau->raise();
+            rastLignesNiveau->activateWindow();
+        }
+        else{
+            rastLignesNiveau->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurIntersection() {
+    vectIntersected = new BVIntersection(this);
+    vectIntersected->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Intersection"){
+            vectIntersected->show();
+            vectIntersected->raise();
+            vectIntersected->activateWindow();
+        }
+        else{
+            vectIntersected->hide();
+            }
+        });
+}
+
+
+void MainWindow::setupVecteurUniqueToMultiple() {
+    vectUTM = new BVUniqueToMultiple(this);
+    vectUTM->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "De morceaux multiples à morceau unique"){
+            vectUTM->show();
+            vectUTM->raise();
+            vectUTM->activateWindow();
+        }
+        else{
+            vectUTM->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurCentroides() {
+    vectCentroides = new BVCentroides(this);
+    vectCentroides->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Centroides"){
+            vectCentroides->show();
+            vectCentroides->raise();
+            vectCentroides->activateWindow();
+        }
+        else{
+            vectCentroides->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurZoneTampon() {
+    vectZoneTampon = new BVZoneTampon(this);
+    vectZoneTampon->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Zone Tampon"){
+            vectZoneTampon->show();
+            vectZoneTampon->raise();
+            vectZoneTampon->activateWindow();
+        }
+        else{
+            vectZoneTampon->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurSelectionRayon() {
+    vectSelectionRayon = new BVSelectionRayon(this);
+    vectSelectionRayon->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Sélection dans un rayon"){
+            vectSelectionRayon->show();
+            vectSelectionRayon->raise();
+            vectSelectionRayon->activateWindow();
+        }
+        else{
+            vectSelectionRayon->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurSelectionAttributs() {
+    vectSelectionAttributs = new BVSelectionAttributs(this);
+    vectSelectionAttributs->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Sélection par attribut"){
+            vectSelectionAttributs->show();
+            vectSelectionAttributs->raise();
+            vectSelectionAttributs->activateWindow();
+        }
+        else{
+            vectSelectionAttributs->hide();
+            }
+        });
+}
+
+void MainWindow::setupVecteurRasteurisation() {
+    vectRasteurisation = new BVRasteurisation(this);
+    vectRasteurisation->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Rasterisation"){
+            vectRasteurisation->show();
+            vectRasteurisation->raise();
+            vectRasteurisation->activateWindow();
+        }
+        else{
+            vectRasteurisation->hide();
             }
         });
 }

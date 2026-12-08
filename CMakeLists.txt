@@ -11,13 +11,13 @@ set(CMAKE_AUTORCC ON)
 include(FetchContent)
 FetchContent_Declare(geoback 
     GIT_REPOSITORY https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
-    GIT_TAG v0.4)
+    GIT_TAG v0.5)
 FetchContent_MakeAvailable(geoback)
 
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
     "src/*.ui")
 add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
-    map2.qml src/map.qml)
+    src/projectmenu.h src/projectmenu.cpp)
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(projet_geomatique PRIVATE geoback)

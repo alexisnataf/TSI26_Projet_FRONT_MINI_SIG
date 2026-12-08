@@ -28,6 +28,17 @@ ImportFilesPanel::ImportFilesPanel(QWidget *parent)
     vectorLineEdit->addWidget(editVector);
     vectorLineEdit->addWidget(vectorButton);
 
+    ///// Cadre du groupe gml /////
+
+    radioGml = new QRadioButton("GML (.gml .GML .xml)", central);
+    QHBoxLayout *gmlLineEdit = new QHBoxLayout();
+    editGml = new QLineEdit(central);
+    editGml->setReadOnly(true);
+    QPushButton *gmlButton = new QPushButton("...", central);
+    gmlButton->setMaximumWidth(30);
+    gmlLineEdit->addWidget(editGml);
+    gmlLineEdit->addWidget(gmlButton);
+
     ///// Cadre du groupe raster //////
 
     radioRaster = new QRadioButton("Raster (.GeoTIFF)", central);
@@ -44,12 +55,21 @@ ImportFilesPanel::ImportFilesPanel(QWidget *parent)
 
     layoutPrincipal->addWidget(radioVector);
     layoutPrincipal->addLayout(vectorLineEdit);
+    layoutPrincipal->addWidget(radioGml);
+    layoutPrincipal->addLayout(gmlLineEdit);
     layoutPrincipal->addWidget(radioRaster);
     layoutPrincipal->addLayout(rasterLineEdit);
     layoutPrincipal->addWidget(importButton);
     layoutPrincipal->addStretch();
+    
+
+    QVBoxLayout *layoutFenetre = new QVBoxLayout(this);
+    layoutFenetre->setContentsMargins(0, 0, 0, 0);
+    layoutFenetre->addWidget(central);
+    setMinimumSize(qMax(sizeHint().width(), 450), sizeHint().height());
 
     connect(vectorButton, SIGNAL(clicked(bool)), this, SLOT(browseVectorFiles()));
+    connect(gmlButton, SIGNAL(clicked(bool)), this, SLOT(browseGmlFiles()));
     connect(rasterButton, SIGNAL(clicked(bool)), this, SLOT(browseRasterFiles()));
     connect(importButton, SIGNAL(clicked(bool)), this, SLOT(importButton()));
 }
@@ -63,8 +83,17 @@ void ImportFilesPanel::browseVectorFiles(){
     }
 }
 
+void ImportFilesPanel::browseGmlFiles(){
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GML (*.gml *.GML *.xml)");
+    if (!file.isEmpty()){
+        gmlFile = file;
+        editGml->setText(file);
+        radioGml->setChecked(true);
+    }
+}
+
 void ImportFilesPanel::browseRasterFiles(){
-    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.GeoTIFF)");
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.tif *.tiff *.GeoTIFF)");
     if (!file.isEmpty()){
         rasterFile = file;
         editRaster->setText(file);
@@ -76,8 +105,10 @@ void ImportFilesPanel::importButton(){
     if(radioVector->isChecked() && !vectorFile.isEmpty()){
         qDebug() << "Import de la couche vecteur :" << vectorFile;
     }
+    else if (radioGml->isChecked() && !gmlFile.isEmpty()){
+        qDebug() << "Import de la couche GML :" << gmlFile;
+    }
     else if (radioRaster->isChecked() && !rasterFile.isEmpty()){
         qDebug() <<"Import de la couche raster :" << rasterFile;
     }
 }
-

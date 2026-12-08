@@ -1,6 +1,7 @@
 #ifndef FILESIMPORT_H
 #define FILESIMPORT_H
 
+
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QRadioButton>
@@ -19,15 +20,19 @@ private slots:
     void browseVectorFiles();
     void browseRasterFiles();
     void importButton();
+    void browseGmlFiles();
 
 private:
     QRadioButton *radioVector;
     QRadioButton *radioRaster;
+    QRadioButton *radioGml;
     QLineEdit *editVector;
     QLineEdit *editRaster;
+    QLineEdit *editGml; 
 
     QString vectorFile;
     QString rasterFile;
+    QString gmlFile;
 };
 
 #endif // FILESIMPORT_H
