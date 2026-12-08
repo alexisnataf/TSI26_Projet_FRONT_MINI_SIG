@@ -24,6 +24,7 @@
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 #include "bottombar.h"
+#include "viewmenu.h"
 #include "iconbar.h"
 #include <QQuickItem>
 
@@ -47,6 +48,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->mapwidget->setLayerPath("regions/regions-20180101.shp");
     ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
+    new ViewMenu(this);
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
     ui->verticalLayout_3->insertWidget(1, new IconBar(this));
     setupLayerPanel();
