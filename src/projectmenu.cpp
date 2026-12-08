@@ -16,8 +16,8 @@
 #include <QApplication>
 #include <QEvent>
 
-static const QString kOpenFilter = "Données SIG (*.shp *.tif *.tiff)";
-static const QString kSaveFilter = "Données SIG (*.shp *.tif *.tiff)";
+static const QString kOpenFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
+static const QString kSaveFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
 
 ProjectMenu::ProjectMenu(QMainWindow* window) : QObject(window), m_window(window)
 {
