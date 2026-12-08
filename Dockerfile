@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     qtquickcontrols2-5-dev \
     libgl1-mesa-dev \
     libxkbcommon-x11-0 \
+    libqt5opengl5-dev \
     fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 

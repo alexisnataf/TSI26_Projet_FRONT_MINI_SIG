@@ -1,7 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+//#include "mapwidget.h" 
 #include <QUrl>
-#include <QQuickWidget>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -23,7 +23,6 @@
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 #include "bottombar.h"
-#include <QQuickItem>
 
 
 #include <QAction>
@@ -42,13 +41,12 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();
-//<<<<<<< HEAD
 
-//======
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
@@ -68,34 +66,23 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-    // Charge fichier QML
 
-#ifdef MAP_QML_PATH
-    ui->quickWidgetMap->setSource(QUrl::fromLocalFile(QStringLiteral(MAP_QML_PATH)));
-#else
-    ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
-#endif
-    ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
-    setupBottomBar(); // après setSource : la carte QML doit exister
-
-}//
+}
 
 void MainWindow::setupBottomBar()
 {
     m_bottomBar = new BottomBar(this);
     ui->statusbar->addPermanentWidget(m_bottomBar, 1);
 
-    QQuickItem *root = ui->quickWidgetMap->rootObject();
-    QObject *map = root ? root->findChild<QObject *>("map") : nullptr;
-    if (!map) {
+    if (!ui->mapwidget) {
         qWarning() << "Barre inférieure : carte QML introuvable"
                    << "(lancer l'application depuis la racine du dépôt)";
         return;
     }
-
-    m_bottomBar->attachMap(map);
-    connect(root, SIGNAL(mouseCoordinateChanged(double,double)),
-            m_bottomBar, SLOT(onMouseCoordinate(double,double)));
+    /*
+    m_bottomBar->attachMap(ui->mapwidget);
+    connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
+        m_bottomBar, &BottomBar::onMouseCoordinate);*/
 }
 
 void MainWindow::setupImportFiles(){
@@ -168,7 +155,7 @@ void MainWindow::setupLayerPanel()
     grip->setMaxSizeProvider([this] {
         // largeur : on garde de la place pour la carte et la ToolBox ; hauteur : celle de la carte
         return QSize(centralWidget()->width() - ui->groupBox_2->width() - 250,
-                     ui->quickWidgetMap->height());
+                     ui->mapwidget->height());
     });
 
     // Ancre le cadre en haut de sa colonne (sinon il est centré verticalement quand il est réduit)
@@ -243,7 +230,7 @@ void MainWindow::setupToolBox()
     m_toolBoxGrip->setMaxSizeProvider([this] {
         // on garde de la place pour la carte et pour le cadre des couches
         return QSize(centralWidget()->width() - ui->groupBox->width() - 250,
-                     ui->quickWidgetMap->height());
+                     ui->mapwidget->height());
     });
     // Une fois redimensionnée (ou remise en automatique), on l'ancre en haut de sa colonne
     connect(m_toolBoxGrip, &ResizeGrip::targetResized, this, [this] {
