@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <iostream>
 #include <vector>
+#include <proj.h>
 
 // --- Shaders ---
 static const char* vs_src = R"(
@@ -62,11 +63,14 @@ MapWidget::~MapWidget() {
     glDeleteBuffers(1, &vboId);
     glDeleteBuffers(1, &ebo);
     glDeleteVertexArrays(1, &vao);
+    proj_destroy(src);
+    proj_context_destroy(C);
     doneCurrent();
 }
 
 void MapWidget::initializeGL() {
     initializeOpenGLFunctions();
+    PJ_CONTEXT *C = proj_context_create();
     std::cout << "GL: " << glGetString(GL_VERSION) << std::endl;
 
     // Initiaisation des shaders
@@ -125,6 +129,13 @@ void MapWidget::initializeGL() {
     glBindVertexArray(0);
 
     indexCount = static_cast<GLsizei>(idx.size());
+
+    
+    PJ *src = wkt_to_crs(C, layer->crsWkt);
+    if (!src) { std::cerr << "CRS invalide\n"; }
+
+    std::cout<<"WKT"<<layer->crsWkt<<"\n";
+    std::cout << "Name:  " << proj_get_name(src) << "\n";
 
     // Dimension  vue initiale
     float aspect = width() / static_cast<float>(height());
@@ -235,3 +246,7 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
     }
     return -1;
 }   
+
+PJ * MapWidget::wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt) {
+    return proj_create(C, src_wkt.c_str());
+}

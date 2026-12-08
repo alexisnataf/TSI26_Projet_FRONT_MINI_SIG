@@ -29,10 +29,12 @@ find_package(Qt5 REQUIRED COMPONENTS
 
 find_package(GDAL CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
+find_package(PROJ REQUIRED CONFIG)
 
 target_link_libraries(projet_geomatique PRIVATE 
     GDAL::GDAL
     OpenGL::GL
+    PROJ::proj
     )
 
 target_link_libraries(projet_geomatique PRIVATE

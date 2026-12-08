@@ -6,6 +6,7 @@
 #include <QOpenGLWidget>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLFunctions_3_3_Core> 
+#include <proj.h>
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -27,12 +28,15 @@ protected:
 private:
     void screenToWorld(double mx, double my, float& wx, float& wy) const;
     int  getPolygonIdAt(float wx, float wy) const;
+    PJ * wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt);
 
     // État
     struct ViewState { float cx, cy, w, h; };
     ViewState view{};
     int selectedId = -1;
 
+    PJ_CONTEXT *C;
+    PJ *src;
     // Clic vs drag
     QPointF pressPos;
     static constexpr double CLICK_THRESHOLD = 5.0;
