@@ -1,7 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+//#include "mapwidget.h" 
 #include <QUrl>
-#include <QQuickWidget>
+#include <iostream>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -28,6 +29,11 @@
 
 
 #include <QAction>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QToolButton>
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
@@ -38,14 +44,15 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
     ui->verticalLayout_3->insertWidget(1, new IconBar(this));
     setupLayerPanel();
+    setupToolBox();
     setupImportFiles();
-//<<<<<<< HEAD
+    setupBottomBar();
 
-//======
     setupRasterCalculator();
     setupRasterSlope();
     setupRasterAspect();
@@ -61,36 +68,27 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-    // Charge fichier QML
-   
-//>>>>>>> 9eb2aa112545258607f501581a7155a66ec3ca34
-    ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
-    ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
-    setupBottomBar(); // après setSource : la carte QML doit exister
 
-}//
+}
 
 void MainWindow::setupBottomBar()
 {
     m_bottomBar = new BottomBar(this);
     ui->statusbar->addPermanentWidget(m_bottomBar, 1);
 
-    QQuickItem *root = ui->quickWidgetMap->rootObject();
-    QObject *map = root ? root->findChild<QObject *>("map") : nullptr;
-    if (!map) {
-        qWarning() << "Barre inférieure : carte QML introuvable"
+    if (!ui->mapwidget) {
+        std::cout<<"pas de barre";
+        qWarning() << "Barre inférieure : carte introuvable"
                    << "(lancer l'application depuis la racine du dépôt)";
         return;
     }
-
-    m_bottomBar->attachMap(map);
-    connect(root, SIGNAL(mouseCoordinateChanged(double,double)),
-            m_bottomBar, SLOT(onMouseCoordinate(double,double)));
+    m_bottomBar->attachMap(ui->mapwidget);
+    connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
+        m_bottomBar, &BottomBar::onMouseCoordinate);
 }
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->resize(300, 180);
     m_importPanel->hide();
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
@@ -159,7 +157,7 @@ void MainWindow::setupLayerPanel()
     grip->setMaxSizeProvider([this] {
         // largeur : on garde de la place pour la carte et la ToolBox ; hauteur : celle de la carte
         return QSize(centralWidget()->width() - ui->groupBox_2->width() - 250,
-                     ui->quickWidgetMap->height());
+                     ui->mapwidget->height());
     });
 
     // Ancre le cadre en haut de sa colonne (sinon il est centré verticalement quand il est réduit)
@@ -195,6 +193,93 @@ void MainWindow::setupLayerPanel()
             m_layerPanel->setCollapsed(false);
         }
     });
+}
+
+void MainWindow::setupToolBox()
+{
+    QGroupBox* gb = ui->groupBox_2;
+
+    // 1) Le contenu (les deux listes déroulantes) est regroupé dans un widget "corps" qu'on pourra masquer
+    m_toolBoxBody = new QWidget;
+    auto* bodyLayout = new QVBoxLayout(m_toolBoxBody);
+    bodyLayout->setContentsMargins(0, 0, 0, 0);
+    for (QComboBox* combo : {ui->comboBox_4, ui->comboBox_5}) {
+        ui->verticalLayout_2->removeWidget(combo);
+        bodyLayout->addWidget(combo);
+    }
+    bodyLayout->addStretch();
+    ui->verticalLayout_2->removeItem(ui->verticalSpacer_2);
+    delete ui->verticalSpacer_2;
+
+    // 2) Barre du haut : réduire / fermer (comme pour le panneau des couches)
+    m_toolBoxCollapseBtn = new QToolButton;
+    m_toolBoxCollapseBtn->setText("–");
+    m_toolBoxCollapseBtn->setToolTip("Réduire");
+    auto* closeBtn = new QToolButton;
+    closeBtn->setText("×");
+    closeBtn->setToolTip("Fermer");
+
+    auto* header = new QHBoxLayout;
+    header->addStretch();
+    header->addWidget(m_toolBoxCollapseBtn);
+    header->addWidget(closeBtn);
+
+    ui->verticalLayout_5->insertLayout(0, header);
+    ui->verticalLayout_5->addWidget(m_toolBoxBody);
+
+    // 3) Poignée en bas à GAUCHE : la ToolBox est collée au bord droit, elle s'agrandit vers la gauche
+    m_toolBoxGrip = new ResizeGrip(gb, QSize(160, 110), Qt::BottomLeftCorner);
+    m_toolBoxGrip->setMaxSizeProvider([this] {
+        // on garde de la place pour la carte et pour le cadre des couches
+        return QSize(centralWidget()->width() - ui->groupBox->width() - 250,
+                     ui->mapwidget->height());
+    });
+    // Une fois redimensionnée (ou remise en automatique), on l'ancre en haut de sa colonne
+    connect(m_toolBoxGrip, &ResizeGrip::targetResized, this, [this] {
+        ui->horizontalLayout->setAlignment(ui->groupBox_2,
+            m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
+    });
+
+    connect(m_toolBoxCollapseBtn, &QToolButton::clicked, this,
+            [this] { setToolBoxCollapsed(!m_toolBoxCollapsed); });
+    connect(closeBtn, &QToolButton::clicked, gb, &QWidget::hide);
+
+    // Rouvrir depuis le menu "Vue" > "Boite à outils"
+    connect(ui->comboBox_2,
+            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
+            this, [this, gb](int index) {
+        if (ui->comboBox_2->itemText(index) == "Boite à outils") {
+            gb->show();
+            gb->raise();
+            setToolBoxCollapsed(false);
+        }
+    });
+}
+
+void MainWindow::setToolBoxCollapsed(bool collapsed)
+{
+    if (m_toolBoxCollapsed == collapsed) return;
+    m_toolBoxCollapsed = collapsed;
+    m_toolBoxCollapseBtn->setText(collapsed ? "+" : "–");
+    m_toolBoxCollapseBtn->setToolTip(collapsed ? "Agrandir" : "Réduire");
+    m_toolBoxBody->setVisible(!collapsed);
+
+    QWidget* gb = ui->groupBox_2;
+    if (collapsed) {
+        const int w = gb->width();                       // on garde la largeur actuelle
+        gb->setMinimumSize(0, 0);
+        gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        gb->layout()->activate();
+        gb->setFixedSize(w, gb->minimumSizeHint().height());   // hauteur = juste la barre du haut
+        ui->horizontalLayout->setAlignment(gb, Qt::AlignTop);  // reste en haut de sa colonne
+    } else if (m_toolBoxGrip->hasUserSize()) {
+        m_toolBoxGrip->applyUserSize();                  // taille choisie à la souris
+    } else {
+        gb->setMinimumSize(0, 0);                        // le layout reprend la main
+        gb->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        ui->horizontalLayout->setAlignment(gb, Qt::Alignment());   // la ToolBox reprend toute la hauteur
+    }
+    m_toolBoxGrip->setVisible(!collapsed);               // pas de redimensionnement si réduit
 }
 
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)

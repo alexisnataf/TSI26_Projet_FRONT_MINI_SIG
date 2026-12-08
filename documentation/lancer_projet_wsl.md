@@ -87,3 +87,66 @@ Pour voir les messages de l'application :
 ```bash
 docker compose logs front
 ```
+
+<br>
+
+# Lancer le projet sur MacBook (macOS)
+
+Sur Mac, Docker ne peut pas afficher la fenêtre de l'application (l'affichage OpenGL et la carte Qt ne fonctionnent pas à travers XQuartz). On utilise donc :
+- **Docker uniquement pour la base de données** (PostGIS) ;
+- **L'application compilée et lancée directement sur le Mac, via le terminal ou l'application Qt**.
+
+## Installation (une seule fois)
+
+**Prérequis :** [Homebrew](https://brew.sh) et [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+1. Installer les outils de compilation et les bibliothèques :
+```bash
+xcode-select --install
+brew install cmake gdal qt@5
+```
+2. Indiquer à CMake où se trouve Qt5 (Homebrew l'installe à l'écart de Qt6) :
+```bash
+echo 'export CMAKE_PREFIX_PATH=$(brew --prefix qt@5)' >> ~/.zshrc
+source ~/.zshrc
+```
+3. Sur Mac à puce Apple (M1, M2…) : dans Docker Desktop, **Settings → General**, vérifiez que **« Use Rosetta for x86_64/amd64 emulation on Apple Silicon »** est coché.
+
+> 💡 Conseil : placez le projet hors du dossier `Documents` s'il est synchronisé avec iCloud (par exemple dans `~/Projets`), sinon Git, CMake et Docker peuvent devenir très lents.
+
+## Lancer le projet
+
+1. Ouvrez **Docker Desktop** et attendez qu'il soit prêt.
+2. À la racine du projet, dans le terminal, démarrez la base :
+```bash
+docker compose up -d db
+```
+Pour importer les bâtiments 3D (une seule fois), suivez la section « Base de données 3D » du [README](../README.md). <br>
+3. Compilez et lancez l'application :
+```bash
+rm -rf build
+cmake -S . -B build
+cmake --build build
+./build/projet_geomatique
+```
+La fenêtre s'ouvre, et l'application se connecte à la base sur `localhost:5433`.
+
+## Arrêter le projet
+
+Fermez l'application, puis :
+```bash
+docker compose down
+```
+⚠️ N'ajoutez **jamais** `-v` : cette option supprime les données de la base.
+
+## En cas de problème
+
+| Problème | Solution |
+|---|---|
+| `Could not find a package configuration file provided by "Qt5"` | L'étape 2 de l'installation n'est pas faite. Ou lancez : `cmake -S . -B build -DCMAKE_PREFIX_PATH=$(brew --prefix qt@5)` |
+| `Cannot connect to the Docker daemon` | Docker Desktop n'est pas ouvert. |
+| `The requested image's platform (linux/amd64) does not match…` | Avertissement normal sur puce Apple, sans conséquence. |
+| La base s'arrête tout de suite (`Exited (126)`) | Vérifiez que le `docker-compose.yml` utilise l'image `3dcitydb/3dcitydb-pg:5` (et non `5-alpine`, qui plante sur Mac). |
+| `read-only file system` au lancement de Docker | Quittez complètement Docker Desktop et rouvrez-le. |
+| `.qtcreator/` ou `CMakeLists.txt.user` apparaissent dans `git status` | Fichiers de Qt Creator : ne pas les commiter (ils sont dans le `.gitignore`). |
+
