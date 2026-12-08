@@ -10,6 +10,8 @@
 #include "filesimport.h"
 
 class LayerPanel;
+class ResizeGrip;
+class QToolButton;
 class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
@@ -19,6 +21,14 @@ class BRHillshade;
 class BRExtraction;
 class BRVectorisation;
 class BRLignesNiveau;
+class BottomBar;
+class BVIntersection;
+class BVUniqueToMultiple;
+class BVCentroides;
+class BVZoneTampon;
+class BVSelectionRayon;
+class BVSelectionAttributs;
+class BVRasteurisation;
 
 namespace Ui {
 class MainWindow;
@@ -39,6 +49,8 @@ private slots:
 
 private:
     void setupLayerPanel();
+    void setupToolBox();
+    void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
     void setupRasterCalculator();
     void setupRasterSlope();
@@ -48,9 +60,21 @@ private:
     void setupRasterExtraction();
     void setupRasterVectorisation();
     void setupRasterLignesNiveau();
+    void setupBottomBar();
+    void setupVecteurIntersection();
+    void setupVecteurUniqueToMultiple();
+    void setupVecteurCentroides();
+    void setupVecteurZoneTampon();
+    void setupVecteurSelectionRayon();
+    void setupVecteurSelectionAttributs();
+    void setupVecteurRasteurisation();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
+    QToolButton *m_toolBoxCollapseBtn = nullptr;
+    ResizeGrip *m_toolBoxGrip = nullptr;
+    bool m_toolBoxCollapsed = false;
     ImportFilesPanel *m_importPanel = nullptr;
     BRCalculator *rastcalc = nullptr;
     BRSlope *rastslope = nullptr;
@@ -60,6 +84,14 @@ private:
     BRExtraction *rastExtraction = nullptr;
     BRVectorisation *rastVectorisation = nullptr;
     BRLignesNiveau *rastLignesNiveau = nullptr;
+    BottomBar *m_bottomBar = nullptr;
+    BVIntersection *vectIntersected = nullptr;
+    BVUniqueToMultiple *vectUTM = nullptr;
+    BVCentroides *vectCentroides = nullptr;
+    BVZoneTampon *vectZoneTampon = nullptr;
+    BVSelectionRayon *vectSelectionRayon = nullptr;
+    BVSelectionAttributs *vectSelectionAttributs = nullptr;
+    BVRasteurisation *vectRasteurisation = nullptr;
     LayerManager m_manager;
     ExportWindow *expw;
 

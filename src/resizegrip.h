@@ -13,7 +13,10 @@ class ResizeGrip : public QWidget {
     Q_OBJECT
 public:
     // 'target' est le widget à redimensionner ; la poignée en devient l'enfant.
-    explicit ResizeGrip(QWidget* target, const QSize& minSize = QSize(160, 110));
+    // 'corner' : coin où se place la poignée (BottomRightCorner par défaut ; BottomLeftCorner pour
+    // un panneau collé au bord droit, qui s'agrandit alors vers la gauche).
+    explicit ResizeGrip(QWidget* target, const QSize& minSize = QSize(160, 110),
+                        Qt::Corner corner = Qt::BottomRightCorner);
 
     // Taille maximale autorisée, pour ne pas écraser le reste de la fenêtre
     void setMaxSizeProvider(std::function<QSize()> provider) { m_maxSize = provider; }
@@ -38,6 +41,7 @@ private:
 
     QWidget* m_target;
     QSize    m_minSize;
+    Qt::Corner m_corner;
     std::function<QSize()> m_maxSize;
     QPoint   m_pressGlobalPos;
     QSize    m_startSize;
