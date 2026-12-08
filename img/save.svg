@@ -2,46 +2,36 @@
 <svg id="Save" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <style>
-      .cls-1, .cls-2, .cls-3 {
-        stroke: #c96016;
-      }
-
-      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5 {
-        stroke-miterlimit: 10;
-      }
-
-      .cls-1, .cls-3, .cls-4, .cls-5 {
-        stroke-width: 7px;
-      }
-
-      .cls-1, .cls-4 {
-        fill: none;
-      }
-
-      .cls-2 {
+      .cls-1 {
         fill: #c96016;
       }
 
-      .cls-3 {
+      .cls-1, .cls-2 {
+        stroke: #c96016;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-2 {
         fill: #fde9dc;
       }
 
-      .cls-4 {
-        stroke: #fff;
+      .cls-2, .cls-3 {
+        stroke-width: 7px;
       }
 
-      .cls-5 {
-        fill: #fff;
-        stroke: #383838;
+      .cls-3 {
+        fill: none;
+        stroke: #fff;
       }
     </style>
   </defs>
-  <polygon class="cls-3" points="167.12 60.97 444.11 60.97 444.11 451.01 67.89 451.03 67.89 160.22 167.12 60.97"/>
-  <rect class="cls-2" x="161.09" y="301.33" width="189.77" height="148.64"/>
+  <path class="cls-2" d="M167.12,60.97l-99.23,99.24v290.81l376.21-.02V60.97H167.12ZM350.86,228.37h-189.77v-70.08h189.77v70.08Z"/>
+  <rect class="cls-1" x="161.09" y="301.33" width="189.77" height="148.64"/>
   <g>
-    <rect class="cls-5" x="161.09" y="158.29" width="189.77" height="70.08"/>
-    <line class="cls-4" x1="313.4" y1="353.62" x2="198.58" y2="353.62"/>
-    <line class="cls-4" x1="313.4" y1="404.69" x2="198.58" y2="404.69"/>
+    <line class="cls-3" x1="313.4" y1="353.62" x2="198.58" y2="353.62"/>
+    <line class="cls-3" x1="313.4" y1="404.69" x2="198.58" y2="404.69"/>
   </g>
-  <rect class="cls-1" x="161.09" y="158.29" width="189.77" height="70.08"/>
 </svg>

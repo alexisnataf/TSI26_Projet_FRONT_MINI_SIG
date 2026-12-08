@@ -3,35 +3,35 @@
   <defs>
     <style>
       .cls-1 {
-        fill: #383838;
-        fill-rule: evenodd;
-        stroke-width: 5px;
+        fill: #fff;
       }
 
-      .cls-1, .cls-2 {
+      .cls-2 {
+        fill: #c96016;
+      }
+
+      .cls-3 {
+        fill: #383838;
+        fill-rule: evenodd;
+        stroke-width: 10px;
+      }
+
+      .cls-3, .cls-4 {
         stroke: #fff;
         stroke-miterlimit: 10;
       }
 
-      .cls-3 {
-        fill: #fff;
-      }
-
       .cls-4 {
-        fill: #c96016;
-      }
-
-      .cls-2 {
         fill: none;
         stroke-width: 11px;
       }
     </style>
   </defs>
-  <circle class="cls-4" cx="304.71" cy="215.05" r="127.4"/>
+  <circle class="cls-2" cx="304.71" cy="215.05" r="127.4"/>
   <g>
-    <polyline class="cls-2" points="284.8 194.42 304.71 194.42 304.71 266.47"/>
-    <line class="cls-2" x1="284.8" y1="266.47" x2="324.61" y2="266.47"/>
-    <circle class="cls-3" cx="304.71" cy="160.22" r="12.65"/>
+    <polyline class="cls-4" points="284.8 194.42 304.71 194.42 304.71 266.47"/>
+    <line class="cls-4" x1="284.8" y1="266.47" x2="324.61" y2="266.47"/>
+    <circle class="cls-1" cx="304.71" cy="160.22" r="12.65"/>
   </g>
-  <polygon class="cls-1" points="255.17 266.47 79.89 345.48 160.09 362.61 173.52 451.75 255.17 266.47"/>
+  <polygon class="cls-3" points="255.17 266.47 79.89 345.48 160.09 362.61 173.52 451.75 255.17 266.47"/>
 </svg>

@@ -3,23 +3,23 @@
   <defs>
     <style>
       .cls-1 {
-        fill: #c96016;
-      }
-
-      .cls-2 {
         fill: none;
         stroke: #c96016;
         stroke-miterlimit: 10;
-        stroke-width: 24px;
+        stroke-width: 35px;
+      }
+
+      .cls-2 {
+        fill: #c96016;
       }
     </style>
   </defs>
   <g>
-    <polyline class="cls-2" points="403.61 245.14 403.61 123.3 108.39 123.3 108.39 190.11"/>
-    <polygon class="cls-1" points="439.16 218.17 403.61 233.28 368.06 218.17 403.61 302.45 439.16 218.17"/>
+    <polyline class="cls-1" points="388.7 218.87 388.7 123.3 123.3 123.3 123.3 190.11"/>
+    <polygon class="cls-2" points="440.54 179.55 388.7 201.58 336.86 179.55 388.7 302.45 440.54 179.55"/>
   </g>
   <g>
-    <polyline class="cls-2" points="108.39 270.18 108.39 388.7 403.61 388.7 403.61 329"/>
-    <polygon class="cls-1" points="72.84 297.15 108.39 282.04 143.94 297.15 108.39 212.87 72.84 297.15"/>
+    <polyline class="cls-1" points="123.3 296.45 123.3 388.7 388.7 388.7 388.7 329"/>
+    <polygon class="cls-2" points="71.46 335.77 123.3 313.74 175.14 335.77 123.3 212.87 71.46 335.77"/>
   </g>
 </svg>

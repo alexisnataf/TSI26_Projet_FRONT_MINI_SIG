@@ -20,7 +20,7 @@
         fill: #383838;
         fill-rule: evenodd;
         stroke: #fff;
-        stroke-width: 5px;
+        stroke-width: 10px;
       }
 
       .cls-4 {
