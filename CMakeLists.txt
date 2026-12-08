@@ -17,7 +17,8 @@ FetchContent_MakeAvailable(geoback)
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
     "src/*.ui")
 add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
-    src/projectmenu.h src/projectmenu.cpp)
+    src/projectmenu.h src/projectmenu.cpp
+    resources.qrc)
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(projet_geomatique PRIVATE geoback)
