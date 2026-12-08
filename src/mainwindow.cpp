@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+//#include "mapwidget.h" 
 #include <QUrl>
 #include <QQuickWidget>
 #include "layerpanel.h"
@@ -21,6 +22,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->mapwidget->setMinimumSize(800, 600);
     setupLayerPanel();
     setupImportFiles();
     setupRasterCalculator();
@@ -29,8 +31,8 @@ MainWindow::MainWindow(QWidget *parent)
     setupRasterRugosite();
     // Charge fichier QML
    
-    ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
-    ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
+    //ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
+    //ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
 
 }
 
