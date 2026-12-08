@@ -1,14 +1,11 @@
 #ifndef FILESIMPORT_H
 #define FILESIMPORT_H
 
-
+#include <QWidget>
 #include <QLineEdit>
-#include <QMainWindow>
-#include <QRadioButton>
-#include <QRadioButton>
+#include <QGroupBox>
 #include <QPushButton>
-#include <QComboBox>
-#include <QLineEdit>
+#include <QToolButton>
 
 class ImportFilesPanel : public QWidget {
     Q_OBJECT
@@ -23,17 +20,22 @@ private slots:
     void browseGmlFiles();
 
 private:
-    QRadioButton *radioVector;
-    QRadioButton *radioRaster;
-    QRadioButton *radioGml;
-    
+    QGroupBox *vectorGrpBox;
+    QGroupBox *rasterGrpBox;
+    QGroupBox *gmlGrpBox;
+
+    QToolButton *vectorButton;
+    QToolButton *rasterButton;
+    QToolButton *gmlButton;
+
     QLineEdit *editVector;
     QLineEdit *editRaster;
-    QLineEdit *editGml; 
+    QLineEdit *editGml;
 
     QString vectorFile;
     QString rasterFile;
     QString gmlFile;
 };
+
 
 #endif // FILESIMPORT_H
