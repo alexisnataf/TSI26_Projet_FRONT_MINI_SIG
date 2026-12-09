@@ -18,6 +18,7 @@ file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src
     "src/*.ui")
 add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
     src/projectmenu.h src/projectmenu.cpp
+    src/viewmenu.h src/viewmenu.cpp
     resources.qrc)
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
