@@ -8,7 +8,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLineEdit>
-
+#include "geoback/layer_manager.h"
 
 class QGroupBox;
 class QLineEdit;
@@ -27,6 +27,7 @@ private:
     void browse();
     void doExport();
     void browseVecteurFiles();
+    void browseIntersectedFiles();
 
     QLineEdit *m_lineEditDirectory;
     QToolButton *m_toolButtonBrowse;
@@ -39,6 +40,7 @@ private:
     QRadioButton *radioVecteur;
     QLineEdit *editVecteur;
     QLineEdit *editIntersected;
+    geoback::LayerManager manager;
 };
 
 

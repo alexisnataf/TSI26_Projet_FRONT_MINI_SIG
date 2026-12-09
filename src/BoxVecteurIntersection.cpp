@@ -1,5 +1,5 @@
 #include "BoxVecteurIntersection.h"
-
+#include "geoback/layer_manager.h"
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -136,10 +136,47 @@ BVIntersection::BVIntersection(QWidget *parent)
 
     connect(VecteurButton, &QPushButton::clicked,
             this, &BVIntersection::browseVecteurFiles);
+    connect(IntersectedButton, &QPushButton::clicked,
+        this, &BVIntersection::browseIntersectedFiles);
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BVIntersection::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, &BVIntersection::doExport);
+        this, [this]() {
+            const QString inputPath = editVecteur->text();
+            const QString maskPath = editIntersected->text();
+            const QString outputDirectory = m_lineEditDirectory->text();
+            const QString outputName = m_lineEditVecteur->text();
+
+            if (inputPath.isEmpty() || maskPath.isEmpty()) {
+                QMessageBox::warning(this, "Intersection",
+                                        "Choisissez les deux fichiers vecteurs.");
+                return;
+            }
+            if (!QDir(outputDirectory).exists()) {
+                QMessageBox::warning(this, "Intersection",
+                                        "Le dossier de sortie n'existe pas.");
+                return;
+            }
+            if (outputName.isEmpty()) {
+                QMessageBox::warning(this, "Intersection",
+                                        "Saisissez un nom de fichier de sortie.");
+                return;
+            }
+
+            const QString outputPath = QDir(outputDirectory).filePath(outputName);
+            try {
+                const geoback::LayerId idInput =
+                    manager.importLayer(inputPath.toStdString());
+                const geoback::LayerId idMask =
+                    manager.importLayer(maskPath.toStdString());
+                manager.intersectLayers(idInput, idMask, outputPath.toStdString());
+                QMessageBox::information(this, "Intersection",
+                                            "Le fichier d'intersection a été créé.");
+            } catch (const geoback::Error& error) {
+                QMessageBox::warning(this, "Intersection",
+                                        QString::fromStdString(error.what()));
+            }
+        });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
 }
@@ -149,6 +186,13 @@ void BVIntersection::browseVecteurFiles(){
     if (!file.isEmpty()){
         Vecteurfile = file;
         editVecteur->setText(file);
+    }
+}
+
+void BVIntersection::browseIntersectedFiles(){
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "Shapefile (*.shp)");
+    if (!file.isEmpty()){
+        editIntersected->setText(file);
     }
 }
 
