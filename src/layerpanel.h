@@ -18,6 +18,9 @@ public:
     void addLayer(const QString& id, const QString& name, bool visible = true, bool onTop = false);
     void removeLayer(const QString& id);
 
+    // Identifiant de la couche sélectionnée dans la liste ("" si aucune)
+    QString currentLayerId() const;
+
     // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
     void setCollapsed(bool collapsed);
     bool isCollapsed() const { return m_collapsed; }

@@ -86,6 +86,17 @@ void LayerPanel::removeLayer(const QString& id)
     }
 }
 
+QString LayerPanel::currentLayerId() const
+{
+    QListWidgetItem* item = m_list->currentItem();
+    if (!item) {
+        const auto sel = m_list->selectedItems();
+        if (sel.isEmpty()) return QString();
+        item = sel.first();
+    }
+    return item->data(Qt::UserRole).toString();
+}
+
 void LayerPanel::setCollapsed(bool collapsed)
 {
     if (m_collapsed == collapsed) return;
@@ -143,7 +154,7 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
                     emit layerContextMenuRequested(id, globalPos);
                 });
             }
-            return true; 
+            return true;
         }
     }
     return QWidget::eventFilter(obj, event);

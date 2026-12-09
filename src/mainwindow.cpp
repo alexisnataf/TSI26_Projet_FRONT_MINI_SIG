@@ -133,6 +133,8 @@ MainWindow::~MainWindow()
 void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);
+    expw->setManager(&m_backend);
+    expw->hide();
     connect(ui->comboBox,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this,
@@ -140,9 +142,10 @@ void MainWindow::setupLayerPanel()
             {
                 if (ui->comboBox->itemText(index) == "Export données")
                 {
-                    expw->show();
-                    expw->raise();
-                    expw->activateWindow();
+                    // Couche sélectionnée dans le panneau (sinon la première de la liste)
+                    const QString sel = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+                    expw->openForLayer(sel.isEmpty() ? geoback::InvalidLayerId
+                                                     : static_cast<geoback::LayerId>(sel.toUInt()));
                 }
             });
 
@@ -347,7 +350,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QAction* actProjection = menu.addAction("Changer la projection");
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
     menu.addSeparator();
-    QAction* actExport     = menu.addAction("Exporter les entités sélectionnées");
+    QAction* actExport     = menu.addAction("Exporter la couche…");
     menu.addSeparator();
     QAction* actRemove     = menu.addAction("Supprimer la couche");
 
@@ -355,9 +358,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     if (!chosen) return;
 
     if (chosen == actExport) {
-        expw->show();
-        expw->raise();
-        expw->activateWindow();
+        expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));   // couche cliquée
     }
     else if (chosen == actRemove) {
         const auto answer = QMessageBox::question(this, "Supprimer la couche",
@@ -641,6 +642,8 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
 
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+
+        if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
         qWarning() << "Ajout de couche impossible :" << e.what();
     }
@@ -653,4 +656,5 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
     ui->mapwidget->removeLayer(id);
+    if (expw && expw->isVisible()) expw->refreshLayers();
 }
