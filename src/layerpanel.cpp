@@ -58,15 +58,29 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     connect(m_list->model(), &QAbstractItemModel::rowsMoved, this, [this] { emitOrder(); });
 }
 
-void LayerPanel::addLayer(const QString& id, const QString& name, bool visible)
+void LayerPanel::addLayer(const QString& id, const QString& name, bool visible, bool onTop)
 {
     m_updating = true;
-    auto* item = new QListWidgetItem(name, m_list);
+    auto* item = new QListWidgetItem(name);
+    if (onTop) m_list->insertItem(0, item);   // nouvelle couche = au-dessus des autres
+    else       m_list->addItem(item);
     item->setData(Qt::UserRole, id);
     item->setFlags((item->flags() | Qt::ItemIsUserCheckable) & ~Qt::ItemIsDropEnabled);
     item->setCheckState(visible ? Qt::Checked : Qt::Unchecked);
     styleItem(item);
     m_updating = false;
+}
+
+void LayerPanel::removeLayer(const QString& id)
+{
+    for (int i = 0; i < m_list->count(); ++i) {
+        if (m_list->item(i)->data(Qt::UserRole).toString() == id) {
+            m_updating = true;
+            delete m_list->takeItem(i);
+            m_updating = false;
+            return;
+        }
+    }
 }
 
 void LayerPanel::setCollapsed(bool collapsed)
