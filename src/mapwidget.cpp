@@ -7,8 +7,6 @@
 #include <QOpenGLShader>
 #include <QOpenGLShaderProgram>
 
-#include <QTimer>
-
 #include <cstdint>
 #include <filesystem>
 #include <iostream>

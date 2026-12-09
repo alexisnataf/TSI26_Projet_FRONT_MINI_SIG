@@ -1,9 +1,6 @@
 #include <iostream>
 #include "export.h"
 #include "geoback/version.hpp"
-#include <QQuickView>
-#include <QQuickItem>
-#include <QQmlApplicationEngine>
 #include "qapplication.h"
 #include "mainwindow.h"
 
@@ -14,10 +11,6 @@ int main(int argc, char *argv[]) {
 
 
     QApplication app(argc, argv);
-    QSurfaceFormat fmt;
-    fmt.setVersion(3, 3);
-    fmt.setProfile(QSurfaceFormat::CoreProfile);
-    QSurfaceFormat::setDefaultFormat(fmt);
 
     MainWindow w;
     w.resize(1024, 551);

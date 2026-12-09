@@ -25,7 +25,7 @@ target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
-    Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location 
+    Core Gui Widgets Positioning Location 
     OpenGL)
 
 
@@ -40,6 +40,6 @@ target_link_libraries(projet_geomatique PRIVATE
     )
 
 target_link_libraries(projet_geomatique PRIVATE
-    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Qml Qt5::Quick
-    Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location 
+    Qt5::Core Qt5::Gui Qt5::Widgets
+    Qt5::Positioning Qt5::Location 
     Qt5::OpenGL)

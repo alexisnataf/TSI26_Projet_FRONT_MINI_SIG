@@ -26,7 +26,6 @@
 #include "bottombar.h"
 #include "viewmenu.h"
 #include "iconbar.h"
-#include <QQuickItem>
 
 
 #include <QAction>
