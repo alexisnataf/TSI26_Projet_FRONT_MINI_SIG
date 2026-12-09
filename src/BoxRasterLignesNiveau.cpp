@@ -33,7 +33,6 @@ bool BRLexportShapefile(const QString &path)
 BRLignesNiveau::BRLignesNiveau(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Lignes de Niveau");
     resize(525, 325);

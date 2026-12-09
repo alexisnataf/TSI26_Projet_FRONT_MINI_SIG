@@ -33,7 +33,6 @@ bool BVZTexportShapefile(const QString &path)
 BVZoneTampon::BVZoneTampon(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Zone Tampon");
     resize(525, 325);

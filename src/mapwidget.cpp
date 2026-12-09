@@ -2,6 +2,10 @@
 
 #include <QDebug>
 #include <QOpenGLShader>
+#include <QVector4D>
+#include <QtMath>
+
+#include <ogr_spatialref.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,11 +19,11 @@ static const char* vs_src = R"(
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in uint aFeatureId;
 uniform vec2 uOffset;
-uniform vec2 uScale;
+uniform mat4 uMvp;      // rotation + échelle + inclinaison (perspective), relatif au centre de la vue
 flat out uint vFeatureId;
 void main() {
     vFeatureId = aFeatureId;
-    gl_Position = vec4((aPos.xy + uOffset) * uScale, 0.0, 1.0);
+    gl_Position = uMvp * vec4(aPos.xy + uOffset, 0.0, 1.0);
 }
 )";
 
@@ -50,7 +54,20 @@ static bool pointInTriangle(float px, float py,
     return !(hasNeg && hasPos);
 }
 
-MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {}
+// Champ de vue vertical de la caméra (visible seulement quand la carte est inclinée)
+static constexpr float FOV_DEG = 45.0f;
+// Mètres par pixel au niveau de zoom 0 (convention des tuiles web 256 px)
+static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
+
+MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
+{
+    setMouseTracking(true);     // coordonnées de la souris même sans clic
+}
+
+void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
+{
+    OGRCoordinateTransformation::DestroyCT(ct);
+}
 
 MapWidget::~MapWidget() {
     if (!isValid()) return;           // contexte jamais créé : rien à libérer
@@ -77,7 +94,7 @@ void MapWidget::initializeGL()
     }
 
     uOffset     = prog.uniformLocation("uOffset");
-    uScale      = prog.uniformLocation("uScale");
+    uMvp        = prog.uniformLocation("uMvp");
     uSelectedId = prog.uniformLocation("uSelectedId");
     uColor      = prog.uniformLocation("uColor");
 
@@ -115,6 +132,7 @@ void MapWidget::addLayer(geoback::LayerId id)
     const float* c = palette[id % 5];
     std::copy(c, c + 3, layer.color);
 
+    if (m_layers.empty()) setMapCrs(layer.data->crsWkt);   // la première couche fixe le système
     m_layers.push_back(layer);                    // la nouvelle couche est au-dessus des autres
     if (isValid()) {
         makeCurrent();
@@ -179,7 +197,7 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
     view.cy = (e[1] + e[3]) / 2.0;
     view.w = w * 1.05;               // petite marge autour de la couche
     view.h = h * 1.05;
-    update();
+    viewUpdated();
 }
 
 // ---------------------------------------------------------------- GPU
@@ -265,7 +283,7 @@ void MapWidget::paintGL() {
     if (m_layers.empty() || !prog.isLinked()) return;
 
     prog.bind();
-    glUniform2f(uScale, static_cast<float>(2.0 / view.w), static_cast<float>(2.0 / view.h));
+    prog.setUniformValue(uMvp, viewMatrix());
     glPointSize(6.0f);
 
     for (const GpuLayer& l : m_layers) {               // du dessous vers le dessus
@@ -289,6 +307,7 @@ void MapWidget::paintGL() {
 void MapWidget::resizeGL(int w, int h) {
     if (h <= 0 || view.h <= 0.0) return;
     view.w = view.h * static_cast<double>(w) / static_cast<double>(h);
+    emit viewChanged();
 }
 
 // ---------------------------------------------------------------- souris
@@ -309,7 +328,7 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
     double dy = pos.y() - pressPos.y();
     if (dx * dx + dy * dy < CLICK_THRESHOLD * CLICK_THRESHOLD) {
         double wx, wy;
-        screenToWorld(pos.x(), pos.y(), wx, wy);
+        if (!screenToWorld(pos.x(), pos.y(), wx, wy)) return;
 
         selectedLayer = geoback::InvalidLayerId;
         selectedId = -1;
@@ -323,29 +342,177 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseMoveEvent(QMouseEvent* e) {
-    // Déplacement de la carte quand clic gauche + déplacé
+    const QPointF pos = e->localPos();
+
+    // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
+    // (fonctionne aussi carte tournée ou inclinée)
     if (e->buttons() & Qt::LeftButton) {
-        QPointF pos = e->localPos();
-        view.cx -= (pos.x() - lastPos.x()) * view.w / width();
-        view.cy += (pos.y() - lastPos.y()) * view.h / height();
-        update();
+        double x0, y0, x1, y1;
+        if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
+            screenToWorld(pos.x(), pos.y(), x1, y1)) {
+            view.cx -= x1 - x0;
+            view.cy -= y1 - y0;
+            viewUpdated();
+        }
     }
-    lastPos = e->localPos();
+    lastPos = pos;
+
+    const QGeoCoordinate c = toCoordinate(pos);
+    if (c.isValid()) emit mouseCoordinateChanged(c.latitude(), c.longitude());
 }
 
 void MapWidget::wheelEvent(QWheelEvent* e) {
     const double factor = std::pow(0.9985, static_cast<double>(e->angleDelta().y()));
     view.w *= factor;
     view.h *= factor;
-    update();
+    viewUpdated();
 }
 
-void MapWidget::screenToWorld(double mx, double my, double& wx, double& wy) const {
-    // Pixel écran -> coordonnées réelles
-    const double ndcX = 2.0 * mx / width() - 1.0;
-    const double ndcY = 1.0 - 2.0 * my / height();
-    wx = view.cx + ndcX * (view.w * 0.5);
-    wy = view.cy + ndcY * (view.h * 0.5);
+// ---------------------------------------------------------------- vue
+
+QMatrix4x4 MapWidget::viewMatrix() const
+{
+    // Coordonnées relatives au centre de la vue -> NDC :
+    // rotation (bearing), échelle (vue -> [-1, 1]), inclinaison, puis perspective.
+    // Sans inclinaison, la caméra est placée de sorte que la vue remplisse exactement l'écran.
+    const float dist = 1.0f / std::tan(qDegreesToRadians(FOV_DEG / 2.0f));
+    QMatrix4x4 m;
+    m.perspective(FOV_DEG, 1.0f, 0.01f, 1000.0f);
+    m.translate(0.0f, 0.0f, -dist);
+    m.rotate(static_cast<float>(-m_tilt), 1.0f, 0.0f, 0.0f);
+    m.scale(static_cast<float>(2.0 / view.w), static_cast<float>(2.0 / view.h),
+            static_cast<float>(2.0 / view.h));
+    m.rotate(static_cast<float>(m_bearing), 0.0f, 0.0f, 1.0f);
+    return m;
+}
+
+bool MapWidget::screenToWorld(double mx, double my, double& wx, double& wy) const {
+    // Pixel écran -> coordonnées réelles : on lance un rayon et on l'intersecte avec le plan z = 0
+    if (width() <= 0 || height() <= 0) return false;
+    const float ndcX = static_cast<float>(2.0 * mx / width() - 1.0);
+    const float ndcY = static_cast<float>(1.0 - 2.0 * my / height());
+
+    bool invertible = false;
+    const QMatrix4x4 inv = viewMatrix().inverted(&invertible);
+    if (!invertible) return false;
+
+    QVector4D n = inv * QVector4D(ndcX, ndcY, -1.0f, 1.0f);    // plan proche
+    QVector4D f = inv * QVector4D(ndcX, ndcY,  1.0f, 1.0f);    // plan lointain
+    if (n.w() == 0.0f || f.w() == 0.0f) return false;
+    n /= n.w();
+    f /= f.w();
+
+    const double dz = static_cast<double>(n.z()) - f.z();
+    if (std::abs(dz) < 1e-12) return false;
+    const double t = n.z() / dz;
+    if (t < 0.0) return false;                                  // au-dessus de l'horizon
+
+    wx = view.cx + n.x() + t * (static_cast<double>(f.x()) - n.x());
+    wy = view.cy + n.y() + t * (static_cast<double>(f.y()) - n.y());
+    return true;
+}
+
+void MapWidget::viewUpdated()
+{
+    update();
+    emit viewChanged();
+}
+
+void MapWidget::setBearing(double degrees)
+{
+    degrees = std::fmod(degrees, 360.0);
+    if (degrees < 0.0) degrees += 360.0;
+    if (degrees == m_bearing) return;
+    m_bearing = degrees;
+    viewUpdated();
+}
+
+void MapWidget::setTilt(double degrees)
+{
+    degrees = std::clamp(degrees, MinTilt, MaxTilt);
+    if (degrees == m_tilt) return;
+    m_tilt = degrees;
+    viewUpdated();
+}
+
+double MapWidget::zoomLevel() const
+{
+    if (width() <= 0 || view.w <= 0.0) return MinZoomLevel;
+    const double metersPerPixel = view.w / width() * m_metersPerUnit;
+    return std::clamp(std::log2(ZOOM0_RESOLUTION / metersPerPixel), MinZoomLevel, MaxZoomLevel);
+}
+
+void MapWidget::setZoomLevel(double level)
+{
+    if (width() <= 0 || height() <= 0) return;
+    level = std::clamp(level, MinZoomLevel, MaxZoomLevel);
+    if (std::abs(level - zoomLevel()) < 1e-9) return;
+    const double metersPerPixel = ZOOM0_RESOLUTION / std::pow(2.0, level);
+    view.w = metersPerPixel / m_metersPerUnit * width();
+    view.h = view.w * height() / width();
+    viewUpdated();
+}
+
+QGeoCoordinate MapWidget::center() const
+{
+    double lat, lon;
+    if (!mapToGeo(view.cx, view.cy, lat, lon)) return {};
+    return QGeoCoordinate(lat, lon);
+}
+
+void MapWidget::setCenter(const QGeoCoordinate& c)
+{
+    double x, y;
+    if (!c.isValid() || !geoToMap(c.latitude(), c.longitude(), x, y)) return;
+    view.cx = x;
+    view.cy = y;
+    viewUpdated();
+}
+
+QGeoCoordinate MapWidget::toCoordinate(const QPointF& pixel) const
+{
+    double x, y, lat, lon;
+    if (!screenToWorld(pixel.x(), pixel.y(), x, y) || !mapToGeo(x, y, lat, lon)) return {};
+    return QGeoCoordinate(lat, lon);
+}
+
+// ---------------------------------------------------------------- système de coordonnées
+
+void MapWidget::setMapCrs(const std::string& wkt)
+{
+    m_toWgs84.reset();
+    m_fromWgs84.reset();
+    m_metersPerUnit = 111319.49079327357;          // inconnu : on suppose des degrés lon/lat
+    if (wkt.empty()) return;
+
+    OGRSpatialReference src, wgs84;
+    if (src.importFromWkt(wkt.c_str()) != OGRERR_NONE) {
+        qWarning() << "Système de coordonnées illisible : la carte est supposée en lon/lat";
+        return;
+    }
+    wgs84.SetWellKnownGeogCS("WGS84");
+    // x = longitude, y = latitude, quel que soit l'ordre officiel des axes
+    src.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+    wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+    m_metersPerUnit = src.IsGeographic() ? 111319.49079327357 : src.GetLinearUnits();
+    m_toWgs84.reset(OGRCreateCoordinateTransformation(&src, &wgs84));
+    m_fromWgs84.reset(OGRCreateCoordinateTransformation(&wgs84, &src));
+}
+
+bool MapWidget::mapToGeo(double x, double y, double& lat, double& lon) const
+{
+    if (m_toWgs84 && !m_toWgs84->Transform(1, &x, &y)) return false;
+    lon = x;
+    lat = y;
+    return lat >= -90.0 && lat <= 90.0;
+}
+
+bool MapWidget::geoToMap(double lat, double lon, double& x, double& y) const
+{
+    x = lon;
+    y = lat;
+    return !m_fromWgs84 || m_fromWgs84->Transform(1, &x, &y);
 }
 
 int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {

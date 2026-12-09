@@ -44,7 +44,6 @@ bool exportGml(const QString &path)
 
 ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Exporter");
     resize(525, 325);
