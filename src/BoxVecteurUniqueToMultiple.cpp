@@ -33,7 +33,6 @@ bool BVUMexportShapefile(const QString &path)
 BVUniqueToMultiple::BVUniqueToMultiple(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("De morceaux multiples à morceau unique");
     resize(525, 325);

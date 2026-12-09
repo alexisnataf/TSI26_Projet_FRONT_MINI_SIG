@@ -33,7 +33,6 @@ bool BRAexportRaster(const QString &path)
 BRAspect::BRAspect(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Aspect");
     resize(525, 325);
