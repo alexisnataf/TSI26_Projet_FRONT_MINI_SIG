@@ -1,6 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include "mapwidget.h" 
+#include "mapwidget.h"
 #include <QUrl>
 #include <iostream>
 #include "layerpanel.h"
@@ -50,11 +50,24 @@ MainWindow::MainWindow(QWidget *parent)
     new ProjectMenu(this);
     new ViewMenu(this);
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
-    ui->verticalLayout_3->insertWidget(1, new IconBar(this));
+    auto *iconBar = new IconBar(this);
+    ui->verticalLayout_3->insertWidget(1, iconBar);
     setupLayerPanel();
     setupToolBox();
-    setupImportFiles();
+    setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
     setupBottomBar();
+
+    // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Importer une couche") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, [this] {
+                m_importPanel->show();
+                m_importPanel->raise();
+                m_importPanel->activateWindow();
+            });
+        }
+    }
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -86,7 +99,7 @@ void MainWindow::setupBottomBar()
     }
     m_bottomBar->attachMap(ui->mapwidget);
     connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
-        m_bottomBar, &BottomBar::onMouseCoordinate);
+            m_bottomBar, &BottomBar::onMouseCoordinate);
 }
 
 void MainWindow::setupImportFiles(){
@@ -141,7 +154,7 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel); 
+    ui->verticalLayout->addWidget(m_layerPanel);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -195,12 +208,12 @@ void MainWindow::setupLayerPanel()
     connect(ui->comboBox_2,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this, [this](int index) {
-        if (ui->comboBox_2->itemText(index) == "Liste de couches") {
-            ui->groupBox->show();
-            ui->groupBox->raise();
-            m_layerPanel->setCollapsed(false);
-        }
-    });
+                if (ui->comboBox_2->itemText(index) == "Liste de couches") {
+                    ui->groupBox->show();
+                    ui->groupBox->raise();
+                    m_layerPanel->setCollapsed(false);
+                }
+            });
 }
 
 void MainWindow::setupToolBox()
@@ -245,7 +258,7 @@ void MainWindow::setupToolBox()
     // Une fois redimensionnée (ou remise en automatique), on l'ancre en haut de sa colonne
     connect(m_toolBoxGrip, &ResizeGrip::targetResized, this, [this] {
         ui->horizontalLayout->setAlignment(ui->groupBox_2,
-            m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
+                                           m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
     });
 
     connect(m_toolBoxCollapseBtn, &QToolButton::clicked, this,
@@ -256,12 +269,12 @@ void MainWindow::setupToolBox()
     connect(ui->comboBox_2,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this, [this, gb](int index) {
-        if (ui->comboBox_2->itemText(index) == "Boite à outils") {
-            gb->show();
-            gb->raise();
-            setToolBoxCollapsed(false);
-        }
-    });
+                if (ui->comboBox_2->itemText(index) == "Boite à outils") {
+                    gb->show();
+                    gb->raise();
+                    setToolBoxCollapsed(false);
+                }
+            });
 }
 
 void MainWindow::setToolBoxCollapsed(bool collapsed)
@@ -344,7 +357,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     }
     else if (chosen == actRemove) {
         const auto answer = QMessageBox::question(this, "Supprimer la couche",
-            QString("Supprimer la couche « %1 » du projet ?").arg(layerName));
+                                                  QString("Supprimer la couche « %1 » du projet ?").arg(layerName));
         if (answer == QMessageBox::Yes) {
             try {
                 m_backend.removeLayer(static_cast<geoback::LayerId>(id.toUInt()));
@@ -375,8 +388,8 @@ void MainWindow::setupRasterCalculator(){
         }
         else{
             rastcalc->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterSlope() {
@@ -390,8 +403,8 @@ void MainWindow::setupRasterSlope() {
         }
         else{
             rastslope->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterAspect() {
@@ -405,8 +418,8 @@ void MainWindow::setupRasterAspect() {
         }
         else{
             rastaspect->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterRugosite() {
@@ -420,8 +433,8 @@ void MainWindow::setupRasterRugosite() {
         }
         else{
             rastrugosite->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterHillshade() {
@@ -435,8 +448,8 @@ void MainWindow::setupRasterHillshade() {
         }
         else{
             rastHillshade->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterExtraction() {
@@ -450,8 +463,8 @@ void MainWindow::setupRasterExtraction() {
         }
         else{
             rastExtraction->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterVectorisation() {
@@ -465,8 +478,8 @@ void MainWindow::setupRasterVectorisation() {
         }
         else{
             rastVectorisation->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterLignesNiveau() {
@@ -480,8 +493,8 @@ void MainWindow::setupRasterLignesNiveau() {
         }
         else{
             rastLignesNiveau->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurIntersection() {
@@ -495,8 +508,8 @@ void MainWindow::setupVecteurIntersection() {
         }
         else{
             vectIntersected->hide();
-            }
-        });
+        }
+    });
 }
 
 
@@ -511,8 +524,8 @@ void MainWindow::setupVecteurUniqueToMultiple() {
         }
         else{
             vectUTM->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurCentroides() {
@@ -526,8 +539,8 @@ void MainWindow::setupVecteurCentroides() {
         }
         else{
             vectCentroides->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurZoneTampon() {
@@ -541,8 +554,8 @@ void MainWindow::setupVecteurZoneTampon() {
         }
         else{
             vectZoneTampon->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurSelectionRayon() {
@@ -556,8 +569,8 @@ void MainWindow::setupVecteurSelectionRayon() {
         }
         else{
             vectSelectionRayon->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurSelectionAttributs() {
@@ -571,8 +584,8 @@ void MainWindow::setupVecteurSelectionAttributs() {
         }
         else{
             vectSelectionAttributs->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurRasteurisation() {
@@ -586,8 +599,8 @@ void MainWindow::setupVecteurRasteurisation() {
         }
         else{
             vectRasteurisation->hide();
-            }
-        });
+        }
+    });
 }
 
 // ------------------------------------------------------------------------------------------
