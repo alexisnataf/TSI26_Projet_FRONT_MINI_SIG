@@ -71,6 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurZoneTampon();
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
+    setupSelectLocalisation();
     setupVecteurRasteurisation();
 
 }
@@ -573,21 +574,22 @@ void MainWindow::setupVecteurRasteurisation() {
         });
 }
 
-void MainWindow::setupSelectLocalisation(){
+void MainWindow::setupSelectLocalisation() {
     m_selectLoc = new SelectLocalisationWindow(this);
     m_selectLoc->hide();
-
-    //// le bouton pour la selection
-    auto *button = new QPushButton("Sélection par localisation", this);
-    ui->horizontalLayout_2->insertWidget(3, button);
-
-    connect(button, &QPushButton::clicked, this, [this]() {
-        m_selectLoc->show();
-        m_selectLoc->raise();
-        m_selectLoc->activateWindow();
+ 
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Sélection par localisation"){
+            m_selectLoc->show();
+            m_selectLoc->raise();
+            m_selectLoc->activateWindow();
+        }
+        else{
+            m_selectLoc->hide();
+        }
     });
-
-    //charger les couches dans la selection
+ 
+    //les couches importées
     connect(m_importPanel, &ImportFilesPanel::vectorImported,
             m_selectLoc, &SelectLocalisationWindow::addLayer);
 }
