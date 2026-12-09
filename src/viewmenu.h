@@ -5,36 +5,34 @@
 
 class QMainWindow;
 class QComboBox;
-class QOpenGLWidget;
+class QPushButton;
+class MapWidget;
 
-// Classe  menu « Vue »
-// et les boutons de zoom « + » et « - »
+// Cette classe gère le menu « Vue » et les boutons de la carte :
+// zoom + et -, vue 2D et vue 3D
 class ViewMenu : public QObject {
     Q_OBJECT
 
 public:
-    // Le constructeur : appelé une seule fois, au démarrage
     explicit ViewMenu(QMainWindow* mainWindow);
 
 private slots:
-
-    // Appelée quand l'utilisateur choisit une ligne dans le combo « Vue »
     void onViewComboChosen(int chosenIndex);
-
     void zoomIn();
     void zoomOut();
     void switchTo3DView();
     void switchTo2DView();
+    void apply3DView();
+    void apply2DView();
 
 private:
-
-    QOpenGLWidget* findMapWidget();
-
-    // Change le zoom de la carte :  pour zoomer ou dézoomer
+    MapWidget* findMapWidget();
     void changeZoom(int zoomChange);
 
-    QMainWindow* m_mainWindow = nullptr;   // la fenêtre principale
+    QMainWindow* m_mainWindow = nullptr;
     QComboBox*   m_viewCombo = nullptr;
+    QPushButton* m_button2D = nullptr;   // le bouton 2D (dessiné dans le .ui)
+    QPushButton* m_button3D = nullptr;   // le bouton 3D (dessiné dans le .ui)
 };
 
 #endif // VIEWMENU_H
