@@ -135,7 +135,7 @@ void MapWidget::initializeGL() {
     if (!src) { std::cerr << "CRS invalide\n"; }
 
     std::cout<<"WKT"<<layer->crsWkt<<"\n";
-    std::cout << "Name:  " << proj_get_name(src) << "\n";
+    std::cout <<"Name:  "<< proj_get_name(src)<<"\n";
 
     // Dimension  vue initiale
     float aspect = width() / static_cast<float>(height());
@@ -247,6 +247,18 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
     return -1;
 }   
 
+// Converti pour récupérer le système de coordonnées de la couche
 PJ * MapWidget::wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt) {
     return proj_create(C, src_wkt.c_str());
+}
+
+// Reprojection des sommets du fichier
+void MapWidget::reproj_crs(std::string fromCRS, std::string toCRS){
+    PJ* pipe = proj_create_crs_to_crs(fromCRS, toCRS, NULL);
+    for (auto& v : vertices) {
+        double x = v.x, y = v.y; // on change pas z
+        proj_trans(pipe, &xy, PJ_FWD);
+        v.x = x; v.y = y;
+    }
+
 }
