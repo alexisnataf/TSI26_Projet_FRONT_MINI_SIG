@@ -369,7 +369,6 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
     }
     return -1;
 }
-<<<<<<< HEAD
 
 void MapWidget::zoomToExtent(double minX, double minY, double maxX, double maxY)
 {
@@ -416,5 +415,3 @@ void MapWidget::centerOnLayer()
     view.cy = static_cast<float>((layer->extent[1] + layer->extent[3]) / 2.0);
     update();
 }
-=======
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c

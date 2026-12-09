@@ -18,12 +18,10 @@ class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
 public:
     explicit MapWidget(QWidget* parent = nullptr);
     ~MapWidget() override;
-<<<<<<< HEAD
     void setLayerPath(const std::string& layer_path);
     void reinitializeGL(std::string newPath);
     bool uploadLayer(const std::string& path);
     void centerOnLayer();
-=======
 
     // Gestionnaire de données partagé (il appartient à MainWindow)
     void setBackend(geoback::LayerManager* backend) { m_backend = backend; }
@@ -36,7 +34,6 @@ public:
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c
 
     // Zoom sur une emprise {minX, minY, maxX, maxY}, dans le système de la couche
     void zoomToExtent(double minX, double minY, double maxX, double maxY);
@@ -101,9 +98,5 @@ private:
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
-<<<<<<< HEAD
 
 };   
-=======
-};
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c

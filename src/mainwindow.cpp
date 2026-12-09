@@ -1,10 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-<<<<<<< HEAD
-//#include "mapwidget.h"
-=======
 #include "mapwidget.h" 
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c
 #include <QUrl>
 #include <iostream>
 #include "layerpanel.h"
@@ -91,13 +87,10 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-<<<<<<< HEAD
-=======
 
     // Couche de départ : la carte de France (chemin relatif : lancer depuis la racine du dépôt).
     // Elle passe par le même chemin qu'un import : panneau de gauche + carte.
     importLayerFile("regions/regions-20180101.shp", false);
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c
 }
 
 void MainWindow::setupBottomBar()
@@ -120,14 +113,11 @@ void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
     m_importPanel->hide();
 
-<<<<<<< HEAD
     connect(m_importPanel, &ImportFilesPanel::pathChanged,
             ui->mapwidget, &MapWidget::reinitializeGL);
-=======
     // « Importer » : le fichier est ajouté au gestionnaire geoback (-> panneau + carte)
     connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
             this, &MainWindow::importLayerFile);
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox->itemText(index) == "Import données"){
@@ -375,9 +365,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
         expw->raise();
         expw->activateWindow();
     }
-<<<<<<< HEAD
     else if (chosen == actZoom)       ui->mapwidget->zoomToLayer();
-=======
     else if (chosen == actRemove) {
         const auto answer = QMessageBox::question(this, "Supprimer la couche",
             QString("Supprimer la couche « %1 » du projet ?").arg(layerName));
@@ -389,7 +377,6 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
             }
         }
     }
->>>>>>> f816b1035897f7a996c5cfd3f71ed1487ed0145c
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
