@@ -34,7 +34,6 @@ bool BRHexportRaster(const QString &path)
 BRHillshade::BRHillshade(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Hillshade");
     resize(525, 325);

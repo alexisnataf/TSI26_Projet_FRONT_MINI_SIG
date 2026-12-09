@@ -29,7 +29,6 @@ bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
     }
 }
 
-
 bool exportLayerRaster(geoback::LayerManager &manager, geoback::LayerId id,
                        const QString &path, QString *error)
 {
@@ -42,9 +41,15 @@ bool exportLayerRaster(geoback::LayerManager &manager, geoback::LayerId id,
     }
 }
 
+bool exportGml(const QString &path)
+{
+    Q_UNUSED(path);
+    return false; // pas encore implémenté
+}
+
+
 ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Exporter");
     resize(525, 325);
@@ -54,7 +59,6 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 
     // Destination
     auto *groupDestination = new QGroupBox("Destination", central);
-    groupDestination->setGeometry(10, 0, 502, 73);
     auto *gridDestination = new QGridLayout(groupDestination);
     auto *labelDirectory = new QLabel("Dossier de sortie");
     m_lineEditDirectory = new QLineEdit(QDir::homePath());
@@ -66,7 +70,6 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 
     // Shapefile
     m_groupShp = new QGroupBox("Exporter en Shapefile (.shp)", central);
-    m_groupShp->setGeometry(10, 90, 502, 71);
     m_groupShp->setCheckable(true);
     m_groupShp->setChecked(false);
     auto *formShp = new QFormLayout(m_groupShp);
@@ -75,17 +78,30 @@ ExportWindow::ExportWindow(QWidget *parent) : QMainWindow(parent)
 
     // Raster
     m_groupRaster = new QGroupBox("Exporter en raster (GeoTIFF)", central);
-    m_groupRaster->setGeometry(10, 170, 502, 71);
     m_groupRaster->setCheckable(true);
     m_groupRaster->setChecked(false);
     auto *formRaster = new QFormLayout(m_groupRaster);
     m_lineEditRaster = new QLineEdit("vue.tif");
     formRaster->addRow("Nom du fichier", m_lineEditRaster);
 
+    // Gml
+    m_groupGml = new QGroupBox("Exporter en GML (.gml .GML .xml)", central);
+    m_groupGml->setCheckable(true);
+    m_groupGml->setChecked(false);
+    auto *formGml = new QFormLayout(m_groupGml);
+    m_lineEditGml = new QLineEdit("vue.gml");
+    formGml->addRow("Nom du fichier", m_lineEditGml);
+
     // Boutons Exporter / Annuler
     m_buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
                                        Qt::Horizontal, central);
-    m_buttonBox->setGeometry(10, 250, 502, 27);
+
+    auto *layoutPrincipal = new QVBoxLayout(central);
+    layoutPrincipal->addWidget(groupDestination);
+    layoutPrincipal->addWidget(m_groupShp);
+    layoutPrincipal->addWidget(m_groupRaster);
+    layoutPrincipal->addWidget(m_groupGml);
+    layoutPrincipal->addWidget(m_buttonBox);                                   
 
     m_buttonBox->button(QDialogButtonBox::Ok)->setText("Exporter");
     m_buttonBox->button(QDialogButtonBox::Cancel)->setText("Annuler");
@@ -112,7 +128,7 @@ void ExportWindow::doExport()
         QMessageBox::warning(this, "Export", "Le dossier de sortie n'existe pas.");
         return;
     }
-    if (!m_groupShp->isChecked() && !m_groupRaster->isChecked()) {
+    if (!m_groupShp->isChecked() && !m_groupRaster->isChecked() && !m_groupGml->isChecked()) {
         QMessageBox::information(this, "Export", "Coche au moins un format d'export.");
         return;
     }
@@ -147,6 +163,12 @@ void ExportWindow::doExport()
         QString err;
         if (exportLayerRaster(*m_manager, m_layerId, p, &err)) ok << p;
         else ko << p + " : " + err;
+    }
+
+    if (m_groupGml->isChecked()) {
+        const QString p = QDir(dir).filePath(m_lineEditGml->text());
+        if (exportGml(p)) ok << p;
+        else ko << p + " : export GML non implémenté";
     }
 
     QString msg;

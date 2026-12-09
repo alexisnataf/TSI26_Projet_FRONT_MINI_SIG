@@ -34,7 +34,6 @@ bool BRRexportRaster(const QString &path)
 BRRugosite::BRRugosite(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Rugosite");
     resize(525, 325);

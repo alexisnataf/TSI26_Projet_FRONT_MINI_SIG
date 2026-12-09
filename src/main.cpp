@@ -10,14 +10,15 @@
 int main(int argc, char *argv[]) {
     std::cout << "Projet Géomatique TSI26 Front OK" << std::endl;
     std::cout << geoback::gdalVersion() << std::endl;
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
-
-
-    QApplication app(argc, argv);
+    // Le format OpenGL doit être défini AVANT la création de QApplication.
+    // Ne pas forcer Qt::AA_UseSoftwareOpenGL : sous Windows il charge
+    // opengl32sw.dll (Mesa logiciel, GLSL <= 1.30) incompatible avec nos shaders 3.30.
     QSurfaceFormat fmt;
     fmt.setVersion(3, 3);
     fmt.setProfile(QSurfaceFormat::CoreProfile);
     QSurfaceFormat::setDefaultFormat(fmt);
+
+    QApplication app(argc, argv);
 
     MainWindow w;
     w.resize(1024, 551);
