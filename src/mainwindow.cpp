@@ -26,8 +26,8 @@
 #include "bottombar.h"
 #include "viewmenu.h"
 #include "iconbar.h"
+#include "zoomtolayer.h"
 #include <QQuickItem>
-
 
 #include <QAction>
 #include <QComboBox>
@@ -133,6 +133,8 @@ MainWindow::~MainWindow()
 void MainWindow::setupLayerPanel()
 {
     expw = new ExportWindow(this);
+    expw->setManager(&m_backend);
+    expw->hide();
     connect(ui->comboBox,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this,
@@ -140,9 +142,10 @@ void MainWindow::setupLayerPanel()
             {
                 if (ui->comboBox->itemText(index) == "Export données")
                 {
-                    expw->show();
-                    expw->raise();
-                    expw->activateWindow();
+                    // Couche sélectionnée dans le panneau (sinon la première de la liste)
+                    const QString sel = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+                    expw->openForLayer(sel.isEmpty() ? geoback::InvalidLayerId
+                                                     : static_cast<geoback::LayerId>(sel.toUInt()));
                 }
             });
 
@@ -155,6 +158,10 @@ void MainWindow::setupLayerPanel()
 
     m_layerPanel = new LayerPanel;
     ui->verticalLayout->addWidget(m_layerPanel);
+
+    // Zoom sur la couche : LayerPanel (signal zoomToLayerRequested) -> MapWidget::zoomToLayer.
+    // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
+    m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -332,7 +339,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                 QString("« %1 » n'est pas encore disponible pour la couche « %2 ».")
                                      .arg(feature, layerName));
     };
 
@@ -343,7 +350,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QAction* actProjection = menu.addAction("Changer la projection");
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
     menu.addSeparator();
-    QAction* actExport     = menu.addAction("Exporter les entités sélectionnées");
+    QAction* actExport     = menu.addAction("Exporter la couche…");
     menu.addSeparator();
     QAction* actRemove     = menu.addAction("Supprimer la couche");
 
@@ -351,9 +358,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     if (!chosen) return;
 
     if (chosen == actExport) {
-        expw->show();
-        expw->raise();
-        expw->activateWindow();
+        expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));   // couche cliquée
     }
     else if (chosen == actRemove) {
         const auto answer = QMessageBox::question(this, "Supprimer la couche",
@@ -366,10 +371,12 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
             }
         }
     }
+    else if (chosen == actZoom) {
+        emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
+    }
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
-    else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
@@ -635,6 +642,8 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
 
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+
+        if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
         qWarning() << "Ajout de couche impossible :" << e.what();
     }
@@ -647,4 +656,5 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
     ui->mapwidget->removeLayer(id);
+    if (expw && expw->isVisible()) expw->refreshLayers();
 }

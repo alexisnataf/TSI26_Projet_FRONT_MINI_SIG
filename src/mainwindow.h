@@ -9,7 +9,7 @@
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
-
+class LayerZoomController;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
@@ -20,7 +20,7 @@ class BRAspect;
 class BRRugosite;
 class BRHillshade;
 class BRExtraction;
-class BRVectorisation; 
+class BRVectorisation;
 class BRLignesNiveau;
 class BottomBar;
 class BVIntersection;
@@ -100,8 +100,8 @@ private:
     geoback::LayerManager m_backend;
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
     LayerManager m_manager;
-    ExportWindow *expw;
-
+    ExportWindow *expw = nullptr;
+    LayerZoomController *m_zoomController = nullptr;
 };
 
 #endif

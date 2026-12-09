@@ -5,11 +5,11 @@
 #include <QString>
 #include "geoback/layer_manager.h"
 
+class QComboBox;
 class QGroupBox;
 class QLineEdit;
 class QToolButton;
 class QDialogButtonBox;
-
 
 bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
                           const QString &path, QString *error = nullptr);
@@ -21,13 +21,23 @@ class ExportWindow : public QMainWindow
 public:
     explicit ExportWindow(QWidget *parent = nullptr);
 
-    // À appeler avant show() : gestionnaire du backend + couche à exporter
-    void setLayer(geoback::LayerManager *manager, geoback::LayerId id)
-    { m_manager = manager; m_layerId = id; }
+    // Gestionnaire du backend (à donner une fois, au démarrage)
+    void setManager(geoback::LayerManager *manager) { m_manager = manager; }
+
+    // Ouvre la fenêtre avec la couche `id` présélectionnée (InvalidLayerId = la première)
+    void openForLayer(geoback::LayerId id);
+
+    // Recharge la liste des couches depuis le backend en gardant la sélection si possible
+    void refreshLayers();
 
 private:
+    void fillLayers(geoback::LayerId select);
+    void onLayerChanged();
+    geoback::LayerId currentLayerId() const;
     void browse();
     void doExport();
+
+    QComboBox *m_comboLayer;
     QLineEdit *m_lineEditDirectory;
     QToolButton *m_toolButtonBrowse;
     QGroupBox *m_groupShp;
@@ -39,7 +49,6 @@ private:
     QDialogButtonBox *m_buttonBox;
 
     geoback::LayerManager *m_manager = nullptr;
-    geoback::LayerId m_layerId = geoback::InvalidLayerId;
 };
 
 #endif // EXPORT_H
