@@ -71,8 +71,8 @@ private:
     void drawMesh(const GpuMesh& gpu);
 
     void screenToWorld(double mx, double my, double& wx, double& wy) const;
-    int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
-    void reproj_crs(const char* fromCRS, const char* toCRS);
+    int  polygonAt(const GpuLayer& l, double wx, double wy) const;
+    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
     struct ViewState { double cx = 0, cy = 0, w = 1, h = 1; };
@@ -82,8 +82,6 @@ private:
     geoback::LayerId selectedLayer = geoback::InvalidLayerId;
     int              selectedId = -1;
 
-    PJ_CONTEXT *C;
-    PJ *src;
     // Clic vs drag
     QPointF pressPos;
     static constexpr double CLICK_THRESHOLD = 5.0;
@@ -95,6 +93,7 @@ private:
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
+    std::map<int, geoback::VectorData> m_projected;
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);

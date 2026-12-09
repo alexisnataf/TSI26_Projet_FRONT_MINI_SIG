@@ -69,7 +69,6 @@ MapWidget::~MapWidget() {
 void MapWidget::initializeGL()
 {
     initializeOpenGLFunctions();
-    PJ_CONTEXT *C = proj_context_create();
     std::cout << "GL: " << glGetString(GL_VERSION) << std::endl;
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
@@ -104,34 +103,42 @@ MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
     return nullptr;
 }
 
-void MapWidget::addLayer(geoback::LayerId id)
-{
+void MapWidget::addLayer(geoback::LayerId id){
     if (!m_backend || find(id)) return;
 
     GpuLayer layer;
     layer.id = id;
+
     try {
-        layer.data = &m_backend->getVectorData(id);
+        m_projected[id] = m_backend->getVectorData(id);
+
+        OGRSpatialReference srs;
+        srs.importFromWkt(m_projected[id].crsWkt.c_str());
+        int epsg = srs.GetEPSGGeogCS();
+        if (epsg == 0) throw geoback::Error("EPSG inconnu");
+
+        reproj_crs(id, ("EPSG:" + std::to_string(epsg)).c_str(), "EPSG:2154");
 
     } catch (const geoback::Error& e) {
         qWarning() << "Couche non affichable :" << e.what();
         return;
     }
 
-    // Une couleur par couche, pour les distinguer (la symbologie pourra la remplacer)
+    layer.data = &m_projected[id]; 
+
     static const float palette[][3] = {
         {0.30f, 0.30f, 0.80f}, {0.20f, 0.65f, 0.35f}, {0.85f, 0.40f, 0.20f},
         {0.60f, 0.30f, 0.70f}, {0.80f, 0.70f, 0.20f}};
     const float* c = palette[id % 5];
     std::copy(c, c + 3, layer.color);
 
-    m_layers.push_back(layer);                    // la nouvelle couche est au-dessus des autres
+    m_layers.push_back(layer); 
     if (isValid()) {
         makeCurrent();
         upload(m_layers.back());
         doneCurrent();
     }
-    if (m_layers.size() == 1) zoomToLayer(id);    // première couche : on cadre dessus
+    if (m_layers.size() == 1) zoomToLayer(id);
     update();
 }
 
@@ -197,14 +204,6 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
 void MapWidget::upload(GpuLayer& l)
 {
     if (!l.data) return;
-    
-    OGRSpatialReference srs;
-    //lecture de l'EPSG
-    srs.importFromWkt(l->crsWkt.c_str());
-    int epsg = srs.GetEPSGGeogCS();
-    std::cout<<"EPSG:"<<epsg<<"\n";
-
-    reproj_crs(l, "EPSG"+epsg, "EPSG:2154");
 
     uploadMesh(l.polygons, l.data->polygons, GL_TRIANGLES);
     uploadMesh(l.lines,    l.data->lines,    GL_LINES);
@@ -392,35 +391,80 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
 // --- Gestion du CRS ---
 
 // Reprojection des sommets du fichier
-void MapWidget::reproj_crs(GpuLayer& l, const char* fromCRS, const char* toCRS){
-    PJ_CONTEXT *ctx = proj_context_create();
-    PJ* pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
+void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
+    if (fromCRS != toCRS){
+        PJ_CONTEXT *ctx = proj_context_create();
+        PJ *pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
+        if (!pipe) { proj_context_destroy(ctx); return; }
 
-    auto v = l.polygons.vertices;
-    for (int i = 0; i +2 < v.size(); i+=3) {
-        PJ_COORD c = proj_coord(v[i], v[i+1], v[i+2], 0.0);
-        c = proj_trans(pipe, PJ_FWD, c);
-        v[i] = c.xyzt.x;
-        v[i+1] = c.xyzt.y;
-        v[i+2] = c.xyzt.z;
-    }
-    auto v = l.lines.vertices;
-    for (int i = 0; i +2 < v.size(); i+=3) {
-        PJ_COORD c = proj_coord(v[i], v[i+1], v[i+2], 0.0);
-        c = proj_trans(pipe, PJ_FWD, c);
-        v[i] = c.xyzt.x;
-        v[i+1] = c.xyzt.y;
-        v[i+2] = c.xyzt.z;
-    }
-    auto v = l.points.vertices;
-    for (int i = 0; i +2 < v.size(); i+=3) {
-        PJ_COORD c = proj_coord(v[i], v[i+1], v[i+2], 0.0);
-        c = proj_trans(pipe, PJ_FWD, c);
-        v[i] = c.xyzt.x;
-        v[i+1] = c.xyzt.y;
-        v[i+2] = c.xyzt.z;
-    }
-    proj_destroy(pipe);
-    proj_context_destroy(ctx);
+        PJ *pipeXY = proj_normalize_for_visualization(ctx, pipe);
 
-}
+        auto& d = m_projected[id];
+
+        // Projette (coordonnées réelles = vertex + origin)
+        auto reproj = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                double x = v[i]   + d.origin[0];
+                double y = v[i+1] + d.origin[1];
+                double z = v[i+2] + d.origin[2];
+                PJ_COORD c = proj_coord(x, y, z, 0.0);
+                c = proj_trans(pipeXY, PJ_FWD, c);
+                v[i]   = (float)c.xyzt.x;
+                v[i+1] = (float)c.xyzt.y;
+                v[i+2] = (float)c.xyzt.z;
+            }
+        };
+
+        reproj(d.polygons.vertices);
+        reproj(d.lines.vertices);
+        reproj(d.points.vertices);
+
+        int epsgCode = atoi(toCRS + 5); 
+        OGRSpatialReference outSrs;
+        outSrs.importFromEPSG(epsgCode);
+        char* wkt = nullptr;
+        outSrs.exportToWkt(&wkt);
+        d.crsWkt = wkt ? std::string(wkt) : "";
+        CPLFree(wkt);
+
+        // Recalcule extent
+        double minX = 1e18, minY = 1e18, maxX = -1e18, maxY = -1e18;
+        auto bbox = [&](const std::vector<float>& v) {
+            for (size_t i = 0; i + 1 < v.size(); i += 3) {
+                minX = std::min(minX, (double)v[i]);
+                maxX = std::max(maxX, (double)v[i]);
+                minY = std::min(minY, (double)v[i+1]);
+                maxY = std::max(maxY, (double)v[i+1]);
+            }
+        };
+        bbox(d.polygons.vertices);
+        bbox(d.lines.vertices);
+        bbox(d.points.vertices);
+
+        // Met à jour origin, halfWidth, halfHeight, extent
+        d.origin[0] = (minX + maxX) / 2.0;
+        d.origin[1] = (minY + maxY) / 2.0;
+        d.origin[2] = 0.0;
+        d.halfWidth  = (float)((maxX - minX) / 2.0);
+        d.halfHeight = (float)((maxY - minY) / 2.0);
+        d.extent[0] = minX; d.extent[1] = minY;
+        d.extent[2] = maxX; d.extent[3] = maxY;
+
+        // 4. Recentre les vertices (soustrait origin)
+        auto recenter = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                v[i]   -= (float)d.origin[0];
+                v[i+1] -= (float)d.origin[1];
+                v[i+2] -= (float)d.origin[2];
+            }
+        };
+        recenter(d.polygons.vertices);
+        recenter(d.lines.vertices);
+        recenter(d.points.vertices);
+
+        proj_destroy(pipe);
+        proj_destroy(pipeXY); 
+        proj_context_destroy(ctx);
+
+    }
+}   
