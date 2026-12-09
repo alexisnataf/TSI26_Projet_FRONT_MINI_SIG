@@ -1,4 +1,5 @@
 #include "BoxVecteurZoneTampon.h"
+#include "geoback/layer_manager.h"
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -63,6 +64,19 @@ BVZoneTampon::BVZoneTampon(QWidget *parent)
     layoutEntree->addWidget(labelVecteur);
     layoutEntree->addLayout(VecteurLineEdit);
 
+    // === Partie milieu : chemin de l'Intersected à utiliser ===
+
+    QGroupBox *groupDistance = new QGroupBox("Distance de zone tampon (en m)", central);
+    QVBoxLayout *layoutDistance = new QVBoxLayout(groupDistance);
+
+    QHBoxLayout *DistanceEdit = new QHBoxLayout();
+    QLineEdit *entrerDistance = new QLineEdit(groupDistance);
+    entrerDistance->setPlaceholderText("Choisissez une distance");
+    entrerDistance->setValidator(new QIntValidator(0, 3000, entrerDistance));
+
+    DistanceEdit->addWidget(entrerDistance);
+    layoutDistance->addLayout(DistanceEdit);
+
     // === Partie bas : sortie et boutons ===
     QWidget *partieBas = new QWidget(central);
     QVBoxLayout *layoutBas = new QVBoxLayout(partieBas);
@@ -103,6 +117,7 @@ BVZoneTampon::BVZoneTampon(QWidget *parent)
 
     // Assemblage des trois parties principales
     layoutPrincipal->addWidget(groupEntree);
+    layoutPrincipal->addWidget(groupDistance);
     layoutPrincipal->addWidget(partieBas);
 
     layoutPrincipal->setStretch(0, 1);
@@ -117,7 +132,39 @@ BVZoneTampon::BVZoneTampon(QWidget *parent)
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BVZoneTampon::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, &BVZoneTampon::doExport);
+                this, [this, entrerDistance]() {
+                    const QString inputPath = editVecteur->text();
+                    const double distance = entrerDistance->text().toDouble();
+                    const QString outputDirectory = m_lineEditDirectory->text();
+                    const QString outputName = m_lineEditVecteur->text();
+
+                    if (inputPath.isEmpty()) {
+                        QMessageBox::warning(this, "Zone Tampon",
+                                            "Choisissez d'abord un fichier vecteur.");
+                        return;
+                    }
+                    if (!QDir(outputDirectory).exists()) {
+                        QMessageBox::warning(this, "Zone Tampon",
+                                            "Le dossier de sortie n'existe pas.");
+                        return;
+                    }
+                    if (outputName.isEmpty()) {
+                        QMessageBox::warning(this, "Zone Tampon",
+                                            "Saisissez un nom de fichier de sortie.");
+                        return;
+                    }
+
+                    const QString outputPath = QDir(outputDirectory).filePath(outputName);
+                    try {
+                        const geoback::LayerId id = manager.importLayer(inputPath.toStdString());
+                        manager.tampon(id, distance, outputPath.toStdString());
+                        QMessageBox::information(this, "Zone Tampon",
+                                                "Le fichier du morceau unique a été créé.");
+                    } catch (const geoback::Error& error) {
+                        QMessageBox::warning(this, "Zone Tampon",
+                                            QString::fromStdString(error.what()));
+                    }
+                });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
 }

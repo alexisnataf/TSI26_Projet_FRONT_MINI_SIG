@@ -3,12 +3,13 @@
 
 #include <QWidget>
 
+class MapWidget;
 class QDoubleSpinBox;
 class QLineEdit;
 class QPushButton;
 
 // Barre inférieure (US4-116) : SCR, rotation, inclinaison, zoom et coordonnées.
-// Elle se synchronise avec l'objet Map du QML (objectName "map") via attachMap().
+// Elle se synchronise avec la carte OpenGL (MapWidget) via attachMap().
 class BottomBar : public QWidget
 {
     Q_OBJECT
@@ -18,7 +19,7 @@ public:
 
     // A appeler une fois le QML chargé. Tant qu'aucune carte n'est attachée,
     // les champs restent désactivés.
-    void attachMap(QObject *map);
+    void attachMap(MapWidget *map);
 
 public slots:
     // Position de la souris sur la carte (émise par map.qml).
@@ -29,9 +30,7 @@ public slots:
     void set3DMode(bool on);
 
 private slots:
-    void onBearingChanged();
-    void onTiltChanged();
-    void onZoomLevelChanged();
+    void onViewChanged();       // met à jour rotation, inclinaison, zoom et emprise
     void updateExtent();
     void applyRotation();
     void applyTilt();
@@ -42,8 +41,9 @@ private slots:
 private:
     void setCoordinatesError(bool error);
 
-    QObject        *m_map = nullptr;
-    bool            m_3dMode = false;
+    MapWidget      *m_map = nullptr;
+    // Inclinaison active par défaut ; le futur mode 3D pourra la piloter via set3DMode().
+    bool            m_3dMode = true;
 
     QPushButton    *m_crsButton = nullptr;
     QDoubleSpinBox *m_rotation = nullptr;
