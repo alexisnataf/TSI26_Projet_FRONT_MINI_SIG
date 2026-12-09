@@ -22,6 +22,12 @@ add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
     resources.qrc)
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+# Les sources sont en UTF-8 : sans /utf-8, MSVC les lit dans la page de code Windows
+# (cp1252) et "°" devient "Â°" dans les QStringLiteral.
+if(MSVC)
+    target_compile_options(projet_geomatique PRIVATE /utf-8)
+endif()
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
