@@ -191,7 +191,7 @@
            </sizepolicy>
           </property>
           <property name="title">
-           <string>Layers</string>
+           <string>Couches</string>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_4">
            <item>
