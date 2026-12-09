@@ -33,7 +33,6 @@ bool BVIexportShapefile(const QString &path)
 BVIntersection::BVIntersection(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Intersection");
     resize(525, 325);

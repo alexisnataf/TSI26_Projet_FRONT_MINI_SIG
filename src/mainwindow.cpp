@@ -1,6 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-//#include "mapwidget.h" 
+#include "mapwidget.h"
 #include <QUrl>
 #include <iostream>
 #include "layerpanel.h"
@@ -44,16 +44,29 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    ui->mapwidget->setLayerPath("regions/regions-20180101.shp");
+    ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
     new ViewMenu(this);
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
-    ui->verticalLayout_3->insertWidget(1, new IconBar(this));
+    auto *iconBar = new IconBar(this);
+    ui->verticalLayout_3->insertWidget(1, iconBar);
     setupLayerPanel();
     setupToolBox();
-    setupImportFiles();
+    setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
     setupBottomBar();
+
+    // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Importer une couche") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, [this] {
+                m_importPanel->show();
+                m_importPanel->raise();
+                m_importPanel->activateWindow();
+            });
+        }
+    }
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -70,7 +83,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-
 }
 
 void MainWindow::setupBottomBar()
@@ -86,15 +98,16 @@ void MainWindow::setupBottomBar()
     }
     m_bottomBar->attachMap(ui->mapwidget);
     connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
-        m_bottomBar, &BottomBar::onMouseCoordinate);
+            m_bottomBar, &BottomBar::onMouseCoordinate);
 }
 
 void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
     m_importPanel->hide();
 
-    connect(m_importPanel, &ImportFilesPanel::pathChanged,
-        ui->mapwidget, &MapWidget::reinitializeGL);
+    // « Importer » : le fichier est ajouté au gestionnaire geoback (-> panneau + carte)
+    connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
+            this, &MainWindow::importLayerFile);
 
     connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox->itemText(index) == "Import données"){
@@ -111,6 +124,7 @@ void MainWindow::setupImportFiles(){
 
 MainWindow::~MainWindow()
 {
+    m_backend.setListener({});   // plus d'événements vers une fenêtre en cours de destruction
     delete ui;
 }
 
@@ -139,14 +153,14 @@ void MainWindow::setupLayerPanel()
     delete ui->verticalSpacer;
 
     m_layerPanel = new LayerPanel;
-    ui->verticalLayout->addWidget(m_layerPanel); 
+    ui->verticalLayout->addWidget(m_layerPanel);
 
-    m_manager.addLayer({"1", "Couche 1", true});
-    m_manager.addLayer({"2", "Couche 2", true});
-    m_manager.addLayer({"3", "Couche 3", true});
-    for (const Layer& l : m_manager.getLayers())
-        m_layerPanel->addLayer(QString::fromStdString(l.id),
-                               QString::fromStdString(l.name), l.visible);
+    // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
+    // des couches affichées dans le panneau de gauche et sur la carte
+    m_backend.setListener([this](const geoback::LayerEvent& e) {
+        if (e.type == geoback::LayerEventType::Added)        onBackendLayerAdded(e.id);
+        else if (e.type == geoback::LayerEventType::Removed) onBackendLayerRemoved(e.id);
+    });
 
     connect(m_layerPanel, &LayerPanel::visibilityChanged,
             this, &MainWindow::onLayerVisibilityChanged);
@@ -193,12 +207,12 @@ void MainWindow::setupLayerPanel()
     connect(ui->comboBox_2,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this, [this](int index) {
-        if (ui->comboBox_2->itemText(index) == "Liste de couches") {
-            ui->groupBox->show();
-            ui->groupBox->raise();
-            m_layerPanel->setCollapsed(false);
-        }
-    });
+                if (ui->comboBox_2->itemText(index) == "Liste de couches") {
+                    ui->groupBox->show();
+                    ui->groupBox->raise();
+                    m_layerPanel->setCollapsed(false);
+                }
+            });
 }
 
 void MainWindow::setupToolBox()
@@ -243,7 +257,7 @@ void MainWindow::setupToolBox()
     // Une fois redimensionnée (ou remise en automatique), on l'ancre en haut de sa colonne
     connect(m_toolBoxGrip, &ResizeGrip::targetResized, this, [this] {
         ui->horizontalLayout->setAlignment(ui->groupBox_2,
-            m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
+                                           m_toolBoxGrip->hasUserSize() ? Qt::AlignTop : Qt::Alignment());
     });
 
     connect(m_toolBoxCollapseBtn, &QToolButton::clicked, this,
@@ -254,12 +268,12 @@ void MainWindow::setupToolBox()
     connect(ui->comboBox_2,
             static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
             this, [this, gb](int index) {
-        if (ui->comboBox_2->itemText(index) == "Boite à outils") {
-            gb->show();
-            gb->raise();
-            setToolBoxCollapsed(false);
-        }
-    });
+                if (ui->comboBox_2->itemText(index) == "Boite à outils") {
+                    gb->show();
+                    gb->raise();
+                    setToolBoxCollapsed(false);
+                }
+            });
 }
 
 void MainWindow::setToolBoxCollapsed(bool collapsed)
@@ -291,6 +305,7 @@ void MainWindow::setToolBoxCollapsed(bool collapsed)
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
     m_manager.setVisible(id.toStdString(), visible);
+    ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
     //ui->graphicsView->viewport()->update();
 }
@@ -299,6 +314,9 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
 {
     for (int i = 0; i < idsTopToBottom.size(); ++i)
         m_manager.moveLayer(idsTopToBottom[i].toStdString(), static_cast<size_t>(i));
+    std::vector<geoback::LayerId> ids;
+    for (const QString& s : idsTopToBottom) ids.push_back(static_cast<geoback::LayerId>(s.toUInt()));
+    ui->mapwidget->setLayerOrder(ids);
     qDebug() << "nouvel ordre (haut -> bas) :" << idsTopToBottom;
     //ui->graphicsView->viewport()->update();
 }
@@ -325,6 +343,8 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
     menu.addSeparator();
     QAction* actExport     = menu.addAction("Exporter les entités sélectionnées");
+    menu.addSeparator();
+    QAction* actRemove     = menu.addAction("Supprimer la couche");
 
     QAction* chosen = menu.exec(globalPos);
     if (!chosen) return;
@@ -333,6 +353,17 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
         expw->show();
         expw->raise();
         expw->activateWindow();
+    }
+    else if (chosen == actRemove) {
+        const auto answer = QMessageBox::question(this, "Supprimer la couche",
+                                                  QString("Supprimer la couche « %1 » du projet ?").arg(layerName));
+        if (answer == QMessageBox::Yes) {
+            try {
+                m_backend.removeLayer(static_cast<geoback::LayerId>(id.toUInt()));
+            } catch (const geoback::Error& e) {
+                QMessageBox::warning(this, "Suppression impossible", QString::fromStdString(e.what()));
+            }
+        }
     }
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
@@ -356,8 +387,8 @@ void MainWindow::setupRasterCalculator(){
         }
         else{
             rastcalc->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterSlope() {
@@ -371,8 +402,8 @@ void MainWindow::setupRasterSlope() {
         }
         else{
             rastslope->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterAspect() {
@@ -386,8 +417,8 @@ void MainWindow::setupRasterAspect() {
         }
         else{
             rastaspect->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterRugosite() {
@@ -401,8 +432,8 @@ void MainWindow::setupRasterRugosite() {
         }
         else{
             rastrugosite->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterHillshade() {
@@ -416,8 +447,8 @@ void MainWindow::setupRasterHillshade() {
         }
         else{
             rastHillshade->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterExtraction() {
@@ -431,8 +462,8 @@ void MainWindow::setupRasterExtraction() {
         }
         else{
             rastExtraction->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterVectorisation() {
@@ -446,8 +477,8 @@ void MainWindow::setupRasterVectorisation() {
         }
         else{
             rastVectorisation->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupRasterLignesNiveau() {
@@ -461,8 +492,8 @@ void MainWindow::setupRasterLignesNiveau() {
         }
         else{
             rastLignesNiveau->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurIntersection() {
@@ -476,8 +507,8 @@ void MainWindow::setupVecteurIntersection() {
         }
         else{
             vectIntersected->hide();
-            }
-        });
+        }
+    });
 }
 
 
@@ -492,8 +523,8 @@ void MainWindow::setupVecteurUniqueToMultiple() {
         }
         else{
             vectUTM->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurCentroides() {
@@ -507,8 +538,8 @@ void MainWindow::setupVecteurCentroides() {
         }
         else{
             vectCentroides->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurZoneTampon() {
@@ -522,8 +553,8 @@ void MainWindow::setupVecteurZoneTampon() {
         }
         else{
             vectZoneTampon->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurSelectionRayon() {
@@ -537,8 +568,8 @@ void MainWindow::setupVecteurSelectionRayon() {
         }
         else{
             vectSelectionRayon->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurSelectionAttributs() {
@@ -552,8 +583,8 @@ void MainWindow::setupVecteurSelectionAttributs() {
         }
         else{
             vectSelectionAttributs->hide();
-            }
-        });
+        }
+    });
 }
 
 void MainWindow::setupVecteurRasteurisation() {
@@ -567,6 +598,52 @@ void MainWindow::setupVecteurRasteurisation() {
         }
         else{
             vectRasteurisation->hide();
-            }
-        });
+        }
+    });
+}
+
+// ------------------------------------------------------------------------------------------
+// Lien entre le backend (geoback) et l'interface
+// ------------------------------------------------------------------------------------------
+
+// Importe un fichier dans le gestionnaire geoback. Le backend émet ensuite « Added »
+// (voir onBackendLayerAdded). L'import est bloquant : quelques secondes sur un gros fichier.
+void MainWindow::importLayerFile(const QString& path, bool raster)
+{
+    try {
+        const std::string p = path.toStdString();
+        m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
+                                     : geoback::SourceDescriptor::file(p));
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
+    }
+}
+
+// Appelé par le backend (dans le thread de l'interface) quand une couche est prête.
+// Ne doit surtout pas lancer d'exception : elle remonterait dans le backend.
+void MainWindow::onBackendLayerAdded(geoback::LayerId id)
+{
+    try {
+        const geoback::LayerInfo info = m_backend.getLayerInfo(id);
+        const std::string sid = std::to_string(id);        // identifiant côté interface = celui du backend
+
+        m_manager.addLayer({sid, info.name, true});         // état d'affichage (visible, ordre)
+        m_manager.moveLayer(sid, 0);                        // la nouvelle couche passe au-dessus des autres
+        m_layerPanel->addLayer(QString::fromStdString(sid),
+                               QString::fromStdString(info.name), true, /*onTop=*/true);
+
+        if (info.kind == geoback::LayerKind::Vector)
+            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+    } catch (const std::exception& e) {
+        qWarning() << "Ajout de couche impossible :" << e.what();
+    }
+}
+
+// La couche est déjà supprimée du backend : on la retire du panneau et de la carte.
+void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
+{
+    const std::string sid = std::to_string(id);
+    m_manager.removeLayer(sid);
+    m_layerPanel->removeLayer(QString::fromStdString(sid));
+    ui->mapwidget->removeLayer(id);
 }

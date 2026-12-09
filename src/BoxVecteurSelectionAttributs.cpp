@@ -34,7 +34,6 @@ bool BVSAexportShapefile(const QString &path)
 BVSelectionAttributs::BVSelectionAttributs(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Sélection par attribut");
     resize(525, 325);

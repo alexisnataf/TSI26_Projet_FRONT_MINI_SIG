@@ -33,7 +33,6 @@ bool BVRexportShapefile(const QString &path)
 BVRasteurisation::BVRasteurisation(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Rasterisation");
     resize(525, 325);

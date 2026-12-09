@@ -39,7 +39,6 @@ bool BRCexportRaster(const QString &path)
 BRCalculator::BRCalculator(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Calculatrice Raster");
     resize(525, 325);

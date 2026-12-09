@@ -1,5 +1,5 @@
 #include "BoxVecteurCentroides.h"
-
+#include "geoback/layer_manager.h"
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -33,7 +33,6 @@ bool BVCexportShapefile(const QString &path)
 BVCentroides::BVCentroides(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Centroïdes");
     resize(525, 325);
@@ -112,13 +111,45 @@ BVCentroides::BVCentroides(QWidget *parent)
 
     setMenuBar(new QMenuBar(this));
     setStatusBar(new QStatusBar(this));
-
+    
     connect(VecteurButton, &QPushButton::clicked,
             this, &BVCentroides::browseVecteurFiles);
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BVCentroides::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, &BVCentroides::doExport);
+            this, [this]() {
+                const QString inputPath = editVecteur->text();
+                const QString outputDirectory = m_lineEditDirectory->text();
+                const QString outputName = m_lineEditVecteur->text();
+
+                if (inputPath.isEmpty()) {
+                    QMessageBox::warning(this, "Centroïdes",
+                                         "Choisissez d'abord un fichier vecteur.");
+                    return;
+                }
+                if (!QDir(outputDirectory).exists()) {
+                    QMessageBox::warning(this, "Centroïdes",
+                                         "Le dossier de sortie n'existe pas.");
+                    return;
+                }
+                if (outputName.isEmpty()) {
+                    QMessageBox::warning(this, "Centroïdes",
+                                         "Saisissez un nom de fichier de sortie.");
+                    return;
+                }
+
+                const QString outputPath = QDir(outputDirectory).filePath(outputName);
+                try {
+                    const geoback::LayerId id =
+                        manager.importLayer(inputPath.toStdString());
+                    manager.centroides(id, outputPath.toStdString());
+                    QMessageBox::information(this, "Centroïdes",
+                                             "Le fichier de centroïdes a été créé.");
+                } catch (const geoback::Error& error) {
+                    QMessageBox::warning(this, "Centroïdes",
+                                         QString::fromStdString(error.what()));
+                }
+            });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
 }
@@ -160,3 +191,4 @@ void BVCentroides::doExport()
     if (!ko.isEmpty()) msg += "Échec (export non implémenté) :\n" + ko.join('\n');
     QMessageBox::information(this, "Export", msg);
 }
+ 

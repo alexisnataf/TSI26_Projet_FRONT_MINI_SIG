@@ -34,7 +34,6 @@ bool BREexportRaster(const QString &path)
 BRExtraction::BRExtraction(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Extraction par emprise");
     resize(525, 325);

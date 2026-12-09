@@ -33,7 +33,6 @@ bool BRVexportShapefile(const QString &path)
 BRVectorisation::BRVectorisation(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Vectorisation");
     resize(525, 325);
