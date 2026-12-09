@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Calque_11" data-name="Calque 11" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        stroke: #c96016;
+        stroke-miterlimit: 10;
+        stroke-width: 35px;
+      }
+
+      .cls-2 {
+        fill: #c96016;
+      }
+    </style>
+  </defs>
+  <g>
+    <polyline class="cls-1" points="388.7 218.87 388.7 123.3 123.3 123.3 123.3 190.11"/>
+    <polygon class="cls-2" points="440.54 179.55 388.7 201.58 336.86 179.55 388.7 302.45 440.54 179.55"/>
+  </g>
+  <g>
+    <polyline class="cls-1" points="123.3 296.45 123.3 388.7 388.7 388.7 388.7 329"/>
+    <polygon class="cls-2" points="71.46 335.77 123.3 313.74 175.14 335.77 123.3 212.87 71.46 335.77"/>
+  </g>
+</svg>

@@ -14,6 +14,9 @@ class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
 public:
     explicit MapWidget(QWidget* parent = nullptr);
     ~MapWidget() override;
+    void setLayerPath(const std::string& layer_path);
+    void reinitializeGL(std::string newPath);
+    bool uploadLayer(const std::string& path);
 
 protected:
     void initializeGL() override;
@@ -51,6 +54,9 @@ private:
     GLuint uMVP = 0, uSelectedId = 0;
     GLuint vao = 0, vboPos = 0, vboId = 0, ebo = 0;
     GLsizei indexCount = 0;
+
+    //Chemin Shapefile
+    std::string layerPath;
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
