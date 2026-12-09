@@ -20,6 +20,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     setupLayerPanel();
     setupImportFiles();
+    setupSelectLocalisation();
+
    
     ui->quickWidgetMap->setSource(QUrl::fromLocalFile("./src/map.qml"));
     ui->quickWidgetMap->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -148,20 +150,20 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 }
 
 void MainWindow::setupSelectLocalisation(){
-    rastcalc = new BRCalculator(this);
-    rastcalc->resize(600, 600);
-    rastcalc->hide();
+    m_selectLoc = new SelectLocalisationWindow(this);
+    m_selectLoc->hide();
 
-    connect(ui->RasterTree, &QTreeWidget::itemClicked,
-            this, [this](QTreeWidgetItem *item, int column) {
-        Q_UNUSED(column);
+    //// le bouton pour la selection
+    auto *button = new QPushButton("Sélection par localisation", this);
+    ui->horizontalLayout_2->insertWidget(3, button);
 
-        if (item && item->text(0) == "Calculatrice") {
-            rastcalc->show();
-            rastcalc->raise();
-            rastcalc->activateWindow();
-        } else {
-            rastcalc->hide();
-        }
+    connect(button, &QPushButton::clicked, this, [this]() {
+        m_selectLoc->show();
+        m_selectLoc->raise();
+        m_selectLoc->activateWindow();
     });
+
+    //charger les couches dans la selection
+    connect(m_importPanel, &ImportFilesPanel::vectorImported,
+            m_selectLoc, &SelectLocalisationWindow::addLayer);
 }

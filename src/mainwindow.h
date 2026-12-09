@@ -11,6 +11,7 @@
 
 class LayerPanel;
 class ImportFilesPanel;
+class SelectLocalisationWindow;
 
 namespace Ui {
 class MainWindow;
@@ -32,10 +33,12 @@ private slots:
 private:
     void setupLayerPanel();
     void setupImportFiles();
+    void setupSelectLocalisation();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
+    SelectLocalisationWindow *m_selectLoc = nullptr;
     LayerManager m_manager;
     ExportWindow *expw; 
 

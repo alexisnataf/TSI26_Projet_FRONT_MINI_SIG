@@ -20,6 +20,9 @@ private slots:
     void browseRasterFiles();
     void importButton();
 
+signals:
+    void vectorImported(const QString &filePath);    
+
 private:
     QRadioButton *radioVector;
     QRadioButton *radioRaster;

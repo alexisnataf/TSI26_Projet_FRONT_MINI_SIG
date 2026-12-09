@@ -75,6 +75,7 @@ void ImportFilesPanel::browseRasterFiles(){
 void ImportFilesPanel::importButton(){
     if(radioVector->isChecked() && !vectorFile.isEmpty()){
         qDebug() << "Import de la couche vecteur :" << vectorFile;
+        emit vectorImported(vectorFile);
     }
     else if (radioRaster->isChecked() && !rasterFile.isEmpty()){
         qDebug() <<"Import de la couche raster :" << rasterFile;
