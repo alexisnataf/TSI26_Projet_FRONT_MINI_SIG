@@ -157,8 +157,7 @@ BVZoneTampon::BVZoneTampon(QWidget *parent)
 
                     const QString outputPath = QDir(outputDirectory).filePath(outputName);
                     try {
-                        const geoback::LayerId id =
-                            manager.importLayer(inputPath.toStdString());
+                        const geoback::LayerId id = manager.importLayer(inputPath.toStdString());
                         manager.tampon(id, distance, outputPath.toStdString());
                         QMessageBox::information(this, "Zone Tampon",
                                                 "Le fichier du morceau unique a été créé.");
