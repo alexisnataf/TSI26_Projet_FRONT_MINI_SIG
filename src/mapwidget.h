@@ -16,7 +16,12 @@ public:
     void setLayerPath(const std::string& layer_path);
     void reinitializeGL(std::string newPath);
     bool uploadLayer(const std::string& path);
+    void centerOnLayer();
 
+    // Zoom sur une emprise {minX, minY, maxX, maxY}, dans le système de la couche
+    void zoomToExtent(double minX, double minY, double maxX, double maxY);
+    // Zoom sur la couche actuellement affichée sur la carte
+    void zoomToLayer();
 protected:
     void initializeGL() override;
     void paintGL() override;

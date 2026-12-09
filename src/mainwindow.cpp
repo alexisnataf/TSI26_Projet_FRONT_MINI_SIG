@@ -48,11 +48,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->mapwidget->setLayerPath("regions/regions-20180101.shp");
     ui->mapwidget->setMinimumSize(500, 500);
     new ProjectMenu(this);
-<<<<<<< HEAD
 
-=======
     new ViewMenu(this);
->>>>>>> d8c2660447ef246e0d5efda7341e5c0bd37d7044
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
     auto *iconBar = new IconBar(this);
     ui->verticalLayout_3->insertWidget(1, iconBar);
@@ -332,7 +329,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                 QString("%1 (couche %2) : pas encore codé, revenez plus tard")
                                      .arg(feature, layerName));
     };
 
@@ -349,14 +346,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     if (!chosen) return;
 
     if (chosen == actExport) {
+        // la fenêtre d'export reçoit la couche affichée sur la carte
         expw->show();
         expw->raise();
         expw->activateWindow();
     }
+    else if (chosen == actZoom)       ui->mapwidget->zoomToLayer();
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
-    else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");

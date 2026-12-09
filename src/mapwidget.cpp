@@ -309,8 +309,50 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
             return (int)featIds[i0];
     }
     return -1;
-}   
+}
 
+void MapWidget::zoomToExtent(double minX, double minY, double maxX, double maxY)
+{
+    if (maxX < minX || maxY < minY) return;
+
+    float w = static_cast<float>(maxX - minX);
+    float h = static_cast<float>(maxY - minY);
+
+    // emprise nulle (un seul point, une ligne horizontale ou verticale)
+    if (w <= 0.f && h <= 0.f) { w = 1.f; h = 1.f; }
+    else if (w <= 0.f)        w = h;
+    else if (h <= 0.f)        h = w;
+
+    // le zoom plus petit encore de zoom
+    w *= 0.2f;
+    h *= 0.2f;
+
+    // on garde le rapport largeur/hauteur de la fenêtre
+    const float aspect = width() > 0 && height() > 0
+                             ? static_cast<float>(width()) / static_cast<float>(height())
+                             : 1.0f;
+    if (w / h < aspect) w = h * aspect;
+    else                h = w / aspect;
+
+    view.cx = static_cast<float>((minX + maxX) / 2.0);
+    view.cy = static_cast<float>((minY + maxY) / 2.0);
+    view.w = w;
+    view.h = h;
+    update();   // redessine la carte
+}
+
+void MapWidget::zoomToLayer()
+{
+    if (!layer) return;   // aucune couche chargée
+    zoomToExtent(layer->extent[0], layer->extent[1], layer->extent[2], layer->extent[3]);
+}
 void MapWidget::setLayerPath(const std::string& layer_path) {
     layerPath = layer_path;
+}
+void MapWidget::centerOnLayer()
+{
+    if (!layer) return;
+    view.cx = static_cast<float>((layer->extent[0] + layer->extent[2]) / 2.0);
+    view.cy = static_cast<float>((layer->extent[1] + layer->extent[3]) / 2.0);
+    update();
 }
