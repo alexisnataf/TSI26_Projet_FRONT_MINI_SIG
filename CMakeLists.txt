@@ -11,33 +11,33 @@ set(CMAKE_AUTORCC ON)
 include(FetchContent)
 FetchContent_Declare(geoback 
     GIT_REPOSITORY https://github.com/alexisnataf/TSI26_Projet_BACK_MINI_SIG.git
-    GIT_TAG v0.4)
+    GIT_TAG v0.6)
 FetchContent_MakeAvailable(geoback)
 
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
     "src/*.ui")
-add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG})
+add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
+    src/projectmenu.h src/projectmenu.cpp
+    src/viewmenu.h src/viewmenu.cpp
+    resources.qrc)
 
+target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
-find_package(Qt5 REQUIRED COMPONENTS Qml)
-find_package(Qt5 REQUIRED COMPONENTS Quick)
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt5 REQUIRED COMPONENTS Positioning)
-find_package(Qt5 REQUIRED COMPONENTS Location)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Widgets QuickWidgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui QuickControls2 Location Qml Widgets QuickWidgets)
+find_package(Qt5 REQUIRED COMPONENTS
+    Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location 
+    OpenGL)
 
-target_link_libraries(projet_geomatique PRIVATE Qt5::Widgets)
-target_link_libraries(projet_geomatique PRIVATE Qt5::Qml)
-target_link_libraries(projet_geomatique PRIVATE Qt5::Quick)
-target_link_libraries(projet_geomatique PRIVATE Qt5::Positioning)
-target_link_libraries(projet_geomatique PRIVATE Qt5::Location)
+
+find_package(GDAL CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
+
+target_link_libraries(projet_geomatique PRIVATE 
+    GDAL::GDAL
+    OpenGL::GL
+    )
+
 target_link_libraries(projet_geomatique PRIVATE
-    Qt::Core
-    Qt::Gui
-    Qt::QuickControls2
-    Qt::Location
-    Qt::Qml
-    Qt::QuickWidgets
-)
+    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Qml Qt5::Quick
+    Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location 
+    Qt5::OpenGL)

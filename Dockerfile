@@ -13,12 +13,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     qml-module-qtquick-window2 \
     qml-module-qtquick-layouts \
     qml-module-qtquick-templates2 \
+    libqt5svg5 \
     libxkbcommon-dev \
     libxkbcommon-x11-dev \
     qtquickcontrols2-5-dev \
-    qt6-base-dev \
     libgl1-mesa-dev \
     libxkbcommon-x11-0 \
+    libqt5opengl5-dev \
     fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 

@@ -23,7 +23,7 @@
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
-         <widget class="QComboBox" name="comboBox_3">
+         <widget class="QComboBox" name="comboBox">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
             <horstretch>0</horstretch>
@@ -32,17 +32,47 @@
           </property>
           <item>
            <property name="text">
-            <string>Outils</string>
+            <string>Projet</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>Rasters</string>
+            <string>Nouveau</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>Vecteurs</string>
+            <string>Ouvrir</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Ouvrir un projet récent</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Enregistrer</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Enregistrer sous…</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Import données</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Export données</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Fermer</string>
            </property>
           </item>
          </widget>
@@ -75,10 +105,20 @@
             <string>Informations éléments</string>
            </property>
           </item>
+          <item>
+           <property name="text">
+            <string>Passer en vue 2D</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Passer en vue 3D</string>
+           </property>
+          </item>
          </widget>
         </item>
         <item>
-         <widget class="QComboBox" name="comboBox">
+         <widget class="QComboBox" name="comboBox_3">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
             <horstretch>0</horstretch>
@@ -87,17 +127,17 @@
           </property>
           <item>
            <property name="text">
-            <string>Projet</string>
+            <string>Outils</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>Import données</string>
+            <string>Rasters</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>Export données</string>
+            <string>Vecteurs</string>
            </property>
           </item>
          </widget>
@@ -196,22 +236,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QQuickWidget" name="quickWidgetMap">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="resizeMode">
-           <enum>QQuickWidget::SizeRootObjectToView</enum>
-          </property>
-          <property name="source">
-           <url>
-            <string></string>
-           </url>
-          </property>
-         </widget>
+         <widget class="MapWidget" name="mapwidget"/>
         </item>
         <item>
          <widget class="QGroupBox" name="groupBox_2">
@@ -236,17 +261,42 @@
                </item>
                <item>
                 <property name="text">
-                 <string>Découper selon emprise</string>
+                 <string>Calculatrice</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Fusion</string>
+                 <string>Pente</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Assigner une projection</string>
+                 <string>Aspect</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Rugosité</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Hillshade</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Extraction par emprise</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Vectorisation</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Lignes de niveau</string>
                 </property>
                </item>
               </widget>
@@ -265,17 +315,32 @@
                </item>
                <item>
                 <property name="text">
-                 <string>Tampon</string>
+                 <string>De morceaux multiples à morceau unique</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Extraire les sommets</string>
+                 <string>Centroides</string>
                 </property>
                </item>
                <item>
                 <property name="text">
-                 <string>Centroïde</string>
+                 <string>Zone Tampon</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Sélection dans un rayon</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Sélection par attribut</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Rasterisation</string>
                 </property>
                </item>
               </widget>
@@ -310,7 +375,7 @@
      <x>0</x>
      <y>0</y>
      <width>945</width>
-     <height>24</height>
+     <height>23</height>
     </rect>
    </property>
   </widget>
@@ -318,9 +383,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>QQuickWidget</class>
-   <extends>QWidget</extends>
-   <header location="global">QtQuickWidgets/QQuickWidget</header>
+   <class>MapWidget</class>
+   <extends>QOpenGLWidget</extends>
+   <header>mapwidget.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

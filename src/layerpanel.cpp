@@ -2,10 +2,12 @@
 
 #include <QAbstractItemModel>
 #include <QEvent>
+#include <QHBoxLayout>
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
@@ -18,11 +20,33 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
 
     auto* toggleBtn = new QPushButton("Tout cocher / décocher");
 
+    // Contenu du panneau (masqué quand on le réduit)
+    m_body = new QWidget;
+    auto* bodyLayout = new QVBoxLayout(m_body);
+    bodyLayout->setContentsMargins(0, 0, 0, 0);
+    bodyLayout->addWidget(toggleBtn);
+    bodyLayout->addWidget(m_list);
+
+    // Barre du haut : réduire / fermer
+    m_collapseBtn = new QToolButton;
+    m_collapseBtn->setText("–");
+    m_collapseBtn->setToolTip("Réduire");
+    auto* closeBtn = new QToolButton;
+    closeBtn->setText("×");
+    closeBtn->setToolTip("Fermer");
+
+    auto* header = new QHBoxLayout;
+    header->addStretch();
+    header->addWidget(m_collapseBtn);
+    header->addWidget(closeBtn);
+
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(toggleBtn);
-    layout->addWidget(m_list);
+    layout->addLayout(header);
+    layout->addWidget(m_body);
 
     connect(toggleBtn, &QPushButton::clicked, this, &LayerPanel::toggleAll);
+    connect(m_collapseBtn, &QToolButton::clicked, this, [this] { setCollapsed(!m_collapsed); });
+    connect(closeBtn, &QToolButton::clicked, this, &LayerPanel::closeRequested);
 
     connect(m_list, &QListWidget::itemChanged, this, [this](QListWidgetItem* item) {
         if (m_updating) return;
@@ -43,6 +67,17 @@ void LayerPanel::addLayer(const QString& id, const QString& name, bool visible)
     item->setCheckState(visible ? Qt::Checked : Qt::Unchecked);
     styleItem(item);
     m_updating = false;
+}
+
+void LayerPanel::setCollapsed(bool collapsed)
+{
+    if (m_collapsed == collapsed) return;
+    m_collapsed = collapsed;
+    m_collapseBtn->setText(collapsed ? "+" : "–");
+    m_collapseBtn->setToolTip(collapsed ? "Agrandir" : "Réduire");
+    m_body->setVisible(!collapsed);
+    layout()->activate();                 // recalcule la taille mini sans le corps
+    emit collapsedChanged(collapsed);     // toujours après le changement de visibilité
 }
 
 void LayerPanel::toggleAll()

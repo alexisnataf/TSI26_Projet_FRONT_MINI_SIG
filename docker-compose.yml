@@ -47,6 +47,7 @@ services:
       volumes:
         - /tmp/.X11-unix:/tmp/.X11-unix:rw
         - ${XAUTHORITY:-${HOME}/.Xauthority}:/tmp/.docker.xauth:ro
-      
+        - ./data:/mini_sig/data
+
 volumes:
   db_data:
