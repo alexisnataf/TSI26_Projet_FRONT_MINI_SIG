@@ -9,7 +9,7 @@
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
-
+class LayerZoomController;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
@@ -101,7 +101,7 @@ private:
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
     LayerManager m_manager;
     ExportWindow *expw;
-
+    LayerZoomController *m_zoomController = nullptr;
 };
 
 #endif

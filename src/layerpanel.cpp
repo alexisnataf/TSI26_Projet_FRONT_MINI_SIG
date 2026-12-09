@@ -44,6 +44,9 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     layout->addLayout(header);
     layout->addWidget(m_body);
 
+    connect(m_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        emit zoomToLayerRequested(item->data(Qt::UserRole).toString());
+    }); // connecter avec zoom to layer
     connect(toggleBtn, &QPushButton::clicked, this, &LayerPanel::toggleAll);
     connect(m_collapseBtn, &QToolButton::clicked, this, [this] { setCollapsed(!m_collapsed); });
     connect(closeBtn, &QToolButton::clicked, this, &LayerPanel::closeRequested);

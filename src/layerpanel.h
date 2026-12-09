@@ -23,6 +23,7 @@ public:
     bool isCollapsed() const { return m_collapsed; }
 
 signals:
+    void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
     void visibilityChanged(const QString& id, bool visible);
     void orderChanged(const QStringList& idsTopToBottom);
     void layerContextMenuRequested(const QString& id, const QPoint& globalPos);

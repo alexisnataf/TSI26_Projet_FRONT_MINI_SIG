@@ -26,8 +26,8 @@
 #include "bottombar.h"
 #include "viewmenu.h"
 #include "iconbar.h"
+#include "zoomtolayer.h"
 #include <QQuickItem>
-
 
 #include <QAction>
 #include <QComboBox>
@@ -155,6 +155,10 @@ void MainWindow::setupLayerPanel()
 
     m_layerPanel = new LayerPanel;
     ui->verticalLayout->addWidget(m_layerPanel);
+
+    // Zoom sur la couche : LayerPanel (signal zoomToLayerRequested) -> MapWidget::zoomToLayer.
+    // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
+    m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -332,7 +336,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     auto notAvailable = [this, layerName](const QString& feature) {
         QMessageBox::information(this, feature,
-                                 QString("pour l'instant j'ai pas codé mais revenez plus tard")
+                                 QString("« %1 » n'est pas encore disponible pour la couche « %2 ».")
                                      .arg(feature, layerName));
     };
 
@@ -366,10 +370,12 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
             }
         }
     }
+    else if (chosen == actZoom) {
+        emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
+    }
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
-    else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
