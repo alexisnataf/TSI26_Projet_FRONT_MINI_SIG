@@ -323,19 +323,27 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
     return -1;
 }   
 
+// --- Gestion du CRS ---
 // Converti pour récupérer le système de coordonnées de la couche
 PJ * MapWidget::wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt) {
     return proj_create(C, src_wkt.c_str());
 }
 
 // Reprojection des sommets du fichier
-void MapWidget::reproj_crs(std::string fromCRS, std::string toCRS){
-    PJ* pipe = proj_create_crs_to_crs(fromCRS, toCRS, NULL);
-    for (auto& v : vertices) {
-        double x = v.x, y = v.y; // on change pas z
-        proj_trans(pipe, &xy, PJ_FWD);
-        v.x = x; v.y = y;
+void MapWidget::reproj_crs(const char* fromCRS, const char* toCRS){
+    PJ_CONTEXT *ctx = proj_context_create();
+    PJ* pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
+
+    auto v = layer->polygons.vertices;
+    for (int i = 0; i +2 < v.size(); i+=3) {
+        PJ_COORD c = proj_coord(v[i], v[i+1], v[i+2], 0.0);
+        c = proj_trans(pipe, PJ_FWD, c);
+        v[i] = c.xyzt.x;
+        v[i+1] = c.xyzt.y;
+        v[i+2] = c.xyzt.z;
     }
+    proj_destroy(pipe);
+    proj_context_destroy(ctx);
 
 }
 void MapWidget::setLayerPath(const std::string& layer_path) {
