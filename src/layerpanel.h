@@ -14,7 +14,9 @@ class LayerPanel : public QWidget {
 public:
     explicit LayerPanel(QWidget* parent = nullptr);
 
-    void addLayer(const QString& id, const QString& name, bool visible = true);
+    // onTop = true : la couche est insérée tout en haut de la liste (au-dessus des autres)
+    void addLayer(const QString& id, const QString& name, bool visible = true, bool onTop = false);
+    void removeLayer(const QString& id);
 
     // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
     void setCollapsed(bool collapsed);

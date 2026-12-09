@@ -8,7 +8,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLineEdit>
-
+#include "geoback/layer_manager.h"
 
 class QGroupBox;
 class QLineEdit;
@@ -38,9 +38,9 @@ private:
     QString Vecteurfile;
     QRadioButton *radioVecteur;
     QLineEdit *editVecteur;
+    geoback::LayerManager manager;
 };
 
 
 #endif // BOXVECTEURCentroides_H
-
 

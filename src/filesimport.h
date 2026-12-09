@@ -40,7 +40,8 @@ private:
     QString gmlFile;
 
 signals:
-    void pathChanged(std::string newPath);
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
 
 };
 

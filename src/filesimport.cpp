@@ -114,15 +114,12 @@ void ImportFilesPanel::browseRasterFiles(){
 }
 
 void ImportFilesPanel::importButton(){
-    if(vectorGrpBox->isChecked() && !vectorFile.isEmpty()){
-        emit pathChanged(vectorFile.toStdString());
+    // Chaque groupe coché est envoyé à la fenêtre principale, qui l'importe via geoback
+    if (vectorGrpBox->isChecked() && !vectorFile.isEmpty())
+        emit layerFileSelected(vectorFile, false);
         emit vectorImported(vectorFile);
-    }
-    else if (gmlGrpBox->isChecked() && !gmlFile.isEmpty()){
-        qDebug() << "Import de la couche GML :" << gmlFile;
-    }
-    else if (rasterGrpBox->isChecked() && !rasterFile.isEmpty()){
-        qDebug() <<"Import de la couche raster :" << rasterFile;
-    }
+    if (gmlGrpBox->isChecked() && !gmlFile.isEmpty())
+        emit layerFileSelected(gmlFile, false);
+    if (rasterGrpBox->isChecked() && !rasterFile.isEmpty())
+        emit layerFileSelected(rasterFile, true);
 }
-
