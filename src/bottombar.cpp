@@ -1,4 +1,5 @@
 #include "bottombar.h"
+#include "mapwidget.h"
 
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -96,7 +97,7 @@ BottomBar::BottomBar(QWidget *parent)
         w->setEnabled(false);
 }
 
-void BottomBar::attachMap(QObject *map)
+void BottomBar::attachMap(MapWidget *map)
 {
     if (!map)
         return;
@@ -104,27 +105,13 @@ void BottomBar::attachMap(QObject *map)
 
     const QSignalBlocker blockZoom(m_zoom);
     const QSignalBlocker blockTilt(m_tilt);
-    m_zoom->setRange(map->property("minimumZoomLevel").toDouble(),
-                     map->property("maximumZoomLevel").toDouble());
-    m_tilt->setRange(map->property("minimumTilt").toDouble(),
-                     map->property("maximumTilt").toDouble());
+    m_zoom->setRange(MapWidget::MinZoomLevel, MapWidget::MaxZoomLevel);
+    m_tilt->setRange(MapWidget::MinTilt, MapWidget::MaxTilt);
 
-    connect(map, SIGNAL(bearingChanged(qreal)), this, SLOT(onBearingChanged()));
-    connect(map, SIGNAL(tiltChanged(qreal)), this, SLOT(onTiltChanged()));
-    connect(map, SIGNAL(zoomLevelChanged(qreal)), this, SLOT(onZoomLevelChanged()));
+    connect(map, &MapWidget::viewChanged, this, &BottomBar::onViewChanged);
+    onViewChanged();
 
-    // L'emprise dépend de tout ce qui change la vue.
-    for (const char *sig : {SIGNAL(centerChanged(QGeoCoordinate)), SIGNAL(zoomLevelChanged(qreal)),
-                            SIGNAL(bearingChanged(qreal)), SIGNAL(tiltChanged(qreal)),
-                            SIGNAL(widthChanged()), SIGNAL(heightChanged())})
-        connect(map, sig, this, SLOT(updateExtent()));
-
-    onBearingChanged();
-    onTiltChanged();
-    onZoomLevelChanged();
-    updateExtent();
-
-    const QGeoCoordinate center = map->property("center").value<QGeoCoordinate>();
+    const QGeoCoordinate center = map->center();
     if (center.isValid())
         onMouseCoordinate(center.latitude(), center.longitude());
 
@@ -148,25 +135,22 @@ void BottomBar::set3DMode(bool on)
     m_3dMode = on;
     m_tilt->setEnabled(on && m_map);
     if (!on && m_map)
-        m_map->setProperty("tilt", m_tilt->minimum());
+        m_map->setTilt(MapWidget::MinTilt);
 }
 
-void BottomBar::onBearingChanged()
+void BottomBar::onViewChanged()
 {
-    const QSignalBlocker blocker(m_rotation);
-    m_rotation->setValue(m_map->property("bearing").toDouble());
-}
-
-void BottomBar::onTiltChanged()
-{
-    const QSignalBlocker blocker(m_tilt);
-    m_tilt->setValue(m_map->property("tilt").toDouble());
-}
-
-void BottomBar::onZoomLevelChanged()
-{
-    const QSignalBlocker blocker(m_zoom);
-    m_zoom->setValue(m_map->property("zoomLevel").toDouble());
+    if (!m_map)
+        return;
+    {
+        const QSignalBlocker b1(m_rotation);
+        const QSignalBlocker b2(m_tilt);
+        const QSignalBlocker b3(m_zoom);
+        m_rotation->setValue(m_map->bearing());
+        m_tilt->setValue(m_map->tilt());
+        m_zoom->setValue(m_map->zoomLevel());
+    }
+    updateExtent();
 }
 
 void BottomBar::updateExtent()
@@ -174,8 +158,8 @@ void BottomBar::updateExtent()
     if (!m_map)
         return;
 
-    const double w = m_map->property("width").toDouble();
-    const double h = m_map->property("height").toDouble();
+    const double w = m_map->width();
+    const double h = m_map->height();
     if (w <= 0.0 || h <= 0.0)
         return;
 
@@ -184,9 +168,7 @@ void BottomBar::updateExtent()
     double latMin = 90.0, latMax = -90.0, lonMin = 180.0, lonMax = -180.0;
     bool any = false;
     for (const QPointF &corner : {QPointF(0, 0), QPointF(w, 0), QPointF(0, h), QPointF(w, h)}) {
-        QGeoCoordinate c;
-        QMetaObject::invokeMethod(m_map, "toCoordinate", Q_RETURN_ARG(QGeoCoordinate, c),
-                                  Q_ARG(QPointF, corner), Q_ARG(bool, false));
+        const QGeoCoordinate c = m_map->toCoordinate(corner);
         if (!c.isValid())
             continue;
         any = true;
@@ -209,19 +191,19 @@ void BottomBar::updateExtent()
 void BottomBar::applyRotation()
 {
     if (m_map)
-        m_map->setProperty("bearing", m_rotation->value());
+        m_map->setBearing(m_rotation->value());
 }
 
 void BottomBar::applyTilt()
 {
     if (m_map && m_3dMode)
-        m_map->setProperty("tilt", m_tilt->value());
+        m_map->setTilt(m_tilt->value());
 }
 
 void BottomBar::applyZoom()
 {
     if (m_map)
-        m_map->setProperty("zoomLevel", m_zoom->value());
+        m_map->setZoomLevel(m_zoom->value());
 }
 
 void BottomBar::applyCoordinates()
@@ -246,7 +228,7 @@ void BottomBar::applyCoordinates()
     }
 
     setCoordinatesError(false);
-    m_map->setProperty("center", QVariant::fromValue(QGeoCoordinate(lat, lon)));
+    m_map->setCenter(QGeoCoordinate(lat, lon));
     m_coords->clearFocus();
 }
 
