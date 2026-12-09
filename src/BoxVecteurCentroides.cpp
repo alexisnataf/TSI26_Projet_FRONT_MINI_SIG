@@ -33,7 +33,6 @@ bool BVCexportShapefile(const QString &path)
 BVCentroides::BVCentroides(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Centroïdes");
     resize(525, 325);

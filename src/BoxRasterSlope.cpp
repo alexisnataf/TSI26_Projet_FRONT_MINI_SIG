@@ -39,7 +39,6 @@ bool BRSexportRaster(const QString &path)
 BRSlope::BRSlope(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Pente");
     resize(525, 325);

@@ -34,7 +34,6 @@ bool BVSRexportShapefile(const QString &path)
 BVSelectionRayon::BVSelectionRayon(QWidget *parent)
     : QMainWindow(parent)
 {
-    QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
 
     setWindowTitle("Sélection dans un rayon");
     resize(525, 325);
