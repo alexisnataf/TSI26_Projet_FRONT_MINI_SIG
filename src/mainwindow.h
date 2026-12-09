@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include "layer_manager.h"
+#include "geoback/layer_manager.h"
 #include "filesimport.h"
 
 class LayerPanel;
@@ -52,6 +53,9 @@ private:
     void setupToolBox();
     void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
+    void importLayerFile(const QString& path, bool raster);
+    void onBackendLayerAdded(geoback::LayerId id);
+    void onBackendLayerRemoved(geoback::LayerId id);
     void setupRasterCalculator();
     void setupRasterSlope();
     void setupRasterAspect();
@@ -92,6 +96,9 @@ private:
     BVSelectionRayon *vectSelectionRayon = nullptr;
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
+    // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
+    geoback::LayerManager m_backend;
+    // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
     LayerManager m_manager;
     ExportWindow *expw;
 
