@@ -71,10 +71,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-
-    // Couche de départ : la carte de France (chemin relatif : lancer depuis la racine du dépôt).
-    // Elle passe par le même chemin qu'un import : panneau de gauche + carte.
-    importLayerFile("regions/regions-20180101.shp", false);
 }
 
 void MainWindow::setupBottomBar()
