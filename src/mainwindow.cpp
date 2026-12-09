@@ -69,7 +69,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
     setupVecteurRasteurisation();
-
 }
 
 void MainWindow::setupBottomBar()
