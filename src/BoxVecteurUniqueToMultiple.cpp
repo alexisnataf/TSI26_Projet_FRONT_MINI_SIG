@@ -116,40 +116,40 @@ BVUniqueToMultiple::BVUniqueToMultiple(QWidget *parent)
             this, &BVUniqueToMultiple::browseVecteurFiles);
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BVUniqueToMultiple::browse);
-connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, [this]() {
-                const QString inputPath = editVecteur->text();
-                const QString outputDirectory = m_lineEditDirectory->text();
-                const QString outputName = m_lineEditVecteur->text();
+    connect(m_buttonBox, &QDialogButtonBox::accepted,
+                this, [this]() {
+                    const QString inputPath = editVecteur->text();
+                    const QString outputDirectory = m_lineEditDirectory->text();
+                    const QString outputName = m_lineEditVecteur->text();
 
-                if (inputPath.isEmpty()) {
-                    QMessageBox::warning(this, "De morceaux multiples à morceau unique",
-                                         "Choisissez d'abord un fichier vecteur.");
-                    return;
-                }
-                if (!QDir(outputDirectory).exists()) {
-                    QMessageBox::warning(this, "De morceaux multiples à morceau unique",
-                                         "Le dossier de sortie n'existe pas.");
-                    return;
-                }
-                if (outputName.isEmpty()) {
-                    QMessageBox::warning(this, "De morceaux multiples à morceau unique",
-                                         "Saisissez un nom de fichier de sortie.");
-                    return;
-                }
+                    if (inputPath.isEmpty()) {
+                        QMessageBox::warning(this, "De morceaux multiples à morceau unique",
+                                            "Choisissez d'abord un fichier vecteur.");
+                        return;
+                    }
+                    if (!QDir(outputDirectory).exists()) {
+                        QMessageBox::warning(this, "De morceaux multiples à morceau unique",
+                                            "Le dossier de sortie n'existe pas.");
+                        return;
+                    }
+                    if (outputName.isEmpty()) {
+                        QMessageBox::warning(this, "De morceaux multiples à morceau unique",
+                                            "Saisissez un nom de fichier de sortie.");
+                        return;
+                    }
 
-                const QString outputPath = QDir(outputDirectory).filePath(outputName);
-                try {
-                    const geoback::LayerId id =
-                        manager.importLayer(inputPath.toStdString());
-                    manager.multiple2unique(id, outputPath.toStdString());
-                    QMessageBox::information(this, "De morceaux multiples à morceau unique",
-                                             "Le fichier du morceau unique a été créé.");
-                } catch (const geoback::Error& error) {
-                    QMessageBox::warning(this, "De morceaux multiples à morceau unique",
-                                         QString::fromStdString(error.what()));
-                }
-            });
+                    const QString outputPath = QDir(outputDirectory).filePath(outputName);
+                    try {
+                        const geoback::LayerId id =
+                            manager.importLayer(inputPath.toStdString());
+                        manager.multiple2unique(id, outputPath.toStdString());
+                        QMessageBox::information(this, "De morceaux multiples à morceau unique",
+                                                "Le fichier du morceau unique a été créé.");
+                    } catch (const geoback::Error& error) {
+                        QMessageBox::warning(this, "De morceaux multiples à morceau unique",
+                                            QString::fromStdString(error.what()));
+                    }
+                });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
 }
