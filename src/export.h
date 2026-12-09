@@ -14,6 +14,7 @@ class QDialogButtonBox;
 bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
                           const QString &path, QString *error = nullptr);
 bool exportRaster(const QString &path);
+bool exportGml(const QString &path);
 
 class ExportWindow : public QMainWindow
 {
@@ -33,6 +34,8 @@ private:
     QLineEdit *m_lineEditShp;
     QGroupBox *m_groupRaster;
     QLineEdit *m_lineEditRaster;
+    QGroupBox *m_groupGml = nullptr;
+    QLineEdit *m_lineEditGml = nullptr;
     QDialogButtonBox *m_buttonBox;
 
     geoback::LayerManager *m_manager = nullptr;
