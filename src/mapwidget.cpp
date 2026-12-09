@@ -14,6 +14,7 @@
 #include <iostream>
 #include <vector>
 #include <proj.h>
+#include <ogrsf_frmts.h>
 
 // --- Shaders ---
 static const char* vs_src = R"(
@@ -63,8 +64,6 @@ MapWidget::~MapWidget() {
     glDeleteBuffers(1, &vboId);
     glDeleteBuffers(1, &ebo);
     glDeleteVertexArrays(1, &vao);
-    proj_destroy(src);
-    proj_context_destroy(C);
     doneCurrent();
 }
 
@@ -149,12 +148,13 @@ bool MapWidget::uploadLayer(const std::string& path)
 
     indexCount = static_cast<GLsizei>(idx.size());
 
-    
-    PJ *src = wkt_to_crs(C, layer->crsWkt);
-    if (!src) { std::cerr << "CRS invalide\n"; }
+    OGRSpatialReference srs;
+    //lecture de l'EPSG
+    srs.importFromWkt(layer->crsWkt.c_str());
+    int epsg = srs.GetEPSGGeogCS();
+    std::cout<<"EPSG:"<<epsg<<"\n";
 
-    std::cout<<"WKT"<<layer->crsWkt<<"\n";
-    std::cout <<"Name:  "<< proj_get_name(src)<<"\n";
+    reproj_crs("EPSG"+epsg, "EPSG:2154");
 
     const float extentWidth =
         static_cast<float>(layer->extent[2] - layer->extent[0]);
@@ -324,10 +324,6 @@ int MapWidget::getPolygonIdAt(float wx, float wy) const {
 }   
 
 // --- Gestion du CRS ---
-// Converti pour récupérer le système de coordonnées de la couche
-PJ * MapWidget::wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt) {
-    return proj_create(C, src_wkt.c_str());
-}
 
 // Reprojection des sommets du fichier
 void MapWidget::reproj_crs(const char* fromCRS, const char* toCRS){

@@ -31,7 +31,6 @@ protected:
 private:
     void screenToWorld(double mx, double my, float& wx, float& wy) const;
     int  getPolygonIdAt(float wx, float wy) const;
-    PJ * wkt_to_crs(PJ_CONTEXT *C, const std::string &src_wkt);
     void reproj_crs(const char* fromCRS, const char* toCRS);
 
     // État
