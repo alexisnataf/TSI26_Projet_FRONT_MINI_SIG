@@ -7,7 +7,6 @@ class QHBoxLayout;
 
 // Deuxième barre supérieure (US4-114) : raccourcis en icônes.
 // Ordre des boutons : voir documentation/Interaction de l'interface.md.
-// Pour l'instant, chaque bouton affiche seulement un message "non implémenté".
 class IconBar : public QWidget
 {
     Q_OBJECT
@@ -15,8 +14,11 @@ class IconBar : public QWidget
 public:
     explicit IconBar(QWidget *parent = nullptr);
 
+signals:
+    void attributeTableRequested();
+
 private:
-    void addButton(const QString &iconPath, const QString &name);
+    void addButton(const QString &iconPath, const QString &name, void (IconBar::*action)() = nullptr);
     void addSeparator();
     void notImplemented(const QString &name);
 

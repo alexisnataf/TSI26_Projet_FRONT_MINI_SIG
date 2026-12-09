@@ -83,6 +83,12 @@ void LayerPanel::removeLayer(const QString& id)
     }
 }
 
+QString LayerPanel::selectedLayerId() const
+{
+    const auto selected = m_list->selectedItems();
+    return selected.size() == 1 ? selected.front()->data(Qt::UserRole).toString() : QString();
+}
+
 void LayerPanel::setCollapsed(bool collapsed)
 {
     if (m_collapsed == collapsed) return;
