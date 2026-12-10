@@ -26,6 +26,7 @@
 #include "projectmenu.h"
 #include "bottombar.h"
 #include "viewmenu.h"
+#include <QShortcut>
 #include "iconbar.h"
 #include "zoomtolayer.h"
 #include "button_backward.h"
@@ -110,6 +111,15 @@ MainWindow::MainWindow(QWidget *parent)
         else if (b->toolTip() == "Retour en avant") forwardBtn = b;
     }
     m_viewHistory = new BottomReturn(ui->mapwidget, backBtn, forwardBtn, this);
+
+    // Icône Actualiser et touche F5 pour recharge la carte
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Actualiser") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            connect(b, &QToolButton::clicked, this, &MainWindow::onRefreshRequested);
+        }
+    }
+    new QShortcut(QKeySequence(Qt::Key_F5), this, SLOT(onRefreshRequested()));
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -639,6 +649,13 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+}
+
+// Bouton Actualiser ou F5 (recharge les couches de la carte depuis le backend)
+void MainWindow::onRefreshRequested()
+{
+    ui->mapwidget->refresh();
+    if (expw && expw->isVisible()) expw->refreshLayers();
 }
 
 // Appelé par le backend (dans le thread de l'interface) quand une couche est prête.
