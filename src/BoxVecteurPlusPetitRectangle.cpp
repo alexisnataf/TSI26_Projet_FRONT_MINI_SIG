@@ -30,11 +30,9 @@ bool BVPPRexportShapefile(const QString &path)
 }
 
 
-BVPlusPetitRect::BVPlusPetitRect(QWidget *parent)
-    : QMainWindow(parent)
-{
+BVPlusPetitRect::BVPlusPetitRect(QWidget *parent): QMainWindow(parent){
 
-    setWindowTitle("Intersection");
+    setWindowTitle("Plus Petit Rectangle Englobant");
     resize(525, 325);
 
     QWidget *central = new QWidget(this);
@@ -101,7 +99,7 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent)
     layoutBas->addWidget(m_groupVecteur);
     layoutBas->addWidget(m_buttonBox);
 
-    // Assemblage des trois parties principales
+    // Assemblage des deux parties principales
     layoutPrincipal->addWidget(groupEntree);
     layoutPrincipal->addWidget(partieBas);
 
@@ -142,7 +140,7 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent)
             try {
                 const geoback::LayerId idInput =
                     manager.importLayer(inputPath.toStdString());
-                //manager.intersectLayers(idInput, idMask, outputPath.toStdString()); // A CHNAGER
+                manager.rectangle(idInput, outputPath.toStdString());
                 QMessageBox::information(this, "PPRect",
                                             "Le fichier du plus petit rectangle englobant a été créé.");
             } catch (const geoback::Error& error) {
