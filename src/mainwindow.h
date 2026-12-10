@@ -13,6 +13,7 @@ class LayerZoomController;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
+class QAction;
 class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
@@ -77,6 +78,14 @@ private:
     void setupVecteurPlusPetitRectangle();
     void setupVecteurRasteurisation();
 
+    // Première barre supérieure : Projet, Vue, Couche, Vecteur, Raster, Traitement 3D
+    void setupMenuBar();
+    void showTool(QWidget* w);
+    void notAvailable(const QString& feature);
+    QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
+    void browseAndImportLayer(bool raster);
+    void showFluxDialog();
+
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
@@ -107,6 +116,8 @@ private:
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
+    QString m_styleClipboard;                       // couche dont le style a été copié
+    QAction *m_pasteStyleAction = nullptr;
 };
 
 #endif

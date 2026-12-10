@@ -1,7 +1,6 @@
 #include "projectmenu.h"
 
 #include <QAction>
-#include <QComboBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QKeySequence>
@@ -10,42 +9,32 @@
 #include <QMessageBox>
 #include <QPoint>
 #include <QSettings>
-#include <QShortcut>
 #include <QStringList>
 #include <QPushButton>
-#include <QApplication>
-#include <QEvent>
 
 static const QString kOpenFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
 static const QString kSaveFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
 
-ProjectMenu::ProjectMenu(QMainWindow* window) : QObject(window), m_window(window)
+ProjectMenu::ProjectMenu(QMainWindow* window, QMenu* menu)
+    : QObject(window), m_window(window)
 {
-    auto* combo = window->findChild<QComboBox*>("comboBox");
-    if (combo) {
-        connect(combo, QOverload<int>::of(&QComboBox::activated), this, [this, combo](int i) {
-            const QString t = combo->itemText(i);
-            if      (t == "Nouveau")                  newProject();
-            else if (t == "Ouvrir")                   openProject();
-            else if (t == "Ouvrir un projet récent")  showRecentMenu(combo);
-            else if (t == "Enregistrer")              save();
-            else if (t == "Enregistrer sous…")        saveAs();
-            else if (t == "Fermer")                   closeProject();
-            else return;
-            combo->setCurrentIndex(0);                // revient sur « Projet »
-        });
-    }
+    // Les raccourcis portés par les actions sont actifs dans toute la fenêtre
+    QAction* a = menu->addAction("Nouveau", this, &ProjectMenu::newProject);
+    a->setShortcut(QKeySequence::New);                          // Ctrl+N
+    a = menu->addAction("Ouvrir…", this, &ProjectMenu::openProject);
+    a->setShortcut(QKeySequence::Open);                         // Ctrl+O
 
-    auto shortcut = [this, window](const QKeySequence& k, void (ProjectMenu::*slot)()) {
-        auto* s = new QShortcut(k, window);
-        connect(s, &QShortcut::activated, this, slot);
-    };
-    shortcut(QKeySequence::New,    &ProjectMenu::newProject);
-    shortcut(QKeySequence::Open,   &ProjectMenu::openProject);
-    shortcut(QKeySequence::Save,   &ProjectMenu::save);
-    shortcut(QKeySequence::SaveAs, &ProjectMenu::saveAs);
+    // Sous-menu latéral, rempli à chaque ouverture avec les derniers projets
+    m_recentMenu = menu->addMenu("Ouvrir un projet récent");
+    connect(m_recentMenu, &QMenu::aboutToShow, this, &ProjectMenu::fillRecentMenu);
 
-    qApp->installEventFilter(this);
+    menu->addSeparator();
+    a = menu->addAction("Enregistrer", this, &ProjectMenu::save);
+    a->setShortcut(QKeySequence::Save);                         // Ctrl+S
+    a = menu->addAction("Enregistrer sous…", this, &ProjectMenu::saveAs);
+    a->setShortcut(QKeySequence("Ctrl+Shift+S"));
+    menu->addSeparator();
+    menu->addAction("Fermer", this, &ProjectMenu::closeProject);
 }
 
 void ProjectMenu::setState(bool open, const QString& path)
@@ -103,18 +92,20 @@ void ProjectMenu::addRecent(const QString& path)
     s.setValue("recents", l);
 }
 
-void ProjectMenu::showRecentMenu(QWidget* anchor)
+void ProjectMenu::fillRecentMenu()
 {
+    m_recentMenu->clear();
     const QStringList l = QSettings("TSI26", "MiniSIG").value("recents").toStringList();
-
-    QMenu menu(m_window);
-    if (l.isEmpty()) menu.addAction("(aucun projet récent)")->setEnabled(false);
-    for (const QString& p : l) menu.addAction(p)->setData(p);
-
-    QAction* a = menu.exec(anchor->mapToGlobal(QPoint(anchor->width(), 0)));
-    if (!a || a->data().toString().isEmpty()) return;
-    if (!confirmSaveIfNeeded()) return;
-    openPath(a->data().toString());
+    if (l.isEmpty()) {
+        m_recentMenu->addAction("(aucun projet récent)")->setEnabled(false);
+        return;
+    }
+    for (const QString& p : l) {
+        m_recentMenu->addAction(p, this, [this, p] {
+            if (!confirmSaveIfNeeded()) return;
+            openPath(p);
+        });
+    }
 }
 
 void ProjectMenu::newProject()
@@ -161,20 +152,4 @@ void ProjectMenu::closeProject()
     if (!m_open) return;
     if ((m_dirty || m_path.isEmpty()) && !confirmSaveIfNeeded()) return;
     setState(false);   // retour à la page d'accueil
-}
-
-bool ProjectMenu::eventFilter(QObject* obj, QEvent* e)
-{
-    if (e->type() == QEvent::Hide) {
-        auto* w = qobject_cast<QWidget*>(obj);
-        auto* combo = m_window->findChild<QComboBox*>("comboBox");
-        if (w && w->isWindow() && combo) {
-            const QString title = w->windowTitle();
-            const QString t = combo->currentText();
-            if ((t == "Import données" && title == "Importer des données") ||
-                (t == "Export données" && title == "Exporter"))
-                combo->setCurrentIndex(0);
-        }
-    }
-    return QObject::eventFilter(obj, e);
 }

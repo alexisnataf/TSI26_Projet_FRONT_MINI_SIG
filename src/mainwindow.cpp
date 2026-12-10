@@ -39,6 +39,13 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMenuBar>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -48,11 +55,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
-    new ProjectMenu(this);
-    new ViewMenu(this);
-    // Deuxième barre supérieure (icônes), juste sous la barre de menus
+    // Deuxième barre supérieure (icônes), juste sous la barre de menus,
+    // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
-    ui->verticalLayout_3->insertWidget(1, iconBar);
+    ui->horizontalLayout_2->insertWidget(0, iconBar, 1);
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
@@ -72,6 +78,7 @@ MainWindow::MainWindow(QWidget *parent)
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
             b->setCheckable(true);
             connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
+        }
         // Implementing the ToolBox icon
         else if (b->toolTip() == "Toolbox") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
@@ -110,6 +117,8 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionAttributs();
     setupVecteurPlusPetitRectangle();
     setupVecteurRasteurisation();
+
+    setupMenuBar();
 }
 
 void MainWindow::setupBottomBar()
@@ -135,18 +144,6 @@ void MainWindow::setupImportFiles(){
     // « Importer » : le fichier est ajouté au gestionnaire geoback (-> panneau + carte)
     connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
             this, &MainWindow::importLayerFile);
-
-    connect(ui->comboBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-        if (ui->comboBox->itemText(index) == "Import données"){
-            m_importPanel->show();
-            m_importPanel->raise();
-            m_importPanel->activateWindow();
-        }
-        else{
-            m_importPanel->hide();
-        }
-    });
-    std::cout<<"Fichier importé";
 }
 
 MainWindow::~MainWindow()
@@ -161,19 +158,6 @@ void MainWindow::setupLayerPanel()
     expw = new ExportWindow(this);
     expw->setManager(&m_backend);
     expw->hide();
-    connect(ui->comboBox,
-            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-            this,
-            [this](int index)
-            {
-                if (ui->comboBox->itemText(index) == "Export données")
-                {
-                    // Couche sélectionnée dans le panneau (sinon la première de la liste)
-                    const QString sel = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
-                    expw->openForLayer(sel.isEmpty() ? geoback::InvalidLayerId
-                                                     : static_cast<geoback::LayerId>(sel.toUInt()));
-                }
-            });
 
     for (QCheckBox *box : {ui->checkBox, ui->checkBox_2, ui->checkBox_3}) {
         ui->verticalLayout->removeWidget(box);
@@ -236,17 +220,6 @@ void MainWindow::setupLayerPanel()
     });
     // Fermer : le cadre disparaît et la carte reprend la place
     connect(m_layerPanel, &LayerPanel::closeRequested, ui->groupBox, &QWidget::hide);
-
-    // Rouvrir le panneau depuis le menu "Vue" > "Liste de couches"
-    connect(ui->comboBox_2,
-            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-            this, [this](int index) {
-                if (ui->comboBox_2->itemText(index) == "Liste de couches") {
-                    ui->groupBox->show();
-                    ui->groupBox->raise();
-                    m_layerPanel->setCollapsed(false);
-                }
-            });
 }
 
 void MainWindow::setupToolBox()
@@ -297,17 +270,6 @@ void MainWindow::setupToolBox()
     connect(m_toolBoxCollapseBtn, &QToolButton::clicked, this,
             [this] { setToolBoxCollapsed(!m_toolBoxCollapsed); });
     connect(closeBtn, &QToolButton::clicked, gb, &QWidget::hide);
-
-    // Rouvrir depuis le menu "Vue" > "Boite à outils"
-    connect(ui->comboBox_2,
-            static_cast<void (QComboBox::*)(int)>(&QComboBox::activated),
-            this, [this, gb](int index) {
-                if (ui->comboBox_2->itemText(index) == "Boite à outils") {
-                    gb->show();
-                    gb->raise();
-                    setToolBoxCollapsed(false);
-                }
-            });
 }
 
 void MainWindow::setToolBoxCollapsed(bool collapsed)
@@ -722,4 +684,185 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
 
+
+// ---------------------------------------------------------------------------
+// Première barre supérieure (cf. documentation/Interaction de l'interface.md)
+// ---------------------------------------------------------------------------
+
+// Emprise demandée aux flux (Lambert-93) : France métropolitaine
+static const double kFluxBBoxL93[4] = {100000.0, 6040000.0, 1250000.0, 7120000.0};
+
+void MainWindow::setupMenuBar()
+{
+    QMenuBar* bar = menuBar();
+
+    // --- Projet ---
+    new ProjectMenu(this, bar->addMenu("Projet"));
+
+    // --- Vue --- (zoom, zoom sur la couche, 3D : gérés par ViewMenu)
+    QMenu* vue = bar->addMenu("Vue");
+    auto* viewMenu = new ViewMenu(this, vue);
+    connect(viewMenu, &ViewMenu::zoomToLayerRequested, this, [this] {
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) emit m_layerPanel->zoomToLayerRequested(id);
+    });
+    // --- Couche ---
+    QMenu* couche = bar->addMenu("Couche");
+    QMenu* import = couche->addMenu("Importer une couche");
+    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
+    import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
+    import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
+    couche->addAction("Exporter une couche…", this, [this] {
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));
+    });
+    couche->addAction("Dupliquer une couche", this, [this] {
+        // Le backend ne sait pas encore copier une couche (nom prévu : <nom>_duplicate)
+        if (!requireCurrentLayer().isEmpty()) notAvailable("Dupliquer une couche");
+    });
+    couche->addSeparator();
+    couche->addAction("Gestion de style…", this, [this] {
+        if (!requireCurrentLayer().isEmpty()) notAvailable("Gestion de style");
+    });
+    couche->addAction("Copier le style", this, [this] {
+        const QString id = requireCurrentLayer();
+        if (id.isEmpty()) return;
+        m_styleClipboard = id;
+        m_pasteStyleAction->setEnabled(true);
+    });
+    // Sans style dans le presse-papier, « Coller le style » ne fait rien (grisé)
+    m_pasteStyleAction = couche->addAction("Coller le style", this, [this] {
+        if (m_styleClipboard.isEmpty() || requireCurrentLayer().isEmpty()) return;
+        notAvailable("Coller le style");
+    });
+    m_pasteStyleAction->setEnabled(false);
+    couche->addSeparator();
+    couche->addAction("Ouvrir la table d'attributs", this, [this] {
+        if (!requireCurrentLayer().isEmpty()) notAvailable("Table d'attributs");
+    });
+
+    // --- Vecteur ---
+    QMenu* vecteur = bar->addMenu("Vecteur");
+    vecteur->addAction("Intersecter…",                 this, [this] { showTool(vectIntersected); });
+    vecteur->addAction("Zone tampon…",                 this, [this] { showTool(vectZoneTampon); });
+    vecteur->addAction("Centroïdes…",                  this, [this] { showTool(vectCentroides); });
+    vecteur->addAction("De morceaux multiples à morceaux uniques…",
+                                                       this, [this] { showTool(vectUTM); });
+    vecteur->addAction("Extraction de l'emprise…",     this, [this] { showTool(vectPPRect); });
+    vecteur->addSeparator();
+    vecteur->addAction("Sélection par attributs…",     this, [this] { showTool(vectSelectionAttributs); });
+    vecteur->addAction("Sélection par localisation…",  this, [this] { notAvailable("Sélection par localisation"); });
+    vecteur->addAction("Sélection dans un rayon…",     this, [this] { showTool(vectSelectionRayon); });
+    vecteur->addSeparator();
+    vecteur->addAction("Rasterisation…",               this, [this] { showTool(vectRasteurisation); });
+
+    // --- Raster ---
+    QMenu* raster = bar->addMenu("Raster");
+    raster->addAction("Calculatrice…",                 this, [this] { showTool(rastcalc); });
+    raster->addSeparator();
+    raster->addAction("Hillshade…",                    this, [this] { showTool(rastHillshade); });
+    raster->addAction("Pente…",                        this, [this] { showTool(rastslope); });
+    raster->addAction("Aspect…",                       this, [this] { showTool(rastaspect); });
+    raster->addAction("Rugosité…",                     this, [this] { showTool(rastrugosite); });
+    raster->addAction("Lignes de niveau…",             this, [this] { showTool(rastLignesNiveau); });
+    raster->addSeparator();
+    raster->addAction("Extraction de l'emprise…",      this, [this] { notAvailable("Extraction de l'emprise"); });
+    raster->addAction("Extraction selon une emprise…", this, [this] { showTool(rastExtraction); });
+    raster->addAction("Vectorisation…",                this, [this] { showTool(rastVectorisation); });
+
+    // --- Panneaux --- (pour rouvrir les panneaux une fois fermés)
+    QMenu* panneaux = bar->addMenu("Panneaux");
+    panneaux->addAction("Liste de couches", this, [this] {
+        ui->groupBox->show();
+        ui->groupBox->raise();
+        m_layerPanel->setCollapsed(false);
+    });
+    panneaux->addAction("Boîte à outils", this, [this] {
+        ui->groupBox_2->show();
+        ui->groupBox_2->raise();
+        setToolBoxCollapsed(false);
+    });
+}
+
+void MainWindow::showTool(QWidget* w)
+{
+    if (!w) return;
+    w->show();
+    w->raise();
+    w->activateWindow();
+}
+
+void MainWindow::notAvailable(const QString& feature)
+{
+    QMessageBox::information(this, feature,
+                             QString("« %1 » n'est pas encore disponible.").arg(feature));
+}
+
+QString MainWindow::requireCurrentLayer()
+{
+    const QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    if (id.isEmpty())
+        QMessageBox::information(this, "Aucune couche sélectionnée",
+                                 "Sélectionnez d'abord une couche dans le panneau des couches.");
+    return id;
+}
+
+void MainWindow::browseAndImportLayer(bool raster)
+{
+    const QString path = raster
+        ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
+                                       "GeoTIFF (*.tif *.tiff)")
+        : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
+                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
+    if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
+}
+
+void MainWindow::showFluxDialog()
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle("Importer un flux");
+
+    auto* type = new QComboBox(&dlg);
+    type->addItems({"WMS", "WMTS", "WFS"});
+    auto* name = new QLineEdit(&dlg);
+    name->setPlaceholderText("Nom de la couche sur le serveur");
+    auto* url = new QLineEdit(&dlg);
+    url->setPlaceholderText("https://…");
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    buttons->button(QDialogButtonBox::Ok)->setText("Importer");
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+
+    // Tous les champs sont obligatoires
+    auto updateOk = [=] {
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(
+            !name->text().trimmed().isEmpty() && !url->text().trimmed().isEmpty());
+    };
+    connect(name, &QLineEdit::textChanged, &dlg, updateOk);
+    connect(url,  &QLineEdit::textChanged, &dlg, updateOk);
+    updateOk();
+
+    auto* form = new QFormLayout(&dlg);
+    form->addRow("Type de flux :", type);
+    form->addRow("Nom de la couche :", name);
+    form->addRow("URL du flux :", url);
+    form->addRow(buttons);
+
+    if (dlg.exec() != QDialog::Accepted) return;
+
+    const std::string u = url->text().trimmed().toStdString();
+    const std::string n = name->text().trimmed().toStdString();
+    const double* b = kFluxBBoxL93;
+    geoback::SourceDescriptor src;
+    switch (type->currentIndex()) {
+    case 0:  src = geoback::SourceDescriptor::wms (u, n, b[0], b[1], b[2], b[3]); break;
+    case 1:  src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3]); break;
+    default: src = geoback::SourceDescriptor::wfs (u, n, b[0], b[1], b[2], b[3]); break;
+    }
+    try {
+        m_backend.importLayer(src);   // la couche arrive dans le panneau via le listener
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
+    }
 }
