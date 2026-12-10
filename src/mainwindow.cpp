@@ -83,6 +83,14 @@ MainWindow::MainWindow(QWidget *parent)
                 m_importPanel->activateWindow();
             });
         }
+        if (b->toolTip() == "Enregistrer le projet") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, [this] {
+                m_importPanel->show();
+                m_importPanel->raise();
+                m_importPanel->activateWindow();
+            });
+        }
         if (b->toolTip() == "Interroger une entité") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
             b->setCheckable(true);
