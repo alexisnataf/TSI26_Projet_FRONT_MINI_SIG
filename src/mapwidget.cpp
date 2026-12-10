@@ -69,6 +69,7 @@ static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
 MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
 {
     setMouseTracking(true);     // coordonnées de la souris même sans clic
+    setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
 }
 
 void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
@@ -193,10 +194,8 @@ void MapWidget::setLayerVisible(geoback::LayerId id, bool visible)
 void MapWidget::setIdentifyMode(bool enabled)
 {
     m_identifyMode = enabled;
-    if (enabled)
-        setCursor(Qt::CrossCursor);
-    else
-        unsetCursor();
+    // Interrogation : réticule ; sinon mode navigation : main ouverte
+    setCursor(enabled ? Qt::CrossCursor : Qt::OpenHandCursor);
 }
 
 void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
@@ -350,12 +349,14 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
+        if (!m_identifyMode) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
     }
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
+    if (!m_identifyMode) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();

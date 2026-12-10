@@ -18,7 +18,8 @@ IconBar::IconBar(QWidget *parent)
     addButton(QStringLiteral(":/img/add_layer.svg"), tr("Importer une couche"));
     addSeparator();
 
-    // Sélection / interrogation
+    // Navigation (mode par défaut) / sélection / interrogation
+    addButton(QStringLiteral(":/img/hand.svg"), tr("Navigation"));
     addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"));
     addButton(QStringLiteral(":/img/invert_select.svg"), tr("Inverser la sélection"));
     addButton(QStringLiteral(":/img/ask_layer.svg"), tr("Interroger une entité"));
