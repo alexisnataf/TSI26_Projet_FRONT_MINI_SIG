@@ -657,20 +657,6 @@ void MainWindow::setupMenuBar()
         const QString id = requireCurrentLayer();
         if (!id.isEmpty()) emit m_layerPanel->zoomToLayerRequested(id);
     });
-    // Pour rouvrir les panneaux une fois fermés
-    vue->addSeparator();
-    QMenu* panneaux = vue->addMenu("Panneaux");
-    panneaux->addAction("Liste de couches", this, [this] {
-        ui->groupBox->show();
-        ui->groupBox->raise();
-        m_layerPanel->setCollapsed(false);
-    });
-    panneaux->addAction("Boîte à outils", this, [this] {
-        ui->groupBox_2->show();
-        ui->groupBox_2->raise();
-        setToolBoxCollapsed(false);
-    });
-
     // --- Couche ---
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
@@ -735,9 +721,18 @@ void MainWindow::setupMenuBar()
     raster->addAction("Extraction selon une emprise…", this, [this] { showTool(rastExtraction); });
     raster->addAction("Vectorisation…",                this, [this] { showTool(rastVectorisation); });
 
-    // --- Traitement 3D --- (aucun outil défini pour l'instant dans la documentation)
-    QMenu* t3d = bar->addMenu("Traitement 3D");
-    t3d->addAction("(aucun traitement disponible)")->setEnabled(false);
+    // --- Panneaux --- (pour rouvrir les panneaux une fois fermés)
+    QMenu* panneaux = bar->addMenu("Panneaux");
+    panneaux->addAction("Liste de couches", this, [this] {
+        ui->groupBox->show();
+        ui->groupBox->raise();
+        m_layerPanel->setCollapsed(false);
+    });
+    panneaux->addAction("Boîte à outils", this, [this] {
+        ui->groupBox_2->show();
+        ui->groupBox_2->raise();
+        setToolBoxCollapsed(false);
+    });
 }
 
 void MainWindow::showTool(QWidget* w)
