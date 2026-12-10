@@ -37,6 +37,7 @@ public:
     void removeLayer(geoback::LayerId id);
 
     void setLayerVisible(geoback::LayerId id, bool visible);
+    void setIdentifyMode(bool enabled);
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
@@ -105,6 +106,7 @@ private:
     bool mapToGeo(double x, double y, double& lat, double& lon) const;
     bool geoToMap(double lat, double lon, double& x, double& y) const;
     int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
+    int  featureAt(const GpuLayer& layer, double wx, double wy, double tolerance) const;
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
     struct ViewState { double cx = 0, cy = 0, w = 1, h = 1; };
@@ -120,6 +122,7 @@ private:
     // Sélection : la couche et l'objet cliqués
     geoback::LayerId selectedLayer = geoback::InvalidLayerId;
     int              selectedId = -1;
+    bool m_identifyMode = false;
 
     // Clic vs drag
     QPointF pressPos;
@@ -137,4 +140,5 @@ private:
 signals:
     void mouseCoordinateChanged(double lat, double lon);
     void viewChanged();     // centre, zoom, rotation, inclinaison ou taille modifiés
+    void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };
