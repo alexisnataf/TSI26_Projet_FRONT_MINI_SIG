@@ -28,8 +28,6 @@
 #include "iconbar.h"
 #include <QQuickItem>
 
-#include "selectLocalisation.h"
-
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -84,7 +82,6 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurZoneTampon();
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
-    setupSelectLocalisation();
     setupVecteurRasteurisation();
 }
 
@@ -605,24 +602,7 @@ void MainWindow::setupVecteurRasteurisation() {
     });
 }
 
-void MainWindow::setupSelectLocalisation() {
-    m_selectLoc = new SelectLocalisationWindow(this);
-    m_selectLoc->hide();
- 
-    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
-        if (ui->comboBox_5->itemText(index) == "Sélection par localisation"){
-            m_selectLoc->show();
-            m_selectLoc->raise();
-            m_selectLoc->activateWindow();
-        }
-        else{
-            m_selectLoc->hide();
-        }
-    });
- 
-    //les couches importées
-    connect(m_importPanel, &ImportFilesPanel::vectorImported,
-            m_selectLoc, &SelectLocalisationWindow::addLayer);
+
 // ------------------------------------------------------------------------------------------
 // Lien entre le backend (geoback) et l'interface
 // ------------------------------------------------------------------------------------------

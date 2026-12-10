@@ -117,7 +117,6 @@ void ImportFilesPanel::importButton(){
     // Chaque groupe coché est envoyé à la fenêtre principale, qui l'importe via geoback
     if (vectorGrpBox->isChecked() && !vectorFile.isEmpty())
         emit layerFileSelected(vectorFile, false);
-        emit vectorImported(vectorFile);
     if (gmlGrpBox->isChecked() && !gmlFile.isEmpty())
         emit layerFileSelected(gmlFile, false);
     if (rasterGrpBox->isChecked() && !rasterFile.isEmpty())

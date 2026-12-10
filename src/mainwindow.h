@@ -30,7 +30,6 @@ class BVZoneTampon;
 class BVSelectionRayon;
 class BVSelectionAttributs;
 class BVRasteurisation;
-class SelectLocalisationWindow;
 
 namespace Ui {
 class MainWindow;
@@ -73,7 +72,7 @@ private:
     void setupVecteurSelectionRayon();
     void setupVecteurSelectionAttributs();
     void setupVecteurRasteurisation();
-    void setupSelectLocalisation();
+    
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -101,7 +100,7 @@ private:
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
-    SelectLocalisationWindow *m_selectLoc = nullptr;
+    //SelectLocalisationWindow *m_selectLoc = nullptr;
     LayerManager m_manager;
     ExportWindow *expw;
 

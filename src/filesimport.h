@@ -19,9 +19,6 @@ private slots:
     void importButton();
     void browseGmlFiles();
 
-signals:
-    void vectorImported(const QString &filePath);    
-
 private:
     QGroupBox *vectorGrpBox;
     QGroupBox *rasterGrpBox;
@@ -45,4 +42,4 @@ signals:
 
 };
 
-#endif // FILESIMPORT_H
+#endif

@@ -19,10 +19,11 @@ IconBar::IconBar(QWidget *parent)
     addSeparator();
 
     // Sélection / interrogation
-    addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"));
+    auto *selectButton = addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"),
+                                   /*placeholder=*/false);
+    connect(selectButton, &QToolButton::clicked, this, &IconBar::selectionRequested);
     addButton(QStringLiteral(":/img/invert_select.svg"), tr("Inverser la sélection"));
     addButton(QStringLiteral(":/img/ask_layer.svg"), tr("Interroger une entité"));
-    addSeparator();
 
     // Outils et tables
     addButton(QStringLiteral(":/img/toolbox.svg"), tr("Toolbox"));
@@ -39,15 +40,17 @@ IconBar::IconBar(QWidget *parent)
     m_layout->addStretch(1);
 }
 
-void IconBar::addButton(const QString &iconPath, const QString &name)
+QToolButton *IconBar::addButton(const QString &iconPath, const QString &name, bool placeholder)
 {
     auto *button = new QToolButton(this);
     button->setIcon(QIcon(iconPath));
     button->setIconSize(QSize(50, 50));
     button->setAutoRaise(true);
     button->setToolTip(name);
-    connect(button, &QToolButton::clicked, this, [this, name] { notImplemented(name); });
+    if (placeholder)
+        connect(button, &QToolButton::clicked, this, [this, name] { notImplemented(name); });
     m_layout->addWidget(button);
+    return button;
 }
 
 void IconBar::addSeparator()

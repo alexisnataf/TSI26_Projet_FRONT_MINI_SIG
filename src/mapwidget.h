@@ -4,6 +4,7 @@
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLWidget>
+#include <QPoint>
 #include <QWheelEvent>
 
 #include <vector>
@@ -12,6 +13,8 @@
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
+class QRubberBand;
+
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
 
@@ -31,6 +34,11 @@ public:
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
 
+    //la sélection
+    void setSelectionMode(bool on);
+    bool selectionMode() const { return m_selectMode; }
+    void clearSelection();
+
 protected:
     void initializeGL() override;
     void paintGL() override;
@@ -43,18 +51,19 @@ protected:
 
 private:
     // Buffers GPU d'un maillage (points, lignes ou polygones d'une couche)
-    struct GpuMesh {
-        GLuint  vao = 0, vboPos = 0, vboId = 0, ebo = 0;
+      struct GpuMesh {
+        GLuint  vao = 0, vboPos = 0, vboId = 0, vboSel = 0, ebo = 0;
         GLsizei indexCount = 0;
         GLenum  mode = GL_TRIANGLES;
     };
-    // Une couche affichée. Les données restent chez le backend (pointeur valable jusqu'à removeLayer).
+
     struct GpuLayer {
         geoback::LayerId id = geoback::InvalidLayerId;
         const geoback::VectorData* data = nullptr;
         bool  visible  = true;
         bool  uploaded = false;
         float color[3] = {0.3f, 0.3f, 0.8f};
+        std::vector<char> selected;   
         GpuMesh points, lines, polygons;
     };
 
@@ -64,6 +73,9 @@ private:
     void freeLayer(GpuLayer& layer);
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
+
+    void selectInWorldRect(double x0, double y0, double x1, double y1);
+    void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
     void screenToWorld(double mx, double my, double& wx, double& wy) const;
     int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
@@ -81,6 +93,12 @@ private:
     static constexpr double CLICK_THRESHOLD = 5.0;
     QPointF lastPos;
 
+    //rentrée en mode selection
+    bool        m_selectMode = false;
+    bool        m_dragSelecting = false;
+    QPoint      m_rubberOrigin;
+    QRubberBand* m_rubber = nullptr;
+
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uScale = -1, uSelectedId = -1, uColor = -1;
@@ -90,4 +108,5 @@ private:
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
+    void selectionChanged(int count); // nombre d'éléments selectionnés
 };

@@ -4,6 +4,7 @@
 #include <QWidget>
 
 class QHBoxLayout;
+class QToolButton;
 
 // Deuxième barre supérieure (US4-114) : raccourcis en icônes.
 // Ordre des boutons : voir documentation/Interaction de l'interface.md.
@@ -15,12 +16,15 @@ class IconBar : public QWidget
 public:
     explicit IconBar(QWidget *parent = nullptr);
 
+signals:
+    void selectionRequested();    
+
 private:
-    void addButton(const QString &iconPath, const QString &name);
+    QToolButton *addButton(const QString &iconPath, const QString &name, bool placeholder = true);
     void addSeparator();
     void notImplemented(const QString &name);
 
     QHBoxLayout *m_layout = nullptr;
 };
 
-#endif // ICONBAR_H
+#endif

@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QOpenGLShader>
+#include <QRubberBand>
 
 #include <algorithm>
 #include <cmath>
@@ -49,6 +50,41 @@ static bool pointInTriangle(float px, float py,
     bool hasPos = (d1 > 0.0f) || (d2 > 0.0f) || (d3 > 0.0f);
     return !(hasNeg && hasPos);
 }
+
+namespace {
+    struct Box { double x0, y0, x1, y1; };
+    
+    bool inBox(double x, double y, const Box& b) {
+        return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
+    }
+
+    //Liang Barsky
+    bool segmentHitsBox(double ax, double ay, double bx, double by, const Box& b) {
+        double t0 = 0.0, t1 = 1.0;
+        const double dx = bx - ax, dy = by - ay;
+        auto clip = [&](double p, double q) {
+            if (p == 0.0) return q >= 0.0;
+            const double t = q / p;
+            if (p < 0.0) { if (t > t1) return false; if (t > t0) t0 = t; }
+            else         { if (t < t0) return false; if (t < t1) t1 = t; }
+            return true;
+        };
+        return clip(-dx, ax - b.x0) && clip(dx, b.x1 - ax)
+            && clip(-dy, ay - b.y0) && clip(dy, b.y1 - ay);
+    }
+    
+    // le triangle ABC recouvre le rectangle
+    bool triangleHitsBox(double ax, double ay, double bx, double by, double cx, double cy, const Box& b) {
+        if (inBox(ax, ay, b) || inBox(bx, by, b) || inBox(cx, cy, b)) return true;
+        if (segmentHitsBox(ax, ay, bx, by, b) || segmentHitsBox(bx, by, cx, cy, b)
+            || segmentHitsBox(cx, cy, ax, ay, b)) return true;
+        return pointInTriangle(static_cast<float>(b.x0), static_cast<float>(b.y0),
+                            static_cast<float>(ax), static_cast<float>(ay),
+                            static_cast<float>(bx), static_cast<float>(by),
+                            static_cast<float>(cx), static_cast<float>(cy));
+    }
+}
+
 
 MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {}
 
@@ -368,4 +404,88 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
             return i0 < featIds.size() ? static_cast<int>(featIds[i0]) : 0;
     }
     return -1;
+}
+void MapWidget::setSelectionMode(bool on)
+{
+    m_selectMode = on;
+    setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
+    if (!on) {
+        m_dragSelecting = false;
+        m_rubber->hide();
+    }
+}
+ 
+// la déselection
+void MapWidget::clearSelection()
+{
+    selectInWorldRect(1.0, 1.0, 0.0, 0.0);
+}
+ 
+// Copie la sélection (par objet) vers l'indicateur par sommet du GPU
+void MapWidget::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, const geoback::Mesh& m)
+{
+    if (!g.vao || !g.vboSel) return;
+    std::vector<std::uint8_t> flags(m.vertices.size() / 3, 0);
+    for (size_t v = 0; v < flags.size() && v < m.featureIds.size(); ++v) {
+        const std::uint32_t f = m.featureIds[v];
+        if (f < l.selected.size() && l.selected[f]) flags[v] = 1;
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(flags.size()), flags.data());
+}
+ 
+// Sélectionne, dans toutes les couches visibles, les objets qui touchent le rectangle
+// (coordonnées réelles). Un rectangle inversé (x0 > x1) efface la sélection.
+void MapWidget::selectInWorldRect(double x0, double y0, double x1, double y1)
+{
+    const bool empty = (x0 > x1 || y0 > y1);
+    int total = 0;
+ 
+    if (isValid()) makeCurrent();
+    for (GpuLayer& l : m_layers) {
+        if (!l.data) continue;
+        l.selected.assign(l.data->table.rows.size(), 0);
+ 
+        if (!empty && l.visible) {
+            // Les sommets de la couche sont relatifs à son origine
+            const Box box{x0 - l.data->origin[0], y0 - l.data->origin[1],
+                          x1 - l.data->origin[0], y1 - l.data->origin[1]};
+            auto mark = [&l](std::uint32_t fid) { if (fid < l.selected.size()) l.selected[fid] = 1; };
+            auto X = [](const geoback::Mesh& m, std::uint32_t i) { return static_cast<double>(m.vertices[3 * i]); };
+            auto Y = [](const geoback::Mesh& m, std::uint32_t i) { return static_cast<double>(m.vertices[3 * i + 1]); };
+ 
+            const auto& pts = l.data->points;
+            for (std::uint32_t i : pts.indices)
+                if (i < pts.featureIds.size() && inBox(X(pts, i), Y(pts, i), box)) mark(pts.featureIds[i]);
+ 
+            const auto& lines = l.data->lines;
+            for (size_t k = 0; k + 1 < lines.indices.size(); k += 2) {
+                const std::uint32_t a = lines.indices[k], b = lines.indices[k + 1];
+                if (a < lines.featureIds.size()
+                    && segmentHitsBox(X(lines, a), Y(lines, a), X(lines, b), Y(lines, b), box))
+                    mark(lines.featureIds[a]);
+            }
+ 
+            const auto& poly = l.data->polygons;
+            for (size_t k = 0; k + 2 < poly.indices.size(); k += 3) {
+                const std::uint32_t a = poly.indices[k], b = poly.indices[k + 1], c = poly.indices[k + 2];
+                if (a >= poly.featureIds.size()) continue;
+                if (poly.featureIds[a] < l.selected.size() && l.selected[poly.featureIds[a]]) continue;
+                if (triangleHitsBox(X(poly, a), Y(poly, a), X(poly, b), Y(poly, b),
+                                    X(poly, c), Y(poly, c), box))
+                    mark(poly.featureIds[a]);
+            }
+        }
+ 
+        if (isValid()) {
+            refreshSelectionBuffer(l, l.polygons, l.data->polygons);
+            refreshSelectionBuffer(l, l.lines,    l.data->lines);
+            refreshSelectionBuffer(l, l.points,   l.data->points);
+        }
+        total += static_cast<int>(std::count(l.selected.begin(), l.selected.end(), char(1)));
+    }
+    if (isValid()) doneCurrent();
+ 
+    update();
+    emit selectionChanged(total);
 }
