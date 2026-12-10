@@ -2,6 +2,14 @@
 
 #include <QDebug>
 #include <QOpenGLShader>
+#include <QOpenGLShaderProgram>
+
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <vector>
+#include <proj.h>
+#include <ogrsf_frmts.h>
 #include <QVector4D>
 #include <QtMath>
 
@@ -9,7 +17,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 
 // --- Shaders ---
 // Les sommets du backend sont recentrés sur l'origine de leur couche : le décalage
@@ -79,6 +86,7 @@ MapWidget::~MapWidget() {
 void MapWidget::initializeGL()
 {
     initializeOpenGLFunctions();
+    std::cout << "GL: " << glGetString(GL_VERSION) << std::endl;
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
@@ -112,20 +120,30 @@ MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
     return nullptr;
 }
 
-void MapWidget::addLayer(geoback::LayerId id)
-{
+void MapWidget::addLayer(geoback::LayerId id){
     if (!m_backend || find(id)) return;
 
     GpuLayer layer;
     layer.id = id;
+
     try {
-        layer.data = &m_backend->getVectorData(id);
+        m_projected[id] = m_backend->getVectorData(id); // on récup les data
+
+        OGRSpatialReference srs;
+        srs.importFromWkt(m_projected[id].crsWkt.c_str());
+        int epsg = srs.GetEPSGGeogCS();
+        if (epsg == 0) throw geoback::Error("EPSG inconnu");
+        // on reprojette
+        reproj_crs(id, ("EPSG:" + std::to_string(epsg)).c_str(), "EPSG:2154");
+
     } catch (const geoback::Error& e) {
         qWarning() << "Couche non affichable :" << e.what();
         return;
     }
 
-    // Une couleur par couche, pour les distinguer (la symbologie pourra la remplacer)
+    layer.data = &m_projected[id]; 
+
+    // couleur
     static const float palette[][3] = {
         {0.30f, 0.30f, 0.80f}, {0.20f, 0.65f, 0.35f}, {0.85f, 0.40f, 0.20f},
         {0.60f, 0.30f, 0.70f}, {0.80f, 0.70f, 0.20f}};
@@ -139,7 +157,7 @@ void MapWidget::addLayer(geoback::LayerId id)
         upload(m_layers.back());
         doneCurrent();
     }
-    if (m_layers.size() == 1) zoomToLayer(id);    // première couche : on cadre dessus
+    if (m_layers.size() == 1) zoomToLayer(id);
     update();
 }
 
@@ -205,6 +223,7 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
 void MapWidget::upload(GpuLayer& l)
 {
     if (!l.data) return;
+
     uploadMesh(l.polygons, l.data->polygons, GL_TRIANGLES);
     uploadMesh(l.lines,    l.data->lines,    GL_LINES);
     uploadMesh(l.points,   l.data->points,   GL_POINTS);
@@ -535,4 +554,86 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
             return i0 < featIds.size() ? static_cast<int>(featIds[i0]) : 0;
     }
     return -1;
-}
+}   
+
+// --- Gestion du CRS ---
+
+// Reprojection des sommets du fichier
+void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
+    if (fromCRS != toCRS){
+        PJ_CONTEXT *ctx = proj_context_create();
+        PJ *pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
+        if (!pipe) { proj_context_destroy(ctx); return; }
+        // Pour normaliser Lon/Lat -> Lat/Lon sinon on a la carte à l'envers
+        PJ *pipeXY = proj_normalize_for_visualization(ctx, pipe);
+
+        // Les "data" projettées (on les stocke à côté)
+        auto& d = m_projected[id];
+
+        // Projette (coordonnées réelles = vertex + origin)
+        auto reproj = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                double x = v[i]   + d.origin[0];
+                double y = v[i+1] + d.origin[1];
+                double z = v[i+2] + d.origin[2];
+                PJ_COORD c = proj_coord(x, y, z, 0.0);
+                c = proj_trans(pipeXY, PJ_FWD, c);
+                v[i]   = (float)c.xyzt.x;
+                v[i+1] = (float)c.xyzt.y;
+                v[i+2] = (float)c.xyzt.z;
+            }
+        };
+
+        reproj(d.polygons.vertices);
+        reproj(d.lines.vertices);
+        reproj(d.points.vertices);
+
+        int epsgCode = atoi(toCRS + 5);  // on garde que les chiffres
+        OGRSpatialReference outSrs;
+        outSrs.importFromEPSG(epsgCode);
+        char* wkt = nullptr;
+        outSrs.exportToWkt(&wkt);
+        d.crsWkt = wkt ? std::string(wkt) : ""; // crsWkt ne prend que sous la forme wkt donc on convertit
+        CPLFree(wkt);
+
+        // Recalcule extent
+        double minX = 1e18, minY = 1e18, maxX = -1e18, maxY = -1e18;
+        auto bbox = [&](const std::vector<float>& v) {
+            for (size_t i = 0; i + 1 < v.size(); i += 3) {
+                minX = std::min(minX, (double)v[i]);
+                maxX = std::max(maxX, (double)v[i]);
+                minY = std::min(minY, (double)v[i+1]);
+                maxY = std::max(maxY, (double)v[i+1]);
+            }
+        };
+        bbox(d.polygons.vertices);
+        bbox(d.lines.vertices);
+        bbox(d.points.vertices);
+
+        // Met à jour origin, halfWidth, halfHeight, extent
+        d.origin[0] = (minX + maxX) / 2.0;
+        d.origin[1] = (minY + maxY) / 2.0;
+        d.origin[2] = 0.0;
+        d.halfWidth  = (float)((maxX - minX) / 2.0);
+        d.halfHeight = (float)((maxY - minY) / 2.0);
+        d.extent[0] = minX; d.extent[1] = minY;
+        d.extent[2] = maxX; d.extent[3] = maxY;
+
+        // Recentre les vertices (soustrait origin)
+        auto recenter = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                v[i]   -= (float)d.origin[0];
+                v[i+1] -= (float)d.origin[1];
+                v[i+2] -= (float)d.origin[2];
+            }
+        };
+        recenter(d.polygons.vertices);
+        recenter(d.lines.vertices);
+        recenter(d.points.vertices);
+
+        proj_destroy(pipe);
+        proj_destroy(pipeXY); 
+        proj_context_destroy(ctx);
+
+    }
+}   

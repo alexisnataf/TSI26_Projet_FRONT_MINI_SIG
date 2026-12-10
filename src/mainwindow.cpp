@@ -27,7 +27,6 @@
 #include "viewmenu.h"
 #include "iconbar.h"
 #include "zoomtolayer.h"
-#include <QQuickItem>
 
 #include <QAction>
 #include <QComboBox>
