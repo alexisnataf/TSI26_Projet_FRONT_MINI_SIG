@@ -21,7 +21,8 @@ IconBar::IconBar(QWidget *parent)
     // Sélection / interrogation
     auto *selectButton = addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"),
                                    /*placeholder=*/false);
-    connect(selectButton, &QToolButton::clicked, this, &IconBar::selectionRequested);
+    selectButton->setCheckable(true);
+    connect(selectButton, &QToolButton::toggled, this, &IconBar::selectionToggled);
     addButton(QStringLiteral(":/img/invert_select.svg"), tr("Inverser la sélection"));
     addButton(QStringLiteral(":/img/ask_layer.svg"), tr("Interroger une entité"));
 

@@ -85,8 +85,10 @@ namespace {
     }
 }
 
-
-MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {}
+MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {
+    m_rubber = new QRubberBand(QRubberBand::Rectangle, this);
+    m_rubber->hide();
+}   
 
 MapWidget::~MapWidget() {
     if (!isValid()) return;           // contexte jamais créé : rien à libérer
@@ -190,7 +192,7 @@ void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBotto
     // Le panneau va du dessus vers le dessous ; m_layers va du dessous vers le dessus
     std::vector<GpuLayer> sorted;
     for (auto it = idsTopToBottom.rbegin(); it != idsTopToBottom.rend(); ++it)
-        if (GpuLayer* l = find(*it)) sorted.push_back(*l);   // les rasters (non dessinés) sont ignorés
+        if (GpuLayer* l = find(*it)) sorted.push_back(*l);   
     if (sorted.size() == m_layers.size()) {
         m_layers = std::move(sorted);
         update();
@@ -240,6 +242,7 @@ void MapWidget::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
     glGenVertexArrays(1, &g.vao);
     glGenBuffers(1, &g.vboPos);
     glGenBuffers(1, &g.vboId);
+    glGenBuffers(1, &g.vboSel);
     glGenBuffers(1, &g.ebo);
     glBindVertexArray(g.vao);
 
@@ -248,19 +251,25 @@ void MapWidget::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
                  m.vertices.data(), GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
-
+ 
     glBindBuffer(GL_ARRAY_BUFFER, g.vboId);
     glBufferData(GL_ARRAY_BUFFER, ids.size() * sizeof(std::uint32_t),
                  ids.data(), GL_STATIC_DRAW);
     glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, sizeof(std::uint32_t), nullptr);
     glEnableVertexAttribArray(1);
-
+ 
+    const std::vector<std::uint8_t> sel(m.vertices.size() / 3, 0);
+    glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sel.size()), sel.data(), GL_DYNAMIC_DRAW);
+    glVertexAttribIPointer(2, 1, GL_UNSIGNED_BYTE, sizeof(std::uint8_t), nullptr);
+    glEnableVertexAttribArray(2);
+ 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g.ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, m.indices.size() * sizeof(std::uint32_t),
                  m.indices.data(), GL_STATIC_DRAW);
-
+ 
     glBindVertexArray(0);
-
+ 
     g.indexCount = static_cast<GLsizei>(m.indices.size());
     g.mode = mode;
 }
@@ -278,6 +287,7 @@ void MapWidget::freeMesh(GpuMesh& g)
     if (g.vao) {
         glDeleteBuffers(1, &g.vboPos);
         glDeleteBuffers(1, &g.vboId);
+        glDeleteBuffers(1, &g.vboSel);
         glDeleteBuffers(1, &g.ebo);
         glDeleteVertexArrays(1, &g.vao);
     }
@@ -331,22 +341,46 @@ void MapWidget::resizeGL(int w, int h) {
 
 void MapWidget::mousePressEvent(QMouseEvent* e) {
     // Gestion du clique gauche de la souris
-    if (e->button() == Qt::LeftButton) {
+    if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
+    }
+    if (e->button() == Qt::LeftButton && m_selectMode) {
+        m_dragSelecting = true;
+        m_rubberOrigin = e->pos();
+        m_rubber->setGeometry(QRect(m_rubberOrigin, QSize()));
+        m_rubber->show();
     }
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
-    // Sélection de l'objet cliqué, en commençant par la couche du dessus
     if (e->button() != Qt::LeftButton) return;
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();
-    if (dx * dx + dy * dy < CLICK_THRESHOLD * CLICK_THRESHOLD) {
+    const bool isClick = dx * dx + dy * dy < CLICK_THRESHOLD * CLICK_THRESHOLD;
+ 
+    if (m_dragSelecting) {
+        m_dragSelecting = false;
+        m_rubber->hide();
+        selectedLayer = geoback::InvalidLayerId;   
+        selectedId = -1;
+        if (isClick) {
+            clearSelection();                 
+        } else {
+            const QRect r = QRect(m_rubberOrigin, e->pos()).normalized();
+            double x0, y0, x1, y1;
+            screenToWorld(r.left(),  r.bottom(), x0, y0);   // coin bas-gauche
+            screenToWorld(r.right(), r.top(),    x1, y1);   // coin haut-droit
+            selectInWorldRect(x0, y0, x1, y1);
+        }
+        return;
+    }
+ 
+    if (isClick) {
         double wx, wy;
         screenToWorld(pos.x(), pos.y(), wx, wy);
-
+ 
         selectedLayer = geoback::InvalidLayerId;
         selectedId = -1;
         for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
@@ -359,14 +393,21 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseMoveEvent(QMouseEvent* e) {
-    // Déplacement de la carte quand clic gauche + déplacé
-    if (e->buttons() & Qt::LeftButton) {
-        QPointF pos = e->localPos();
-        view.cx -= (pos.x() - lastPos.x()) * view.w / width();
-        view.cy += (pos.y() - lastPos.y()) * view.h / height();
-        update();
+    if (m_dragSelecting && (e->buttons() & Qt::LeftButton)) {
+        m_rubber->setGeometry(QRect(m_rubberOrigin, e->pos()).normalized());
+    } else {
+        // Déplacement : clic gauche (hors mode sélection) ou clic molette
+        const bool pan = (e->buttons() & Qt::MiddleButton)
+                      || ((e->buttons() & Qt::LeftButton) && !m_selectMode);
+        if (pan) {
+            QPointF pos = e->localPos();
+            view.cx -= (pos.x() - lastPos.x()) * view.w / width();
+            view.cy += (pos.y() - lastPos.y()) * view.h / height();
+            update();
+        }
     }
     lastPos = e->localPos();
+
 }
 
 void MapWidget::wheelEvent(QWheelEvent* e) {
@@ -405,6 +446,7 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
     }
     return -1;
 }
+
 void MapWidget::setSelectionMode(bool on)
 {
     m_selectMode = on;

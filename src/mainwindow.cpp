@@ -51,9 +51,16 @@ MainWindow::MainWindow(QWidget *parent)
     // Deuxième barre supérieure (icônes), juste sous la barre de menus
     auto *iconBar = new IconBar(this);
     ui->verticalLayout_3->insertWidget(1, iconBar);
+
+
+    //sélection par localisation
+    connect(iconBar, &IconBar::selectionToggled, ui->mapwidget, &MapWidget::setSelectionMode);
+    connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
+        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s)").arg(count));
+    });
     setupLayerPanel();
     setupToolBox();
-    setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
+    setupImportFiles();     
     setupBottomBar();
 
     // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import

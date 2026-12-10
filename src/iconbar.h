@@ -17,7 +17,7 @@ public:
     explicit IconBar(QWidget *parent = nullptr);
 
 signals:
-    void selectionRequested();    
+    void selectionToggled(bool on); 
 
 private:
     QToolButton *addButton(const QString &iconPath, const QString &name, bool placeholder = true);
