@@ -721,3 +721,5 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     ui->mapwidget->removeLayer(id);
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
+
+}
