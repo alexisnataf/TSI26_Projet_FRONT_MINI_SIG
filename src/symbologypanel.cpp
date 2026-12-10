@@ -1,4 +1,4 @@
-/* #include <QWidget>
+#include <QWidget>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -6,7 +6,7 @@
 
 #include "symbologypanel.h"
 
-SymbologyPanel::SymbologyPanel(QWidget* parent) : QWidget(parent) {
+SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent) : QWidget(parent) {
 
     setWindowFlags(Qt::Window);
     setWindowTitle("Symbologie des couches");
@@ -80,11 +80,14 @@ SymbologyPanel::SymbologyPanel(QWidget* parent) : QWidget(parent) {
     layoutPrincipal->addWidget(dialogButtonBox);
     layoutPrincipal->addStretch();
 
+
+    //////////////// Connexion ////////////////
     connect(colorfillBGrp, &QButtonGroup::idClicked, this, [this](int id) {
         currentFillColor = paletteColor[id];
     });
-    connect(dialogButtonBox, &QDialogButtonBox::accepted, this, &SymbologyPanel::symbologyApply);
+    connect(dialogButtonBox, &QDialogButtonBox::accepted, this, &SymbologyPanel::applyAndClose);
     connect(dialogButtonBox, &QDialogButtonBox::rejected, this, &QWidget::close);
+    connect(layerPanel, &LayerPanel::symbologyChosen, this, &SymbologyPanel::openPanel);
 }
 
 void SymbologyPanel::layerChoice(const QStringList &names){
@@ -92,8 +95,20 @@ void SymbologyPanel::layerChoice(const QStringList &names){
     layerComboBox->addItems(names);
 }
 
-void SymbologyPanel::symbologyApply(int layerIndex, bool fillEnabled, const QColor &fillColor, bool borderEnabled, bool borderSizeValue){
+void SymbologyPanel::openPanel(const QString &id, const QString &name){
+    bool ok = false;
+    auto currentLayerId = static_cast<geoback::LayerId>(id.toUInt(&ok));
+    if (!ok){
+        qDebug() << "[SymbologyPanel] id de couche invalide" << id;
+        return;
+    }
+    layerChoice({name});
+    show();
+    raise();
+    activateWindow();
+}
+
+void SymbologyPanel::applyAndClose(){
     emit symbologyApply(layerComboBox->currentIndex(),colorFillGBox->isChecked(), currentFillColor, bordersizeGBox->isChecked(), sizeValue->value()); close();
 }
 
-*/
