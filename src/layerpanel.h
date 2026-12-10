@@ -17,6 +17,7 @@ public:
     // onTop = true : la couche est insérée tout en haut de la liste (au-dessus des autres)
     void addLayer(const QString& id, const QString& name, bool visible = true, bool onTop = false);
     void removeLayer(const QString& id);
+    QString selectedLayerId() const;
 
     // Identifiant de la couche sélectionnée dans la liste ("" si aucune)
     QString currentLayerId() const;

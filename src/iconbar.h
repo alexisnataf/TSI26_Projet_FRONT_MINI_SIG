@@ -15,8 +15,11 @@ class IconBar : public QWidget
 public:
     explicit IconBar(QWidget *parent = nullptr);
 
+signals:
+    void attributeTableRequested();
+
 private:
-    void addButton(const QString &iconPath, const QString &name);
+    void addButton(const QString &iconPath, const QString &name, void (IconBar::*action)() = nullptr);
     void addSeparator();
     void notImplemented(const QString &name);
 

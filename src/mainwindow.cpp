@@ -27,6 +27,9 @@
 #include "bottombar.h"
 #include "viewmenu.h"
 #include "iconbar.h"
+#include "attribute_table_dialog.h"
+#include <QQuickItem>
+
 #include "zoomtolayer.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
@@ -61,6 +64,9 @@ MainWindow::MainWindow(QWidget *parent)
     auto *iconBar = new IconBar(this);
     ui->horizontalLayout_2->insertWidget(0, iconBar, 1);
     setupLayerPanel();
+    connect(iconBar, &IconBar::attributeTableRequested, this, [this] {
+        openAttributeTable(m_layerPanel->selectedLayerId());
+    });
     setupToolBox();
     setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
     setupBottomBar();
@@ -355,7 +361,10 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QAction* chosen = menu.exec(globalPos);
     if (!chosen) return;
 
-    if (chosen == actExport) {
+    if (chosen == actAttrTable) {
+        openAttributeTable(id);
+    }
+    else if (chosen == actExport) {
         expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));   // couche cliquée
     }
     else if (chosen == actRemove) {
@@ -375,9 +384,35 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 
     /////!!!attention cela ne marche pas encore c'est pour la suite
     else if (chosen == actSymbology)  notAvailable("Symbologie");
-    else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
+    // else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
+    // else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
     else if (chosen == actSelectAttr) notAvailable("Sélectionner par attribut");
+}
+
+void MainWindow::openAttributeTable(const QString& id)
+{
+    bool valid = false;
+    const geoback::LayerId layerId = id.toUInt(&valid);
+    if (!valid) {
+        QMessageBox::information(this, tr("Table attributaire"),
+                                 tr("Sélectionnez une seule couche dans le panneau Couches."));
+        return;
+    }
+
+    try {
+        const geoback::LayerInfo layer = m_backend.getLayerInfo(layerId);
+        if (layer.kind != geoback::LayerKind::Vector) {
+            QMessageBox::information(this, tr("Table attributaire"),
+                                     tr("Cette action est réservée aux couches vectorielles."));
+            return;
+        }
+        auto* dialog = new AttributeTableDialog(QString::fromStdString(layer.name),
+                                                m_backend.getVectorData(layerId).table, this);
+        dialog->show();
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
 }
 
 void MainWindow::setupRasterCalculator(){

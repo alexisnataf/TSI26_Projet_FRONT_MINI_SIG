@@ -86,6 +86,12 @@ void LayerPanel::removeLayer(const QString& id)
     }
 }
 
+QString LayerPanel::selectedLayerId() const
+{
+    const auto selected = m_list->selectedItems();
+    return selected.size() == 1 ? selected.front()->data(Qt::UserRole).toString() : QString();
+}
+
 QString LayerPanel::currentLayerId() const
 {
     QListWidgetItem* item = m_list->currentItem();

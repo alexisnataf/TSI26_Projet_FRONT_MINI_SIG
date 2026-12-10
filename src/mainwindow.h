@@ -58,6 +58,7 @@ private:
     void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
+    void openAttributeTable(const QString& id);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
     void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
