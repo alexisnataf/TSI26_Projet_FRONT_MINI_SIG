@@ -72,6 +72,14 @@ MainWindow::MainWindow(QWidget *parent)
             b->setCheckable(true);
             connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
         }
+        if (b->toolTip() == "Toolbox") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            connect(b, &QToolButton::clicked, this, [this] {
+                ui->groupBox_2->show();
+                ui->groupBox_2->raise();
+                setToolBoxCollapsed(false);
+            });
+        }
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
