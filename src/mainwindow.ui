@@ -115,6 +115,11 @@
             <string>Passer en vue 3D</string>
            </property>
           </item>
+          <item>
+           <property name="text">
+            <string>Afficher Arrondissement de Lyon 3D</string>
+           </property>
+          </item>
          </widget>
         </item>
         <item>

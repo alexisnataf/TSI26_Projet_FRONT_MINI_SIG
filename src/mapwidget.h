@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "geoback/layer_manager.h"
+#include "geoback/city_building.hpp"
 
 #include <QOpenGLWidget>
 #include <QOpenGLShaderProgram>
@@ -41,6 +42,7 @@ public:
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
 
+    void constructLyon(std::vector<geoback::CityFace> bati);
     // --- Vue (utilisée par la barre inférieure) ---
     // Les coordonnées géographiques sont en WGS 84 (lat/lon) ; la carte, elle, travaille dans
     // le système de la première couche chargée (ex. Lambert 93) : conversion via GDAL/OGR.

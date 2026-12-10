@@ -657,3 +657,9 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     ui->mapwidget->removeLayer(id);
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
+
+void MainWndow::chargerLyonData(donnees_bdd) {
+    for (int i = 0; i<donnees_bdd.size(); i++) {
+        
+    }
+}

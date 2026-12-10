@@ -1,4 +1,5 @@
 #include "mapwidget.h"
+#include "geoback/city_building.hpp"
 
 #include <QDebug>
 #include <QOpenGLShader>
@@ -16,6 +17,7 @@
 #include <ogr_spatialref.h>
 
 #include <algorithm>
+
 #include <cmath>
 
 // --- Shaders ---
@@ -637,3 +639,46 @@ void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
 
     }
 }   
+
+void MapWidget::constructLyon(const std::string& objectId, const Mat4& mvp) {
+    //prend en entrée des objets enregistrés dans la base de données PostGis qui fournit les données à afficher en 3D
+    // La chaîne GDAL de connexion est fournie à l'exécution, pas inscrite dans le code.
+    const char* connection = std::getenv("GEOBACK_GDAL_CONNECTION");
+    if (!connection) {
+        throw std::runtime_error("GEOBACK_GDAL_CONNECTION n'est pas définie");
+    }
+
+    //se connecte à la BDD pour lire les données
+    const auto faces = geoback::readCityBuilding(connection, objectId);
+    //les triangule pour pouvoir les reconstruire en GDAL
+    const auto mesh = geoback::triangulateCityBuilding(faces);
+
+    GLuint vao = 0, vbo = 0, ebo = 0;
+    glGenVertexArrays(1, &vao);
+    glGenBuffers(1, &vbo);
+    glGenBuffers(1, &ebo);
+
+    glBindVertexArray(vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(mesh.vertices.size() * sizeof(float)),
+                 mesh.vertices.data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(mesh.indices.size() * sizeof(std::uint32_t)),
+                 mesh.indices.data(), GL_STATIC_DRAW);
+
+    // Les sommets sont des triplets XYZ (float).
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
+                          3 * sizeof(float), nullptr);
+    glEnableVertexAttribArray(0);
+
+    shader.use();
+    shader.setMat4("uMvp", mvp); // Le shader transforme chaque position XYZ.
+    glBindVertexArray(vao);
+    glDrawElements(GL_TRIANGLES,
+                   static_cast<GLsizei>(mesh.indices.size()),
+                   GL_UNSIGNED_INT, nullptr);
+}
