@@ -125,18 +125,12 @@ void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
     m_importPanel->hide();
 
-    // « Importer » : le fichier est ajouté au gestionnaire geoback (-> panneau + carte)
+    // Pour Importer le fichier de sortie
     connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
             this, &MainWindow::importLayerFile);
 
-    std::cout<<"Fichier importé";
-
-    auto* dlg = new BVPlusPetitRect(this);
-    dlg->setAttribute(Qt::WA_DeleteOnClose);
-
-    connect(dlg, &BVPlusPetitRect::layerFileSelected,
-            this, &MainWindow::importLayerFile);
-    std::cout<<"Fichier crée importé";}
+    qDebug()<<"Fichier importé";
+}
 
 MainWindow::~MainWindow()
 {
@@ -578,6 +572,10 @@ void MainWindow::setupVecteurSelectionAttributs() {
 void MainWindow::setupVecteurPlusPetitRectangle() {
     vectPPRect = new BVPlusPetitRect(this);
     vectPPRect->hide();
+
+    connect(vectPPRect, &BVPlusPetitRect::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Plus Petit Rectangle"){
             vectPPRect->show();
@@ -614,6 +612,7 @@ void MainWindow::setupVecteurRasteurisation() {
 // (voir onBackendLayerAdded). L'import est bloquant : quelques secondes sur un gros fichier.
 void MainWindow::importLayerFile(const QString& path, bool raster)
 {
+    qDebug() << "importLayerFile appelé:" << path << "flag=" << raster;
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)

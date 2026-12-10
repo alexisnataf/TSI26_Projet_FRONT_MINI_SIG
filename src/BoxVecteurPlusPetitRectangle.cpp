@@ -114,41 +114,50 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent): QMainWindow(parent){
             this, &BVPlusPetitRect::browseVecteurFiles);
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BVPlusPetitRect::browse);
-    connect(m_buttonBox, &QDialogButtonBox::accepted,
-        this, [this]() {
-            const QString inputPath = editVecteur->text();
-            const QString outputDirectory = m_lineEditDirectory->text();
-            const QString outputName = m_lineEditVecteur->text();
+    connect(m_buttonBox, &QDialogButtonBox::accepted, this, [this]() {
+        qDebug() << "[1] Lambda appelé";
 
-            if (inputPath.isEmpty()) {
-                QMessageBox::warning(this, "PPRect",
-                                        "Choisissez le fichier vecteur.");
-                return;
-            }
-            if (!QDir(outputDirectory).exists()) {
-                QMessageBox::warning(this, "PPRect",
-                                        "Le dossier de sortie n'existe pas.");
-                return;
-            }
-            if (outputName.isEmpty()) {
-                QMessageBox::warning(this, "PPRect",
-                                        "Saisissez un nom de fichier de sortie.");
-                return;
-            }
+        const QString inputPath = editVecteur->text();
+        const QString outputDirectory = m_lineEditDirectory->text();
+        const QString outputName = m_lineEditVecteur->text();
 
-            const QString outputPath = QDir(outputDirectory).filePath(outputName);
-            try {
-                const geoback::LayerId idInput =
-                    manager.importLayer(inputPath.toStdString());
-                manager.rectangle(idInput, outputPath.toStdString());
-                QMessageBox::information(this, "PPRect",
-                                            "Le fichier du plus petit rectangle englobant a été créé.");
-                emit layerFileSelected(outputPath, false);
-            } catch (const geoback::Error& error) {
-                QMessageBox::warning(this, "PPRect",
-                                        QString::fromStdString(error.what()));
-            }
-        });
+        qDebug() << "[2] input=" << inputPath
+                << "outputDir=" << outputDirectory
+                << "outputName=" << outputName;
+
+        if (inputPath.isEmpty()) {
+            qDebug() << "[3] inputPath vide → return";
+            QMessageBox::warning(this, "PPRect", "Choisissez le fichier vecteur.");
+            return;
+        }
+        if (!QDir(outputDirectory).exists()) {
+            qDebug() << "[4] dossier de sortie inexistant → return";
+            QMessageBox::warning(this, "PPRect", "Le dossier de sortie n'existe pas.");
+            return;
+        }
+        if (outputName.isEmpty()) {
+            qDebug() << "[5] outputName vide → return";
+            QMessageBox::warning(this, "PPRect", "Saisissez un nom de fichier de sortie.");
+            return;
+        }
+        const QString outputPath = QDir(outputDirectory).filePath(outputName);
+        try {
+            const geoback::LayerId idInput =
+                manager.importLayer(inputPath.toStdString());
+            manager.rectangle(idInput, outputPath.toStdString());
+            qDebug() << "[6] Tout est OK, on émet";
+            // ... processing ...
+            qDebug() << "Émission depuis" << this;  // ← adresse mémoire
+            Q_EMIT layerFileSelected(outputPath, false);
+            qDebug() << "[7] Signal émis";
+            QMessageBox::information(this, "PPRect",
+                "Le fichier du plus petit rectangle englobant a été créé.");
+        } catch (const geoback::Error& error) {
+            QMessageBox::warning(this, "PPRect",
+                QString::fromStdString(error.what()));
+        }
+
+    });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
 }
