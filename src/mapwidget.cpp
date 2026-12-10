@@ -127,13 +127,13 @@ void MapWidget::addLayer(geoback::LayerId id){
     layer.id = id;
 
     try {
-        m_projected[id] = m_backend->getVectorData(id);
+        m_projected[id] = m_backend->getVectorData(id); // on récup les data
 
         OGRSpatialReference srs;
         srs.importFromWkt(m_projected[id].crsWkt.c_str());
         int epsg = srs.GetEPSGGeogCS();
         if (epsg == 0) throw geoback::Error("EPSG inconnu");
-
+        // on reprojette
         reproj_crs(id, ("EPSG:" + std::to_string(epsg)).c_str(), "EPSG:2154");
 
     } catch (const geoback::Error& e) {
@@ -143,6 +143,7 @@ void MapWidget::addLayer(geoback::LayerId id){
 
     layer.data = &m_projected[id]; 
 
+    // couleur
     static const float palette[][3] = {
         {0.30f, 0.30f, 0.80f}, {0.20f, 0.65f, 0.35f}, {0.85f, 0.40f, 0.20f},
         {0.60f, 0.30f, 0.70f}, {0.80f, 0.70f, 0.20f}};
@@ -563,9 +564,10 @@ void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
         PJ_CONTEXT *ctx = proj_context_create();
         PJ *pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
         if (!pipe) { proj_context_destroy(ctx); return; }
-
+        // Pour normaliser Lon/Lat -> Lat/Lon sinon on a la carte à l'envers
         PJ *pipeXY = proj_normalize_for_visualization(ctx, pipe);
 
+        // Les "data" projettées (on les stocke à côté)
         auto& d = m_projected[id];
 
         // Projette (coordonnées réelles = vertex + origin)
@@ -586,12 +588,12 @@ void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
         reproj(d.lines.vertices);
         reproj(d.points.vertices);
 
-        int epsgCode = atoi(toCRS + 5); 
+        int epsgCode = atoi(toCRS + 5);  // on garde que les chiffres
         OGRSpatialReference outSrs;
         outSrs.importFromEPSG(epsgCode);
         char* wkt = nullptr;
         outSrs.exportToWkt(&wkt);
-        d.crsWkt = wkt ? std::string(wkt) : "";
+        d.crsWkt = wkt ? std::string(wkt) : ""; // crsWkt ne prend que sous la forme wkt donc on convertit
         CPLFree(wkt);
 
         // Recalcule extent
@@ -617,7 +619,7 @@ void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
         d.extent[0] = minX; d.extent[1] = minY;
         d.extent[2] = maxX; d.extent[3] = maxY;
 
-        // 4. Recentre les vertices (soustrait origin)
+        // Recentre les vertices (soustrait origin)
         auto recenter = [&](std::vector<float>& v) {
             for (size_t i = 0; i + 2 < v.size(); i += 3) {
                 v[i]   -= (float)d.origin[0];
