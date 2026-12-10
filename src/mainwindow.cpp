@@ -122,6 +122,14 @@ void MainWindow::setupImportFiles(){
         }
     });
     std::cout<<"Fichier importé";
+
+    auto* dlg = new BVPlusPetitRect(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+
+    connect(dlg, &BVPlusPetitRect::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+    std::cout<<"Fichier crée importé";
+
 }
 
 MainWindow::~MainWindow()

@@ -143,6 +143,7 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent): QMainWindow(parent){
                 manager.rectangle(idInput, outputPath.toStdString());
                 QMessageBox::information(this, "PPRect",
                                             "Le fichier du plus petit rectangle englobant a été créé.");
+                emit layerFileSelected(outputPath, false);
             } catch (const geoback::Error& error) {
                 QMessageBox::warning(this, "PPRect",
                                         QString::fromStdString(error.what()));
@@ -185,7 +186,8 @@ void BVPlusPetitRect::doExport()
     (BVPPRexportShapefile(p) ? ok : ko) << p;
 
     QString msg;
-    if (!ok.isEmpty()) msg += "Exporté :\n" + ok.join('\n') + "\n";
+    if (!ok.isEmpty())
+    msg += "Exporté :\n" + ok.join('\n') + "\n";
     if (!ko.isEmpty()) msg += "Échec (export non implémenté) :\n" + ko.join('\n');
     QMessageBox::information(this, "Export", msg);
 }
