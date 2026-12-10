@@ -32,6 +32,7 @@ class BVSelectionRayon;
 class BVSelectionAttributs;
 class BVPlusPetitRect;
 class BVRasteurisation;
+class BoxLayerInfo;
 
 namespace Ui {
 class MainWindow;
@@ -58,6 +59,7 @@ private:
     void importLayerFile(const QString& path, bool raster);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
+    void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
     void setupRasterCalculator();
     void setupRasterSlope();
     void setupRasterAspect();
