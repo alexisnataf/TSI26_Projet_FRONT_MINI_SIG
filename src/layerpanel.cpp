@@ -44,6 +44,9 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     layout->addLayout(header);
     layout->addWidget(m_body);
 
+    connect(m_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
+        emit zoomToLayerRequested(item->data(Qt::UserRole).toString());
+    }); // connecter avec zoom to layer
     connect(toggleBtn, &QPushButton::clicked, this, &LayerPanel::toggleAll);
     connect(m_collapseBtn, &QToolButton::clicked, this, [this] { setCollapsed(!m_collapsed); });
     connect(closeBtn, &QToolButton::clicked, this, &LayerPanel::closeRequested);
@@ -87,6 +90,17 @@ QString LayerPanel::selectedLayerId() const
 {
     const auto selected = m_list->selectedItems();
     return selected.size() == 1 ? selected.front()->data(Qt::UserRole).toString() : QString();
+}
+
+QString LayerPanel::currentLayerId() const
+{
+    QListWidgetItem* item = m_list->currentItem();
+    if (!item) {
+        const auto sel = m_list->selectedItems();
+        if (sel.isEmpty()) return QString();
+        item = sel.first();
+    }
+    return item->data(Qt::UserRole).toString();
 }
 
 void LayerPanel::setCollapsed(bool collapsed)
@@ -146,7 +160,7 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
                     emit layerContextMenuRequested(id, globalPos);
                 });
             }
-            return true; 
+            return true;
         }
     }
     return QWidget::eventFilter(obj, event);

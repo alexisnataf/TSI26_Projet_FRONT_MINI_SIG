@@ -19,11 +19,15 @@ public:
     void removeLayer(const QString& id);
     QString selectedLayerId() const;
 
+    // Identifiant de la couche sélectionnée dans la liste ("" si aucune)
+    QString currentLayerId() const;
+
     // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
     void setCollapsed(bool collapsed);
     bool isCollapsed() const { return m_collapsed; }
 
 signals:
+    void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
     void visibilityChanged(const QString& id, bool visible);
     void orderChanged(const QStringList& idsTopToBottom);
     void layerContextMenuRequested(const QString& id, const QPoint& globalPos);

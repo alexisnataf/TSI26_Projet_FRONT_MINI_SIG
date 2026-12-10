@@ -16,10 +16,7 @@ FetchContent_MakeAvailable(geoback)
 
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
     "src/*.ui")
-add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG}
-    src/projectmenu.h src/projectmenu.cpp
-    src/viewmenu.h src/viewmenu.cpp
-    resources.qrc)
+add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG} resources.qrc  )
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
@@ -31,19 +28,21 @@ endif()
 target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
-    Core Gui Widgets Qml Quick QuickWidgets QuickControls2 Positioning Location 
+    Core Gui Widgets Positioning Location 
     OpenGL)
 
 
 find_package(GDAL CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
+find_package(PROJ REQUIRED CONFIG)
 
 target_link_libraries(projet_geomatique PRIVATE 
     GDAL::GDAL
     OpenGL::GL
+    PROJ::proj
     )
 
 target_link_libraries(projet_geomatique PRIVATE
-    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Qml Qt5::Quick
-    Qt5::QuickWidgets Qt5::QuickControls2 Qt5::Positioning Qt5::Location 
+    Qt5::Core Qt5::Gui Qt5::Widgets
+    Qt5::Positioning Qt5::Location 
     Qt5::OpenGL)

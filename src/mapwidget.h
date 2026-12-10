@@ -14,6 +14,10 @@
 
 #include "geoback/layer_manager.h"
 
+#include <QOpenGLWidget>
+#include <QOpenGLShaderProgram>
+#include <QOpenGLFunctions_3_3_Core> 
+#include <proj.h>
 class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
@@ -33,6 +37,7 @@ public:
     void removeLayer(geoback::LayerId id);
 
     void setLayerVisible(geoback::LayerId id, bool visible);
+    void setIdentifyMode(bool enabled);
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
@@ -92,6 +97,7 @@ private:
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
 
+    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
     bool screenToWorld(double mx, double my, double& wx, double& wy) const;
     QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
@@ -100,6 +106,7 @@ private:
     bool mapToGeo(double x, double y, double& lat, double& lon) const;
     bool geoToMap(double lat, double lon, double& x, double& y) const;
     int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
+    int  featureAt(const GpuLayer& layer, double wx, double wy, double tolerance) const;
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
     struct ViewState { double cx = 0, cy = 0, w = 1, h = 1; };
@@ -115,6 +122,7 @@ private:
     // Sélection : la couche et l'objet cliqués
     geoback::LayerId selectedLayer = geoback::InvalidLayerId;
     int              selectedId = -1;
+    bool m_identifyMode = false;
 
     // Clic vs drag
     QPointF pressPos;
@@ -127,8 +135,10 @@ private:
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
+    std::map<int, geoback::VectorData> m_projected;
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
     void viewChanged();     // centre, zoom, rotation, inclinaison ou taille modifiés
+    void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };
