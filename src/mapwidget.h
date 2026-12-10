@@ -107,6 +107,11 @@ private:
     bool geoToMap(double lat, double lon, double& x, double& y) const;
     int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
     int  featureAt(const GpuLayer& layer, double wx, double wy, double tolerance) const;
+    // Entité interrogée (mode « Interroger une entité ») : remplissage rouge pâle + contour pointillé
+    void setIdentified(geoback::LayerId layer, int featureId);
+    void clearIdentified();
+    void buildIdentifiedOutline();      // contour du polygone interrogé (CPU), envoyé au GPU dans paintGL
+    void drawIdentifiedOutline();
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
     struct ViewState { double cx = 0, cy = 0, w = 1, h = 1; };
@@ -124,6 +129,13 @@ private:
     int              selectedId = -1;
     bool m_identifyMode = false;
 
+    // Entité interrogée et son contour (segments GL_LINES, coordonnées relatives à l'origine de la couche)
+    geoback::LayerId   m_identifiedLayer = geoback::InvalidLayerId;
+    int                m_identifiedId = -1;
+    std::vector<float> m_outlineVertices;
+    bool               m_outlineDirty = false;
+    GpuMesh            m_outline;
+
     // Clic vs drag
     QPointF pressPos;
     static constexpr double CLICK_THRESHOLD = 5.0;
@@ -131,7 +143,9 @@ private:
 
     // OpenGL
     QOpenGLShaderProgram prog;
-    GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uColor = -1;
+    GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
+    QOpenGLShaderProgram outlineProg;   // contour pointillé de l'entité interrogée
+    GLint uOlOffset = -1, uOlMvp = -1, uOlViewport = -1, uOlColor = -1;
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)

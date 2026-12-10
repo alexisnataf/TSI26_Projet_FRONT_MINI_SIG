@@ -43,6 +43,7 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QButtonGroup>
 #include <QMenuBar>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -107,6 +108,24 @@ MainWindow::MainWindow(QWidget *parent)
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
+
+    // Outils de la carte : un seul actif à la fois. « Navigation » (hand.svg) est le mode
+    // par défaut : on fait glisser la carte à la souris. Activer « Interroger une entité »
+    // désactive la navigation, et cliquer sur la main y revient.
+    QToolButton *navBtn = nullptr, *identifyBtn = nullptr;
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Navigation") navBtn = b;
+        else if (b->toolTip() == "Interroger une entité") identifyBtn = b;
+    }
+    if (navBtn) {
+        QObject::disconnect(navBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+        navBtn->setCheckable(true);
+        auto *mapTools = new QButtonGroup(this);
+        mapTools->setExclusive(true);
+        mapTools->addButton(navBtn);
+        if (identifyBtn) mapTools->addButton(identifyBtn);
+        navBtn->setChecked(true);
+    }
 
     // Icônes "Retour en arrière" (return.svg) / "Retour en avant" (restore.svg) :
     // historique des vues de la carte (classe BottomReturn, button_backward.cpp/.h)
