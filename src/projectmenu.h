@@ -4,17 +4,19 @@
 #pragma once
 #include <QObject>
 #include <QString>
-#include <QEvent>
 
 class QMainWindow;
+class QMenu;
 
+// Menu « Projet » de la première barre supérieure :
+// Nouveau, Ouvrir, Ouvrir un projet récent, Enregistrer, Enregistrer sous…, Fermer.
 class ProjectMenu : public QObject {
     Q_OBJECT
 public:
-    explicit ProjectMenu(QMainWindow* window);
+    ProjectMenu(QMainWindow* window, QMenu* menu);
     void setDirty(bool dirty) { m_dirty = dirty; }
 
-private slots:
+public slots:
     void newProject();
     void openProject();
     void save();
@@ -27,10 +29,10 @@ private:
     void setState(bool open, const QString& path = QString());
     void openPath(const QString& path);
     void addRecent(const QString& path);
-    void showRecentMenu(QWidget* anchor);
-    bool eventFilter(QObject* obj, QEvent* e) override;
+    void fillRecentMenu();
 
     QMainWindow* m_window;
+    QMenu*  m_recentMenu = nullptr;
     bool    m_open = false;
     bool    m_dirty = false;
     QString m_path;
