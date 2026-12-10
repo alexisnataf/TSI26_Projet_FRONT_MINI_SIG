@@ -85,8 +85,13 @@ MapWidget::~MapWidget() {
 
 void MapWidget::initializeGL()
 {
-    initializeOpenGLFunctions();
-    std::cout << "GL: " << glGetString(GL_VERSION) << std::endl;
+    if (!initializeOpenGLFunctions()) {
+        qWarning() << "OpenGL 3.3 core indisponible :" << context()->format();
+        return;
+    }
+    // glGetString peut renvoyer nullptr : l'envoyer tel quel dans std::cout bloque toute sortie suivante
+    const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    qDebug() << "GL:" << (version ? version : "inconnue");
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
