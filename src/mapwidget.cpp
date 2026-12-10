@@ -15,11 +15,14 @@ static const char* vs_src = R"(
 #version 330 core
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in uint aFeatureId;
+layout(location = 2) in uint aSel;
 uniform vec2 uOffset;
 uniform vec2 uScale;
 flat out uint vFeatureId;
+flat out uint vSel;
 void main() {
     vFeatureId = aFeatureId;
+    vSel = aSel;
     gl_Position = vec4((aPos.xy + uOffset) * uScale, 0.0, 1.0);
 }
 )";
@@ -27,11 +30,12 @@ void main() {
 static const char* fs_src = R"(
 #version 330 core
 flat in uint vFeatureId;
+flat in uint vSel;
 out vec4 FragColor;
 uniform int uSelectedId;
 uniform vec3 uColor;
 void main() {
-    if (int(vFeatureId) == uSelectedId)
+    if (vSel != 0u || int(vFeatureId) == uSelectedId)
         FragColor = vec4(1.0, 0.85, 0.2, 1.0);
     else
         FragColor = vec4(uColor, 1.0);
@@ -366,7 +370,7 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
         selectedLayer = geoback::InvalidLayerId;   
         selectedId = -1;
         if (isClick) {
-            clearSelection();                 
+            clearSelection();
         } else {
             const QRect r = QRect(m_rubberOrigin, e->pos()).normalized();
             double x0, y0, x1, y1;
