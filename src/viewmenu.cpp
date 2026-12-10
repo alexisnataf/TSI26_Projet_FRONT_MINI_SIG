@@ -2,20 +2,17 @@
 #include "bottombar.h"
 #include "mapwidget.h"
 
+#include <QAction>
 #include <QButtonGroup>
-#include <QComboBox>
 #include <QDebug>
 #include <QKeySequence>
 #include <QList>
 #include <QMainWindow>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QShortcut>
 #include <QTimer>
 #include <QVBoxLayout>
-
-static const QString TEXT_VIEW_3D = "Passer en vue 3D";
-static const QString TEXT_VIEW_2D = "Passer en vue 2D";
 
 // Inclinaison de la carte en vue 3D (en degrés), valeur provisoire
 static const double TILT_3D_DEGREES = 45.0;
@@ -24,24 +21,21 @@ static const double TILT_3D_DEGREES = 45.0;
 static const int ZOOM_BUTTON_SIZE = 36;
 
 
-ViewMenu::ViewMenu(QMainWindow* mainWindow) : QObject(mainWindow)
+ViewMenu::ViewMenu(QMainWindow* mainWindow, QMenu* menu) : QObject(mainWindow)
 {
     m_mainWindow = mainWindow;
 
-    m_viewCombo = mainWindow->findChild<QComboBox*>("comboBox_2");
+    // Entrées du menu « Vue ». Les raccourcis portés par les actions sont actifs
+    // dans toute la fenêtre : Ctrl+Maj++ pour zoomer, Ctrl+Maj+- pour dézoomer
+    QAction* zoomInAction = menu->addAction("Zoom +", this, &ViewMenu::zoomIn);
+    zoomInAction->setShortcut(QKeySequence("Ctrl+Shift++"));
+    QAction* zoomOutAction = menu->addAction("Zoom -", this, &ViewMenu::zoomOut);
+    zoomOutAction->setShortcut(QKeySequence("Ctrl+Shift+-"));
+    menu->addAction("Zoomer sur la couche", this, &ViewMenu::zoomToLayerRequested);
 
-    // Quand l'utilisateur choisit une ligne, on appelle onViewComboChosen
-    if (m_viewCombo != nullptr) {
-        connect(m_viewCombo, SIGNAL(activated(int)),
-                this, SLOT(onViewComboChosen(int)));
-    }
-
-    // Raccourcis clavier : Ctrl+Maj++ pour zoomer, Ctrl+Maj+- pour dézoomer
-    QShortcut* shortcutZoomIn = new QShortcut(QKeySequence("Ctrl+Shift++"), mainWindow);
-    connect(shortcutZoomIn, SIGNAL(activated()), this, SLOT(zoomIn()));
-
-    QShortcut* shortcutZoomOut = new QShortcut(QKeySequence("Ctrl+Shift+-"), mainWindow);
-    connect(shortcutZoomOut, SIGNAL(activated()), this, SLOT(zoomOut()));
+    m_action3D = menu->addAction("Passer en vue 3D");
+    m_action3D->setCheckable(true);
+    connect(m_action3D, &QAction::triggered, this, &ViewMenu::on3DActionTriggered);
 
     // On retrouve les boutons 2D et 3D déjà dessinés dans l'interface (par leur texte).
     // Ils RESTENT à leur place : on ne les déplace pas.
@@ -99,22 +93,14 @@ ViewMenu::ViewMenu(QMainWindow* mainWindow) : QObject(mainWindow)
 }
 
 
-void ViewMenu::onViewComboChosen(int chosenIndex)
+// Case « Passer en vue 3D » cochée : vue 3D ; décochée : retour en 2D
+void ViewMenu::on3DActionTriggered(bool checked)
 {
-    // On lit le texte de la ligne choisie
-    QString chosenText = m_viewCombo->itemText(chosenIndex);
-
-    if (chosenText == TEXT_VIEW_3D) {
+    if (checked) {
         switchTo3DView();
-    } else if (chosenText == TEXT_VIEW_2D) {
-        switchTo2DView();
     } else {
-        // Autres lignes (« Liste de couches », « Boite à outils »...) :
-        // leur action est faite par MainWindow, on ne fait rien ici.
+        switchTo2DView();
     }
-
-    // Le combo revient sur le titre « Vue » (ligne 0)
-    m_viewCombo->setCurrentIndex(0);
 }
 
 
@@ -178,6 +164,8 @@ void ViewMenu::switchTo2DView()
 // Mode 3D : on active le champ Inclinaison de la barre du bas et on incline la carte
 void ViewMenu::apply3DView()
 {
+    m_action3D->setChecked(true);
+
     BottomBar* bottomBar = m_mainWindow->findChild<BottomBar*>();
     if (bottomBar != nullptr) {
         bottomBar->set3DMode(true);
@@ -194,6 +182,8 @@ void ViewMenu::apply3DView()
 // Mode 2D : la barre du bas grise l'inclinaison et remet la carte à plat toute seule
 void ViewMenu::apply2DView()
 {
+    m_action3D->setChecked(false);
+
     BottomBar* bottomBar = m_mainWindow->findChild<BottomBar*>();
     if (bottomBar != nullptr) {
         bottomBar->set3DMode(false);

@@ -23,126 +23,6 @@
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
-         <widget class="QComboBox" name="comboBox">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <item>
-           <property name="text">
-            <string>Projet</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Nouveau</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Ouvrir</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Ouvrir un projet récent</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Enregistrer</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Enregistrer sous…</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Import données</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Export données</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Fermer</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
-         <widget class="QComboBox" name="comboBox_2">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <item>
-           <property name="text">
-            <string>Vue</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Liste de couches</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Boite à outils</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Informations éléments</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Passer en vue 2D</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Passer en vue 3D</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
-         <widget class="QComboBox" name="comboBox_3">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <item>
-           <property name="text">
-            <string>Outils</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Rasters</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>Vecteurs</string>
-           </property>
-          </item>
-         </widget>
-        </item>
-        <item>
          <spacer name="horizontalSpacer">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -336,6 +216,11 @@
                <item>
                 <property name="text">
                  <string>Sélection par attribut</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Plus Petit Rectangle</string>
                 </property>
                </item>
                <item>

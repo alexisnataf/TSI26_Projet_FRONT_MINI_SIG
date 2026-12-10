@@ -14,6 +14,7 @@ class BottomReturn;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
+class QAction;
 class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
@@ -30,6 +31,7 @@ class BVCentroides;
 class BVZoneTampon;
 class BVSelectionRayon;
 class BVSelectionAttributs;
+class BVPlusPetitRect;
 class BVRasteurisation;
 
 namespace Ui {
@@ -72,7 +74,16 @@ private:
     void setupVecteurZoneTampon();
     void setupVecteurSelectionRayon();
     void setupVecteurSelectionAttributs();
+    void setupVecteurPlusPetitRectangle();
     void setupVecteurRasteurisation();
+
+    // Première barre supérieure : Projet, Vue, Couche, Vecteur, Raster, Traitement 3D
+    void setupMenuBar();
+    void showTool(QWidget* w);
+    void notAvailable(const QString& feature);
+    QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
+    void browseAndImportLayer(bool raster);
+    void showFluxDialog();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -96,6 +107,7 @@ private:
     BVZoneTampon *vectZoneTampon = nullptr;
     BVSelectionRayon *vectSelectionRayon = nullptr;
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
+    BVPlusPetitRect *vectPPRect = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
@@ -103,7 +115,12 @@ private:
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
+<<<<<<< HEAD
     BottomReturn *m_viewHistory = nullptr;
+=======
+    QString m_styleClipboard;                       // couche dont le style a été copié
+    QAction *m_pasteStyleAction = nullptr;
+>>>>>>> 476913299cdd7ff7a9cb46b15419ace50705dd74
 };
 
 #endif
