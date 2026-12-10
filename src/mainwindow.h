@@ -10,6 +10,7 @@
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
 class LayerZoomController;
+class BottomReturn;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
@@ -32,6 +33,7 @@ class BVSelectionRayon;
 class BVSelectionAttributs;
 class BVPlusPetitRect;
 class BVRasteurisation;
+class BoxLayerInfo;
 
 namespace Ui {
 class MainWindow;
@@ -58,6 +60,7 @@ private:
     void importLayerFile(const QString& path, bool raster);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
+    void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
     void setupRasterCalculator();
     void setupRasterSlope();
     void setupRasterAspect();
@@ -114,6 +117,7 @@ private:
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
+    BottomReturn *m_viewHistory = nullptr;
     QString m_styleClipboard;                       // couche dont le style a été copié
     QAction *m_pasteStyleAction = nullptr;
 };

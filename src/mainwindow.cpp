@@ -28,6 +28,8 @@
 #include "viewmenu.h"
 #include "iconbar.h"
 #include "zoomtolayer.h"
+#include "button_backward.h"
+#include "BoxLayerInfo.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -73,6 +75,11 @@ MainWindow::MainWindow(QWidget *parent)
                 m_importPanel->activateWindow();
             });
         }
+        if (b->toolTip() == "Interroger une entité") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            b->setCheckable(true);
+            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
+        }
         // Implementing the ToolBox icon
         else if (b->toolTip() == "Toolbox") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
@@ -83,7 +90,26 @@ MainWindow::MainWindow(QWidget *parent)
                 setToolBoxCollapsed(false);
             });
         }
+        if (b->toolTip() == "Toolbox") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            connect(b, &QToolButton::clicked, this, [this] {
+                ui->groupBox_2->show();
+                ui->groupBox_2->raise();
+                setToolBoxCollapsed(false);
+            });
+        }
     }
+    connect(ui->mapwidget, &MapWidget::featureIdentified,
+            this, &MainWindow::showFeatureAttributes);
+
+    // Icônes "Retour en arrière" (return.svg) / "Retour en avant" (restore.svg) :
+    // historique des vues de la carte (classe BottomReturn, button_backward.cpp/.h)
+    QToolButton *backBtn = nullptr, *forwardBtn = nullptr;
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Retour en arrière") backBtn = b;
+        else if (b->toolTip() == "Retour en avant") forwardBtn = b;
+    }
+    m_viewHistory = new BottomReturn(ui->mapwidget, backBtn, forwardBtn, this);
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -665,6 +691,27 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
     }
 }
 
+void MainWindow::showFeatureAttributes(geoback::LayerId layerId, int rowIndex)
+{
+    try {
+        const geoback::LayerInfo info = m_backend.getLayerInfo(layerId);
+        const geoback::VectorData& data = m_backend.getVectorData(layerId);
+        if (rowIndex < 0 || static_cast<std::size_t>(rowIndex) >= data.table.rows.size()) {
+            qWarning() << "Entité ignorée : index d'attributs invalide" << rowIndex;
+            return;
+        }
+
+        auto* dialog = new BoxLayerInfo(
+            QString::fromStdString(info.name), data.table, static_cast<std::size_t>(rowIndex), this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+        dialog->raise();
+        dialog->activateWindow();
+    } catch (const std::exception& e) {
+        QMessageBox::warning(this, tr("Interrogation impossible"), QString::fromUtf8(e.what()));
+    }
+}
+
 // La couche est déjà supprimée du backend : on la retire du panneau et de la carte.
 void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
 {
@@ -674,6 +721,7 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     ui->mapwidget->removeLayer(id);
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
+
 
 // ---------------------------------------------------------------------------
 // Première barre supérieure (cf. documentation/Interaction de l'interface.md)
