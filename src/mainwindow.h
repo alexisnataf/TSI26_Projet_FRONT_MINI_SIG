@@ -115,12 +115,9 @@ private:
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
-<<<<<<< HEAD
     BottomReturn *m_viewHistory = nullptr;
-=======
     QString m_styleClipboard;                       // couche dont le style a été copié
     QAction *m_pasteStyleAction = nullptr;
->>>>>>> 476913299cdd7ff7a9cb46b15419ace50705dd74
 };
 
 #endif
