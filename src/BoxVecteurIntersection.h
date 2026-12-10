@@ -18,8 +18,8 @@ class QDialogButtonBox;
 
 bool BVIexportShapefile(const QString &path);
 
-class BVIntersection : public QMainWindow
-{
+class BVIntersection : public QMainWindow{
+    Q_OBJECT
 public:
     explicit BVIntersection(QWidget *parent = nullptr);
 
@@ -41,8 +41,11 @@ private:
     QLineEdit *editVecteur;
     QLineEdit *editIntersected;
     geoback::LayerManager manager;
-};
 
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
+};
 
 #endif // BOXVECTEURIntersection_H
 

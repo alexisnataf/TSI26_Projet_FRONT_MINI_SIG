@@ -169,6 +169,7 @@ BVIntersection::BVIntersection(QWidget *parent)
                 const geoback::LayerId idMask =
                     manager.importLayer(maskPath.toStdString());
                 manager.intersectLayers(idInput, idMask, outputPath.toStdString());
+                Q_EMIT layerFileSelected(outputPath, false);
                 QMessageBox::information(this, "Intersection",
                                             "Le fichier d'intersection a été créé.");
             } catch (const geoback::Error& error) {
