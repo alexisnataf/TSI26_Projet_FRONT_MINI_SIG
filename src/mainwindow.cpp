@@ -27,6 +27,7 @@
 #include "viewmenu.h"
 #include "iconbar.h"
 #include "zoomtolayer.h"
+#include "BoxLayerInfo.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -66,7 +67,14 @@ MainWindow::MainWindow(QWidget *parent)
                 m_importPanel->activateWindow();
             });
         }
+        if (b->toolTip() == "Interroger une entité") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            b->setCheckable(true);
+            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
+        }
     }
+    connect(ui->mapwidget, &MapWidget::featureIdentified,
+            this, &MainWindow::showFeatureAttributes);
 
     setupRasterCalculator();
     setupRasterSlope();
@@ -645,6 +653,27 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
         qWarning() << "Ajout de couche impossible :" << e.what();
+    }
+}
+
+void MainWindow::showFeatureAttributes(geoback::LayerId layerId, int rowIndex)
+{
+    try {
+        const geoback::LayerInfo info = m_backend.getLayerInfo(layerId);
+        const geoback::VectorData& data = m_backend.getVectorData(layerId);
+        if (rowIndex < 0 || static_cast<std::size_t>(rowIndex) >= data.table.rows.size()) {
+            qWarning() << "Entité ignorée : index d'attributs invalide" << rowIndex;
+            return;
+        }
+
+        auto* dialog = new BoxLayerInfo(
+            QString::fromStdString(info.name), data.table, static_cast<std::size_t>(rowIndex), this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+        dialog->raise();
+        dialog->activateWindow();
+    } catch (const std::exception& e) {
+        QMessageBox::warning(this, tr("Interrogation impossible"), QString::fromUtf8(e.what()));
     }
 }
 

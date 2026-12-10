@@ -190,6 +190,15 @@ void MapWidget::setLayerVisible(geoback::LayerId id, bool visible)
     }
 }
 
+void MapWidget::setIdentifyMode(bool enabled)
+{
+    m_identifyMode = enabled;
+    if (enabled)
+        setCursor(Qt::CrossCursor);
+    else
+        unsetCursor();
+}
+
 void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
 {
     // Le panneau va du dessus vers le dessous ; m_layers va du dessous vers le dessus
@@ -345,7 +354,7 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
-    // Sélection de l'objet cliqué, en commençant par la couche du dessus
+    // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
@@ -354,6 +363,38 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
         double wx, wy;
         if (!screenToWorld(pos.x(), pos.y(), wx, wy)) return;
 
+        if (m_identifyMode) {
+            double tolerance = 0.0;
+            constexpr double hitTolerancePixels = 7.0;
+            const QPointF samples[] = {
+                pos + QPointF(hitTolerancePixels, 0.0),
+                pos - QPointF(hitTolerancePixels, 0.0),
+                pos + QPointF(0.0, hitTolerancePixels),
+                pos - QPointF(0.0, hitTolerancePixels)
+            };
+            for (const QPointF& sample : samples) {
+                double sx, sy;
+                if (screenToWorld(sample.x(), sample.y(), sx, sy))
+                    tolerance = std::max(tolerance, std::hypot(sx - wx, sy - wy));
+            }
+
+            selectedLayer = geoback::InvalidLayerId;
+            selectedId = -1;
+            for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
+                if (!it->visible) continue;
+                const int feature = featureAt(*it, wx, wy, tolerance);
+                if (feature >= 0) {
+                    selectedLayer = it->id;
+                    selectedId = feature;
+                    emit featureIdentified(it->id, feature);
+                    break;
+                }
+            }
+            update();
+            return;
+        }
+
+        // Sélection normale de l'objet cliqué, en commençant par la couche du dessus
         selectedLayer = geoback::InvalidLayerId;
         selectedId = -1;
         for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
@@ -370,7 +411,7 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
 
     // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
     // (fonctionne aussi carte tournée ou inclinée)
-    if (e->buttons() & Qt::LeftButton) {
+    if (!m_identifyMode && (e->buttons() & Qt::LeftButton)) {
         double x0, y0, x1, y1;
         if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
             screenToWorld(pos.x(), pos.y(), x1, y1)) {
@@ -540,7 +581,7 @@ bool MapWidget::geoToMap(double lat, double lon, double& x, double& y) const
 }
 
 int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
-    // Numéro de l'objet de la couche sous le point (coordonnées réelles), -1 si aucun
+    // Les triangles sont dessinés dans l'ordre des indices : le dernier est visuellement au-dessus.
     if (!l.data) return -1;
     const auto& verts   = l.data->polygons.vertices;
     const auto& indices = l.data->polygons.indices;
@@ -550,16 +591,77 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
     const float px = static_cast<float>(wx - l.data->origin[0]);
     const float py = static_cast<float>(wy - l.data->origin[1]);
 
-    for (size_t i = 0; i + 2 < indices.size(); i += 3) {
-        auto i0 = indices[i], i1 = indices[i+1], i2 = indices[i+2];
+    for (size_t i = indices.size() - (indices.size() % 3); i >= 3; i -= 3) {
+        const size_t triangle = i - 3;
+        const auto i0 = indices[triangle];
+        const auto i1 = indices[triangle + 1];
+        const auto i2 = indices[triangle + 2];
+        if (i0 * 3 + 1 >= verts.size() || i1 * 3 + 1 >= verts.size() ||
+            i2 * 3 + 1 >= verts.size()) continue;
         float ax = verts[i0*3], ay = verts[i0*3+1];
         float bx = verts[i1*3], by = verts[i1*3+1];
         float cx = verts[i2*3], cy = verts[i2*3+1];
-        if (pointInTriangle(px, py, ax, ay, bx, by, cx, cy))
-            return i0 < featIds.size() ? static_cast<int>(featIds[i0]) : 0;
+        if (pointInTriangle(px, py, ax, ay, bx, by, cx, cy) && i0 < featIds.size())
+            return static_cast<int>(featIds[i0]);
     }
     return -1;
-}   
+}
+
+int MapWidget::featureAt(const GpuLayer& l, double wx, double wy, double tolerance) const {
+    if (!l.data) return -1;
+
+    const float px = static_cast<float>(wx - l.data->origin[0]);
+    const float py = static_cast<float>(wy - l.data->origin[1]);
+    const float toleranceSquared = static_cast<float>(tolerance * tolerance);
+
+    const auto& points = l.data->points;
+    float bestDistanceSquared = toleranceSquared;
+    int bestFeature = -1;
+    for (const std::uint32_t index : points.indices) {
+        const std::size_t vertex = static_cast<std::size_t>(index) * 3;
+        if (vertex + 1 >= points.vertices.size() || index >= points.featureIds.size()) continue;
+        const float dx = px - points.vertices[vertex];
+        const float dy = py - points.vertices[vertex + 1];
+        const float distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared <= bestDistanceSquared) {
+            bestDistanceSquared = distanceSquared;
+            bestFeature = static_cast<int>(points.featureIds[index]);
+        }
+    }
+    if (bestFeature >= 0) return bestFeature;
+
+    const auto& lines = l.data->lines;
+    bestDistanceSquared = toleranceSquared;
+    for (std::size_t i = 0; i + 1 < lines.indices.size(); i += 2) {
+        const std::uint32_t first = lines.indices[i];
+        const std::uint32_t second = lines.indices[i + 1];
+        const std::size_t a = static_cast<std::size_t>(first) * 3;
+        const std::size_t b = static_cast<std::size_t>(second) * 3;
+        if (a + 1 >= lines.vertices.size() || b + 1 >= lines.vertices.size() ||
+            first >= lines.featureIds.size()) continue;
+
+        const float ax = lines.vertices[a];
+        const float ay = lines.vertices[a + 1];
+        const float vx = lines.vertices[b] - ax;
+        const float vy = lines.vertices[b + 1] - ay;
+        const float lengthSquared = vx * vx + vy * vy;
+        const float projection = lengthSquared > 0.0f
+                                     ? std::clamp(((px - ax) * vx + (py - ay) * vy) /
+                                                      lengthSquared,
+                                                  0.0f, 1.0f)
+                                     : 0.0f;
+        const float dx = px - (ax + projection * vx);
+        const float dy = py - (ay + projection * vy);
+        const float distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared <= bestDistanceSquared) {
+            bestDistanceSquared = distanceSquared;
+            bestFeature = static_cast<int>(lines.featureIds[first]);
+        }
+    }
+    if (bestFeature >= 0) return bestFeature;
+
+    return polygonAt(l, wx, wy);
+}
 
 // --- Gestion du CRS ---
 
