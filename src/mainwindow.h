@@ -10,6 +10,7 @@
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
 class LayerZoomController;
+class BottomReturn;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
@@ -102,6 +103,7 @@ private:
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
+    BottomReturn *m_viewHistory = nullptr;
 };
 
 #endif
