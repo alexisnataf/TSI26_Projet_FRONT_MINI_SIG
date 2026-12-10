@@ -66,6 +66,16 @@ MainWindow::MainWindow(QWidget *parent)
                 m_importPanel->activateWindow();
             });
         }
+        // Implementing the ToolBox icon
+        else if (b->toolTip() == "Toolbox") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            connect(b, &QToolButton::clicked, this, [this] {
+                // Show and expand the toolbox panel
+                ui->groupBox_2->show();
+                ui->groupBox_2->raise();
+                setToolBoxCollapsed(false);
+            });
+        }
     }
 
     setupRasterCalculator();
