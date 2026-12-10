@@ -28,6 +28,7 @@
 #include "viewmenu.h"
 #include "iconbar.h"
 #include "zoomtolayer.h"
+#include "button_backward.h"
 #include "BoxLayerInfo.h"
 
 #include <QAction>
@@ -100,6 +101,15 @@ MainWindow::MainWindow(QWidget *parent)
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
+
+    // Icônes "Retour en arrière" (return.svg) / "Retour en avant" (restore.svg) :
+    // historique des vues de la carte (classe BottomReturn, button_backward.cpp/.h)
+    QToolButton *backBtn = nullptr, *forwardBtn = nullptr;
+    for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
+        if (b->toolTip() == "Retour en arrière") backBtn = b;
+        else if (b->toolTip() == "Retour en avant") forwardBtn = b;
+    }
+    m_viewHistory = new BottomReturn(ui->mapwidget, backBtn, forwardBtn, this);
 
     setupRasterCalculator();
     setupRasterSlope();
