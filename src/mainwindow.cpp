@@ -21,6 +21,7 @@
 #include "BoxVecteurZoneTampon.h"
 #include "BoxVecteurSelectionRayon.h"
 #include "BoxVecteurSelectionAttributs.h"
+#include "BoxVecteurPlusPetitRectangle.h"
 #include "BoxVecteurRasteurisation.h"
 #include "projectmenu.h"
 #include "bottombar.h"
@@ -71,6 +72,15 @@ MainWindow::MainWindow(QWidget *parent)
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
             b->setCheckable(true);
             connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
+        // Implementing the ToolBox icon
+        else if (b->toolTip() == "Toolbox") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+            connect(b, &QToolButton::clicked, this, [this] {
+                // Show and expand the toolbox panel
+                ui->groupBox_2->show();
+                ui->groupBox_2->raise();
+                setToolBoxCollapsed(false);
+            });
         }
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
@@ -90,6 +100,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurZoneTampon();
     setupVecteurSelectionRayon();
     setupVecteurSelectionAttributs();
+    setupVecteurPlusPetitRectangle();
     setupVecteurRasteurisation();
 }
 
@@ -602,6 +613,21 @@ void MainWindow::setupVecteurSelectionAttributs() {
     });
 }
 
+void MainWindow::setupVecteurPlusPetitRectangle() {
+    vectPPRect = new BVPlusPetitRect(this);
+    vectPPRect->hide();
+    connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_5->itemText(index) == "Plus Petit Rectangle"){
+            vectPPRect->show();
+            vectPPRect->raise();
+            vectPPRect->activateWindow();
+        }
+        else{
+            vectPPRect->hide();
+        }
+    });
+}
+
 void MainWindow::setupVecteurRasteurisation() {
     vectRasteurisation = new BVRasteurisation(this);
     vectRasteurisation->hide();
@@ -616,6 +642,7 @@ void MainWindow::setupVecteurRasteurisation() {
         }
     });
 }
+
 
 // ------------------------------------------------------------------------------------------
 // Lien entre le backend (geoback) et l'interface

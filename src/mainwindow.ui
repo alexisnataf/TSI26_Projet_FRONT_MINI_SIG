@@ -340,6 +340,11 @@
                </item>
                <item>
                 <property name="text">
+                 <string>Plus Petit Rectangle</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
                  <string>Rasterisation</string>
                 </property>
                </item>
