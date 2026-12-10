@@ -54,9 +54,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
-    // Deuxième barre supérieure (icônes), juste sous la barre de menus
+    // Deuxième barre supérieure (icônes), juste sous la barre de menus,
+    // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
-    ui->verticalLayout_3->insertWidget(1, iconBar);
+    ui->horizontalLayout_2->insertWidget(0, iconBar, 1);
     setupLayerPanel();
     setupToolBox();
     setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
