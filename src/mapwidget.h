@@ -41,6 +41,7 @@ public:
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
+    void refresh();
 
     // --- Vue (utilisée par la barre inférieure) ---
     // Les coordonnées géographiques sont en WGS 84 (lat/lon) ; la carte, elle, travaille dans

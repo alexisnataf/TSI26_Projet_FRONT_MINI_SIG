@@ -61,6 +61,7 @@ private:
     void openAttributeTable(const QString& id);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
+    void onRefreshRequested();
     void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
     void setupRasterCalculator();
     void setupRasterSlope();
