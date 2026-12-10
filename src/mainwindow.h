@@ -29,6 +29,7 @@ class BVCentroides;
 class BVZoneTampon;
 class BVSelectionRayon;
 class BVSelectionAttributs;
+class BVPlusPetitRect;
 class BVRasteurisation;
 
 namespace Ui {
@@ -96,7 +97,7 @@ private:
     BVZoneTampon *vectZoneTampon = nullptr;
     BVSelectionRayon *vectSelectionRayon = nullptr;
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
-    BVIntersection *vectPPRect = nullptr;
+    BVPlusPetitRect *vectPPRect = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
