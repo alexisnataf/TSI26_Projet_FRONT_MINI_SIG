@@ -14,6 +14,10 @@
 
 #include "geoback/layer_manager.h"
 
+#include <QOpenGLWidget>
+#include <QOpenGLShaderProgram>
+#include <QOpenGLFunctions_3_3_Core> 
+#include <proj.h>
 class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
@@ -92,6 +96,7 @@ private:
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
 
+    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
     bool screenToWorld(double mx, double my, double& wx, double& wy) const;
     QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
@@ -127,6 +132,7 @@ private:
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
+    std::map<int, geoback::VectorData> m_projected;
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
