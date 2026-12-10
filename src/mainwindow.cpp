@@ -125,7 +125,7 @@ void MainWindow::setupImportFiles(){
     m_importPanel = new ImportFilesPanel(this);
     m_importPanel->hide();
 
-    // Pour Importer le fichier de sortie
+    // Import du fichier
     connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
             this, &MainWindow::importLayerFile);
 
@@ -481,6 +481,11 @@ void MainWindow::setupRasterLignesNiveau() {
 void MainWindow::setupVecteurIntersection() {
     vectIntersected = new BVIntersection(this);
     vectIntersected->hide();
+
+    // Import du fichier de sortie
+    connect(vectIntersected, &BVIntersection::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Intersection"){
             vectIntersected->show();
@@ -497,6 +502,11 @@ void MainWindow::setupVecteurIntersection() {
 void MainWindow::setupVecteurUniqueToMultiple() {
     vectUTM = new BVUniqueToMultiple(this);
     vectUTM->hide();
+
+    // Import du fichier de sortie
+    connect(vectUTM, &BVUniqueToMultiple::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "De morceaux multiples à morceau unique"){
             vectUTM->show();
@@ -512,6 +522,11 @@ void MainWindow::setupVecteurUniqueToMultiple() {
 void MainWindow::setupVecteurCentroides() {
     vectCentroides = new BVCentroides(this);
     vectCentroides->hide();
+
+    // Import du fichier de sortie
+    connect(vectCentroides, &BVCentroides::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Centroides"){
             vectCentroides->show();
@@ -527,6 +542,11 @@ void MainWindow::setupVecteurCentroides() {
 void MainWindow::setupVecteurZoneTampon() {
     vectZoneTampon = new BVZoneTampon(this);
     vectZoneTampon->hide();
+
+    // Import du fichier de sortie
+    connect(vectZoneTampon, &BVZoneTampon::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Zone Tampon"){
             vectZoneTampon->show();
@@ -573,6 +593,7 @@ void MainWindow::setupVecteurPlusPetitRectangle() {
     vectPPRect = new BVPlusPetitRect(this);
     vectPPRect->hide();
 
+    // Import du fichier de sortie
     connect(vectPPRect, &BVPlusPetitRect::layerFileSelected,
             this, &MainWindow::importLayerFile);
 

@@ -145,11 +145,9 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent): QMainWindow(parent){
             const geoback::LayerId idInput =
                 manager.importLayer(inputPath.toStdString());
             manager.rectangle(idInput, outputPath.toStdString());
-            qDebug() << "[6] Tout est OK, on émet";
-            // ... processing ...
-            qDebug() << "Émission depuis" << this;  // ← adresse mémoire
+
             Q_EMIT layerFileSelected(outputPath, false);
-            qDebug() << "[7] Signal émis";
+            
             QMessageBox::information(this, "PPRect",
                 "Le fichier du plus petit rectangle englobant a été créé.");
         } catch (const geoback::Error& error) {

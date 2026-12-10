@@ -143,6 +143,7 @@ BVCentroides::BVCentroides(QWidget *parent)
                     const geoback::LayerId id =
                         manager.importLayer(inputPath.toStdString());
                     manager.centroides(id, outputPath.toStdString());
+                    Q_EMIT layerFileSelected(outputPath, false);
                     QMessageBox::information(this, "Centroïdes",
                                              "Le fichier de centroïdes a été créé.");
                 } catch (const geoback::Error& error) {

@@ -18,8 +18,8 @@ class QDialogButtonBox;
 
 bool BVCexportShapefile(const QString &path);
 
-class BVCentroides : public QMainWindow
-{
+class BVCentroides : public QMainWindow{
+    Q_OBJECT
 public:
     explicit BVCentroides(QWidget *parent = nullptr);
 
@@ -39,8 +39,11 @@ private:
     QRadioButton *radioVecteur;
     QLineEdit *editVecteur;
     geoback::LayerManager manager;
-};
 
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
+};
 
 #endif // BOXVECTEURCentroides_H
 
