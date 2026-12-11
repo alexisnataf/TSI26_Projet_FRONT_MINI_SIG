@@ -2,9 +2,6 @@
 
 #include <QDebug>
 #include <QOpenGLShader>
-<<<<<<< HEAD
-#include "mapselection.h"
-=======
 #include <QOpenGLShaderProgram>
 
 #include <cstdint>
@@ -17,7 +14,8 @@
 #include <QtMath>
 
 #include <ogr_spatialref.h>
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
+
+#include "mapselection.h"
 
 #include <algorithm>
 #include <array>
@@ -38,12 +36,8 @@ flat out uint vFeatureId;
 flat out uint vSel;
 void main() {
     vFeatureId = aFeatureId;
-<<<<<<< HEAD
     vSel = aSel;
-    gl_Position = vec4((aPos.xy + uOffset) * uScale, 0.0, 1.0);
-=======
     gl_Position = uMvp * vec4(aPos.xy + uOffset, 0.0, 1.0);
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 }
 )";
 
@@ -56,13 +50,9 @@ uniform int uSelectedId;
 uniform int uIdentifiedId;
 uniform vec3 uColor;
 void main() {
-<<<<<<< HEAD
-    if (vSel != 0u || int(vFeatureId) == uSelectedId)
-=======
     if (int(vFeatureId) == uIdentifiedId)
         FragColor = vec4(1.0, 0.72, 0.72, 1.0);     // entité interrogée : rouge pâle
-    else if (int(vFeatureId) == uSelectedId)
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
+    else if (vSel != 0u || int(vFeatureId) == uSelectedId)
         FragColor = vec4(1.0, 0.85, 0.2, 1.0);
     else
         FragColor = vec4(uColor, 1.0);
@@ -113,23 +103,6 @@ static bool pointInTriangle(float px, float py,
     return !(hasNeg && hasPos);
 }
 
-<<<<<<< HEAD
-
-MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {
-    // La sélection par rectangle est entièrement gérée par MapSelection
-    m_selection = new MapSelection(this);
-    m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
-        screenToWorld(mx, my, wx, wy);
-    });
-    m_selection->setLayerProvider([this]() {
-        std::vector<MapSelection::LayerInput> layers;
-        for (const GpuLayer& l : m_layers)
-            layers.push_back({l.id, l.data, l.visible});
-        return layers;
-    });
-    connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
-    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
-=======
 // Champ de vue vertical de la caméra (visible seulement quand la carte est inclinée)
 static constexpr float FOV_DEG = 45.0f;
 // Mètres par pixel au niveau de zoom 0 (convention des tuiles web 256 px)
@@ -139,12 +112,25 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
 {
     setMouseTracking(true);     // coordonnées de la souris même sans clic
     setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
+
+    // Sélection par rectangle : toute la logique est dans MapSelection (mapselection.cpp)
+    m_selection = new MapSelection(this);
+    m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
+        return screenToWorld(mx, my, wx, wy);
+    });
+    m_selection->setLayerProvider([this]() {
+        std::vector<MapSelection::LayerInput> layers;
+        for (const GpuLayer& l : m_layers)
+            layers.push_back({l.id, l.data, l.visible});
+        return layers;
+    });
+    connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
+    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
 }
 
 void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
 {
     OGRCoordinateTransformation::DestroyCT(ct);
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 }
 
 MapWidget::~MapWidget() {
@@ -281,7 +267,7 @@ void MapWidget::setIdentifyMode(bool enabled)
 {
     m_identifyMode = enabled;
     // Interrogation : réticule ; sinon mode navigation : main ouverte
-    setCursor(enabled ? Qt::CrossCursor : Qt::OpenHandCursor);
+    setCursor(enabled || m_selection->isActive() ? Qt::CrossCursor : Qt::OpenHandCursor);
     // En quittant l'interrogation, la dernière entité interrogée n'est plus mise en évidence
     if (!enabled) clearIdentified();
 }
@@ -449,22 +435,16 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
-        if (!m_identifyMode) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
+        if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
     }
     m_selection->onMousePress(e);       // mode sélection : début du rectangle
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
-<<<<<<< HEAD
-    if (e->button() != Qt::LeftButton) return;
-    if (m_selection->onMouseRelease(e)) return;   // fin du rectangle de sélection
-
-    // Sélection de l'objet cliqué, en commençant par la couche du dessus
-=======
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
-    if (!m_identifyMode) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
+    if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
+    if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();
@@ -513,29 +493,20 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseMoveEvent(QMouseEvent* e) {
-<<<<<<< HEAD
-    if (!m_selection->onMouseMove(e)) {       // rectangle de sélection en cours : pas de déplacement
-        // Déplacement : clic gauche (hors mode sélection) ou clic molette
-        const bool pan = (e->buttons() & Qt::MiddleButton)
-                      || ((e->buttons() & Qt::LeftButton) && !m_selection->isActive());
-        if (pan) {
-            QPointF pos = e->localPos();
-            view.cx -= (pos.x() - lastPos.x()) * view.w / width();
-            view.cy += (pos.y() - lastPos.y()) * view.h / height();
-            update();
-=======
     const QPointF pos = e->localPos();
 
     // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
     // (fonctionne aussi carte tournée ou inclinée)
-    if (!m_identifyMode && (e->buttons() & Qt::LeftButton)) {
+    const bool rectangleInProgress = m_selection->onMouseMove(e);   // rectangle de sélection en cours
+    const bool dragLeft   = (e->buttons() & Qt::LeftButton) && !m_identifyMode && !m_selection->isActive();
+    const bool dragMiddle = (e->buttons() & Qt::MiddleButton);                 // molette : déplacement aussi en mode sélection
+    if (!rectangleInProgress && (dragLeft || dragMiddle)) {
         double x0, y0, x1, y1;
         if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
             screenToWorld(pos.x(), pos.y(), x1, y1)) {
             view.cx -= x1 - x0;
             view.cy -= y1 - y0;
             viewUpdated();
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
         }
     }
     lastPos = pos;
@@ -725,7 +696,6 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
     return -1;
 }
 
-<<<<<<< HEAD
 
 // ---------------------------------------------------------------- sélection par localisation
 // La logique est dans MapSelection ; MapWidget ne fait que relayer et mettre à jour le GPU.
@@ -733,7 +703,7 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
 void MapWidget::setSelectionMode(bool on)
 {
     m_selection->setActive(on);
-    setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
+    setCursor(on || m_identifyMode ? Qt::CrossCursor : Qt::OpenHandCursor);
 }
 
 bool MapWidget::selectionMode() const
@@ -773,7 +743,7 @@ void MapWidget::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, cons
     glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
     glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(flags.size()), flags.data());
 }
-=======
+
 int MapWidget::featureAt(const GpuLayer& l, double wx, double wy, double tolerance) const {
     if (!l.data) return -1;
 
@@ -1006,4 +976,3 @@ void MapWidget::drawIdentifiedOutline()
     glBindVertexArray(0);
     outlineProg.release();
 }
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d

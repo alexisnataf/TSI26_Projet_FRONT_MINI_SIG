@@ -18,19 +18,12 @@ IconBar::IconBar(QWidget *parent)
     addButton(QStringLiteral(":/img/add_layer.svg"), tr("Importer une couche"));
     addSeparator();
 
-<<<<<<< HEAD
-    // Sélection / interrogation
-    auto *selectButton = addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"),
-                                   /*placeholder=*/false);
-    selectButton->setCheckable(true);
-    connect(selectButton, &QToolButton::toggled, this, &IconBar::selectionToggled);
-=======
     // Navigation (mode par défaut) / sélection / interrogation
     addButton(QStringLiteral(":/img/hand.svg"), tr("Navigation"));
     addButton(QStringLiteral(":/img/select.svg"), tr("Sélection"));
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
     addButton(QStringLiteral(":/img/invert_select.svg"), tr("Inverser la sélection"));
     addButton(QStringLiteral(":/img/ask_layer.svg"), tr("Interroger une entité"));
+    addSeparator();
 
     // Outils et tables
     addButton(QStringLiteral(":/img/toolbox.svg"), tr("Toolbox"));
@@ -48,29 +41,19 @@ IconBar::IconBar(QWidget *parent)
     m_layout->addStretch(1);
 }
 
-<<<<<<< HEAD
-QToolButton *IconBar::addButton(const QString &iconPath, const QString &name, bool placeholder)
-=======
 void IconBar::addButton(const QString &iconPath, const QString &name, void (IconBar::*action)())
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 {
     auto *button = new QToolButton(this);
     button->setIcon(QIcon(iconPath));
     button->setIconSize(QSize(50, 50));
     button->setAutoRaise(true);
     button->setToolTip(name);
-<<<<<<< HEAD
-    if (placeholder)
-        connect(button, &QToolButton::clicked, this, [this, name] { notImplemented(name); });
-=======
     if (action) {
         connect(button, &QToolButton::clicked, this, action);
     } else {
         connect(button, &QToolButton::clicked, this, [this, name] { notImplemented(name); });
     }
->>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
     m_layout->addWidget(button);
-    return button;
 }
 
 void IconBar::addSeparator()
