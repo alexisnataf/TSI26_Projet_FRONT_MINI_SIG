@@ -8,7 +8,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLineEdit>
-
+#include "geoback/layer_manager.h"
 
 class QGroupBox;
 class QLineEdit;
@@ -18,8 +18,8 @@ class QDialogButtonBox;
 
 bool BVIexportShapefile(const QString &path);
 
-class BVIntersection : public QMainWindow
-{
+class BVIntersection : public QMainWindow{
+    Q_OBJECT
 public:
     explicit BVIntersection(QWidget *parent = nullptr);
 
@@ -27,6 +27,7 @@ private:
     void browse();
     void doExport();
     void browseVecteurFiles();
+    void browseIntersectedFiles();
 
     QLineEdit *m_lineEditDirectory;
     QToolButton *m_toolButtonBrowse;
@@ -39,8 +40,12 @@ private:
     QRadioButton *radioVecteur;
     QLineEdit *editVecteur;
     QLineEdit *editIntersected;
-};
+    geoback::LayerManager manager;
 
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
+};
 
 #endif // BOXVECTEURIntersection_H
 

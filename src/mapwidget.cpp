@@ -2,11 +2,27 @@
 
 #include <QDebug>
 #include <QOpenGLShader>
+<<<<<<< HEAD
 #include "mapselection.h"
+=======
+#include <QOpenGLShaderProgram>
+
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <vector>
+#include <proj.h>
+#include <ogrsf_frmts.h>
+#include <QVector4D>
+#include <QtMath>
+
+#include <ogr_spatialref.h>
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 
 #include <algorithm>
+#include <array>
+#include <map>
 #include <cmath>
-#include <cstdint>
 
 // --- Shaders ---
 // Les sommets du backend sont recentrés sur l'origine de leur couche : le décalage
@@ -17,13 +33,17 @@ layout(location = 0) in vec3 aPos;
 layout(location = 1) in uint aFeatureId;
 layout(location = 2) in uint aSel;
 uniform vec2 uOffset;
-uniform vec2 uScale;
+uniform mat4 uMvp;      // rotation + échelle + inclinaison (perspective), relatif au centre de la vue
 flat out uint vFeatureId;
 flat out uint vSel;
 void main() {
     vFeatureId = aFeatureId;
+<<<<<<< HEAD
     vSel = aSel;
     gl_Position = vec4((aPos.xy + uOffset) * uScale, 0.0, 1.0);
+=======
+    gl_Position = uMvp * vec4(aPos.xy + uOffset, 0.0, 1.0);
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 }
 )";
 
@@ -33,12 +53,50 @@ flat in uint vFeatureId;
 flat in uint vSel;
 out vec4 FragColor;
 uniform int uSelectedId;
+uniform int uIdentifiedId;
 uniform vec3 uColor;
 void main() {
+<<<<<<< HEAD
     if (vSel != 0u || int(vFeatureId) == uSelectedId)
+=======
+    if (int(vFeatureId) == uIdentifiedId)
+        FragColor = vec4(1.0, 0.72, 0.72, 1.0);     // entité interrogée : rouge pâle
+    else if (int(vFeatureId) == uSelectedId)
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
         FragColor = vec4(1.0, 0.85, 0.2, 1.0);
     else
         FragColor = vec4(uColor, 1.0);
+}
+)";
+
+// Contour pointillé : chaque fragment mesure sa distance (en pixels) à l'extrémité du segment
+// et on supprime un tiret sur deux
+static const char* outline_vs_src = R"(
+#version 330 core
+layout(location = 0) in vec3 aPos;
+uniform vec2 uOffset;
+uniform mat4 uMvp;
+uniform vec2 uViewport;     // taille de la vue en pixels
+noperspective out vec2 vPixel;
+flat out vec2 vStart;
+void main() {
+    vec4 p = uMvp * vec4(aPos.xy + uOffset, 0.0, 1.0);
+    gl_Position = p;
+    vec2 pixel = (p.xy / p.w * 0.5 + 0.5) * uViewport;
+    vPixel = pixel;
+    vStart = pixel;         // « flat » : valeur d'une seule extrémité pour tout le segment
+}
+)";
+
+static const char* outline_fs_src = R"(
+#version 330 core
+noperspective in vec2 vPixel;
+flat in vec2 vStart;
+uniform vec3 uColor;
+out vec4 FragColor;
+void main() {
+    if (mod(length(vPixel - vStart), 10.0) > 6.0) discard;   // tirets de 6 px, espaces de 4 px
+    FragColor = vec4(uColor, 1.0);
 }
 )";
 
@@ -55,6 +113,7 @@ static bool pointInTriangle(float px, float py,
     return !(hasNeg && hasPos);
 }
 
+<<<<<<< HEAD
 
 MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {
     // La sélection par rectangle est entièrement gérée par MapSelection
@@ -70,18 +129,41 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent) {
     });
     connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
     connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
+=======
+// Champ de vue vertical de la caméra (visible seulement quand la carte est inclinée)
+static constexpr float FOV_DEG = 45.0f;
+// Mètres par pixel au niveau de zoom 0 (convention des tuiles web 256 px)
+static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
+
+MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
+{
+    setMouseTracking(true);     // coordonnées de la souris même sans clic
+    setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
+}
+
+void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
+{
+    OGRCoordinateTransformation::DestroyCT(ct);
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
 }
 
 MapWidget::~MapWidget() {
     if (!isValid()) return;           // contexte jamais créé : rien à libérer
     makeCurrent();
     for (GpuLayer& l : m_layers) freeLayer(l);
+    freeMesh(m_outline);
     doneCurrent();
 }
 
 void MapWidget::initializeGL()
 {
-    initializeOpenGLFunctions();
+    if (!initializeOpenGLFunctions()) {
+        qWarning() << "OpenGL 3.3 core indisponible :" << context()->format();
+        return;
+    }
+    // glGetString peut renvoyer nullptr : l'envoyer tel quel dans std::cout bloque toute sortie suivante
+    const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    qDebug() << "GL:" << (version ? version : "inconnue");
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
@@ -97,9 +179,22 @@ void MapWidget::initializeGL()
     }
 
     uOffset     = prog.uniformLocation("uOffset");
-    uScale      = prog.uniformLocation("uScale");
+    uMvp        = prog.uniformLocation("uMvp");
     uSelectedId = prog.uniformLocation("uSelectedId");
+    uIdentifiedId = prog.uniformLocation("uIdentifiedId");
     uColor      = prog.uniformLocation("uColor");
+
+    // Programme du contour pointillé (facultatif : sans lui, seul le remplissage est mis en évidence)
+    if (outlineProg.addShaderFromSourceCode(QOpenGLShader::Vertex, outline_vs_src) &&
+        outlineProg.addShaderFromSourceCode(QOpenGLShader::Fragment, outline_fs_src) &&
+        outlineProg.link()) {
+        uOlOffset   = outlineProg.uniformLocation("uOffset");
+        uOlMvp      = outlineProg.uniformLocation("uMvp");
+        uOlViewport = outlineProg.uniformLocation("uViewport");
+        uOlColor    = outlineProg.uniformLocation("uColor");
+    } else {
+        qWarning() << "Contour d'interrogation :" << outlineProg.log();
+    }
 
     // Couches arrivées avant la création du contexte OpenGL (ex. couche de départ)
     for (GpuLayer& l : m_layers)
@@ -115,33 +210,44 @@ MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
     return nullptr;
 }
 
-void MapWidget::addLayer(geoback::LayerId id)
-{
+void MapWidget::addLayer(geoback::LayerId id){
     if (!m_backend || find(id)) return;
 
     GpuLayer layer;
     layer.id = id;
+
     try {
-        layer.data = &m_backend->getVectorData(id);
+        m_projected[id] = m_backend->getVectorData(id); // on récup les data
+
+        OGRSpatialReference srs;
+        srs.importFromWkt(m_projected[id].crsWkt.c_str());
+        int epsg = srs.GetEPSGGeogCS();
+        if (epsg == 0) throw geoback::Error("EPSG inconnu");
+        // on reprojette
+        reproj_crs(id, ("EPSG:" + std::to_string(epsg)).c_str(), "EPSG:2154");
+
     } catch (const geoback::Error& e) {
         qWarning() << "Couche non affichable :" << e.what();
         return;
     }
 
-    // Une couleur par couche, pour les distinguer (la symbologie pourra la remplacer)
+    layer.data = &m_projected[id]; 
+
+    // couleur
     static const float palette[][3] = {
         {0.30f, 0.30f, 0.80f}, {0.20f, 0.65f, 0.35f}, {0.85f, 0.40f, 0.20f},
         {0.60f, 0.30f, 0.70f}, {0.80f, 0.70f, 0.20f}};
     const float* c = palette[id % 5];
     std::copy(c, c + 3, layer.color);
 
+    if (m_layers.empty()) setMapCrs(layer.data->crsWkt);   // la première couche fixe le système
     m_layers.push_back(layer);                    // la nouvelle couche est au-dessus des autres
     if (isValid()) {
         makeCurrent();
         upload(m_layers.back());
         doneCurrent();
     }
-    if (m_layers.size() == 1) zoomToLayer(id);    // première couche : on cadre dessus
+    if (m_layers.size() == 1) zoomToLayer(id);
     update();
 }
 
@@ -157,6 +263,7 @@ void MapWidget::removeLayer(geoback::LayerId id)
         m_layers.erase(it);
         m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
+        if (m_identifiedLayer == id) clearIdentified();
         update();
         return;
     }
@@ -168,6 +275,15 @@ void MapWidget::setLayerVisible(geoback::LayerId id, bool visible)
         l->visible = visible;
         update();
     }
+}
+
+void MapWidget::setIdentifyMode(bool enabled)
+{
+    m_identifyMode = enabled;
+    // Interrogation : réticule ; sinon mode navigation : main ouverte
+    setCursor(enabled ? Qt::CrossCursor : Qt::OpenHandCursor);
+    // En quittant l'interrogation, la dernière entité interrogée n'est plus mise en évidence
+    if (!enabled) clearIdentified();
 }
 
 void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
@@ -200,7 +316,7 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
     view.cy = (e[1] + e[3]) / 2.0;
     view.w = w * 1.05;               // petite marge autour de la couche
     view.h = h * 1.05;
-    update();
+    viewUpdated();
 }
 
 // ---------------------------------------------------------------- GPU
@@ -208,6 +324,7 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
 void MapWidget::upload(GpuLayer& l)
 {
     if (!l.data) return;
+
     uploadMesh(l.polygons, l.data->polygons, GL_TRIANGLES);
     uploadMesh(l.lines,    l.data->lines,    GL_LINES);
     uploadMesh(l.points,   l.data->points,   GL_POINTS);
@@ -295,7 +412,7 @@ void MapWidget::paintGL() {
     if (m_layers.empty() || !prog.isLinked()) return;
 
     prog.bind();
-    glUniform2f(uScale, static_cast<float>(2.0 / view.w), static_cast<float>(2.0 / view.h));
+    prog.setUniformValue(uMvp, viewMatrix());
     glPointSize(6.0f);
 
     for (const GpuLayer& l : m_layers) {               // du dessous vers le dessus
@@ -307,6 +424,7 @@ void MapWidget::paintGL() {
                     static_cast<float>(l.data->origin[1] - view.cy));
         glUniform3f(uColor, l.color[0], l.color[1], l.color[2]);
         glUniform1i(uSelectedId, l.id == selectedLayer ? selectedId : -1);
+        glUniform1i(uIdentifiedId, l.id == m_identifiedLayer ? m_identifiedId : -1);
 
         drawMesh(l.polygons);
         drawMesh(l.lines);
@@ -314,11 +432,14 @@ void MapWidget::paintGL() {
     }
     glBindVertexArray(0);
     prog.release();
+
+    drawIdentifiedOutline();     // par-dessus toutes les couches
 }
 
 void MapWidget::resizeGL(int w, int h) {
     if (h <= 0 || view.h <= 0.0) return;
     view.w = view.h * static_cast<double>(w) / static_cast<double>(h);
+    emit viewChanged();
 }
 
 // ---------------------------------------------------------------- souris
@@ -328,22 +449,58 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
+        if (!m_identifyMode) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
     }
     m_selection->onMousePress(e);       // mode sélection : début du rectangle
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
+<<<<<<< HEAD
     if (e->button() != Qt::LeftButton) return;
     if (m_selection->onMouseRelease(e)) return;   // fin du rectangle de sélection
 
     // Sélection de l'objet cliqué, en commençant par la couche du dessus
+=======
+    // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
+    if (e->button() != Qt::LeftButton) return;
+    if (!m_identifyMode) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();
     if (dx * dx + dy * dy < CLICK_THRESHOLD * CLICK_THRESHOLD) {
         double wx, wy;
-        screenToWorld(pos.x(), pos.y(), wx, wy);
+        if (!screenToWorld(pos.x(), pos.y(), wx, wy)) return;
 
+        if (m_identifyMode) {
+            double tolerance = 0.0;
+            constexpr double hitTolerancePixels = 7.0;
+            const QPointF samples[] = {
+                pos + QPointF(hitTolerancePixels, 0.0),
+                pos - QPointF(hitTolerancePixels, 0.0),
+                pos + QPointF(0.0, hitTolerancePixels),
+                pos - QPointF(0.0, hitTolerancePixels)
+            };
+            for (const QPointF& sample : samples) {
+                double sx, sy;
+                if (screenToWorld(sample.x(), sample.y(), sx, sy))
+                    tolerance = std::max(tolerance, std::hypot(sx - wx, sy - wy));
+            }
+
+            clearIdentified();
+            for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
+                if (!it->visible) continue;
+                const int feature = featureAt(*it, wx, wy, tolerance);
+                if (feature >= 0) {
+                    setIdentified(it->id, feature);
+                    emit featureIdentified(it->id, feature);
+                    break;
+                }
+            }
+            return;
+        }
+
+        // Sélection normale de l'objet cliqué, en commençant par la couche du dessus
         selectedLayer = geoback::InvalidLayerId;
         selectedId = -1;
         for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
@@ -356,6 +513,7 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseMoveEvent(QMouseEvent* e) {
+<<<<<<< HEAD
     if (!m_selection->onMouseMove(e)) {       // rectangle de sélection en cours : pas de déplacement
         // Déplacement : clic gauche (hors mode sélection) ou clic molette
         const bool pan = (e->buttons() & Qt::MiddleButton)
@@ -365,28 +523,183 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
             view.cx -= (pos.x() - lastPos.x()) * view.w / width();
             view.cy += (pos.y() - lastPos.y()) * view.h / height();
             update();
+=======
+    const QPointF pos = e->localPos();
+
+    // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
+    // (fonctionne aussi carte tournée ou inclinée)
+    if (!m_identifyMode && (e->buttons() & Qt::LeftButton)) {
+        double x0, y0, x1, y1;
+        if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
+            screenToWorld(pos.x(), pos.y(), x1, y1)) {
+            view.cx -= x1 - x0;
+            view.cy -= y1 - y0;
+            viewUpdated();
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d
         }
     }
-    lastPos = e->localPos();
+    lastPos = pos;
+
+    const QGeoCoordinate c = toCoordinate(pos);
+    if (c.isValid()) emit mouseCoordinateChanged(c.latitude(), c.longitude());
 }
 
 void MapWidget::wheelEvent(QWheelEvent* e) {
     const double factor = std::pow(0.9985, static_cast<double>(e->angleDelta().y()));
     view.w *= factor;
     view.h *= factor;
-    update();
+    viewUpdated();
 }
 
-void MapWidget::screenToWorld(double mx, double my, double& wx, double& wy) const {
-    // Pixel écran -> coordonnées réelles
-    const double ndcX = 2.0 * mx / width() - 1.0;
-    const double ndcY = 1.0 - 2.0 * my / height();
-    wx = view.cx + ndcX * (view.w * 0.5);
-    wy = view.cy + ndcY * (view.h * 0.5);
+// ---------------------------------------------------------------- vue
+
+QMatrix4x4 MapWidget::viewMatrix() const
+{
+    // Coordonnées relatives au centre de la vue -> NDC :
+    // rotation (bearing), échelle (vue -> [-1, 1]), inclinaison, puis perspective.
+    // Sans inclinaison, la caméra est placée de sorte que la vue remplisse exactement l'écran.
+    const float dist = 1.0f / std::tan(qDegreesToRadians(FOV_DEG / 2.0f));
+    QMatrix4x4 m;
+    m.perspective(FOV_DEG, 1.0f, 0.01f, 1000.0f);
+    m.translate(0.0f, 0.0f, -dist);
+    m.rotate(static_cast<float>(-m_tilt), 1.0f, 0.0f, 0.0f);
+    m.scale(static_cast<float>(2.0 / view.w), static_cast<float>(2.0 / view.h),
+            static_cast<float>(2.0 / view.h));
+    m.rotate(static_cast<float>(m_bearing), 0.0f, 0.0f, 1.0f);
+    return m;
+}
+
+bool MapWidget::screenToWorld(double mx, double my, double& wx, double& wy) const {
+    // Pixel écran -> coordonnées réelles : on lance un rayon et on l'intersecte avec le plan z = 0
+    if (width() <= 0 || height() <= 0) return false;
+    const float ndcX = static_cast<float>(2.0 * mx / width() - 1.0);
+    const float ndcY = static_cast<float>(1.0 - 2.0 * my / height());
+
+    bool invertible = false;
+    const QMatrix4x4 inv = viewMatrix().inverted(&invertible);
+    if (!invertible) return false;
+
+    QVector4D n = inv * QVector4D(ndcX, ndcY, -1.0f, 1.0f);    // plan proche
+    QVector4D f = inv * QVector4D(ndcX, ndcY,  1.0f, 1.0f);    // plan lointain
+    if (n.w() == 0.0f || f.w() == 0.0f) return false;
+    n /= n.w();
+    f /= f.w();
+
+    const double dz = static_cast<double>(n.z()) - f.z();
+    if (std::abs(dz) < 1e-12) return false;
+    const double t = n.z() / dz;
+    if (t < 0.0) return false;                                  // au-dessus de l'horizon
+
+    wx = view.cx + n.x() + t * (static_cast<double>(f.x()) - n.x());
+    wy = view.cy + n.y() + t * (static_cast<double>(f.y()) - n.y());
+    return true;
+}
+
+void MapWidget::viewUpdated()
+{
+    update();
+    emit viewChanged();
+}
+
+void MapWidget::setBearing(double degrees)
+{
+    degrees = std::fmod(degrees, 360.0);
+    if (degrees < 0.0) degrees += 360.0;
+    if (degrees == m_bearing) return;
+    m_bearing = degrees;
+    viewUpdated();
+}
+
+void MapWidget::setTilt(double degrees)
+{
+    degrees = std::clamp(degrees, MinTilt, MaxTilt);
+    if (degrees == m_tilt) return;
+    m_tilt = degrees;
+    viewUpdated();
+}
+
+double MapWidget::zoomLevel() const
+{
+    if (width() <= 0 || view.w <= 0.0) return MinZoomLevel;
+    const double metersPerPixel = view.w / width() * m_metersPerUnit;
+    return std::clamp(std::log2(ZOOM0_RESOLUTION / metersPerPixel), MinZoomLevel, MaxZoomLevel);
+}
+
+void MapWidget::setZoomLevel(double level)
+{
+    if (width() <= 0 || height() <= 0) return;
+    level = std::clamp(level, MinZoomLevel, MaxZoomLevel);
+    if (std::abs(level - zoomLevel()) < 1e-9) return;
+    const double metersPerPixel = ZOOM0_RESOLUTION / std::pow(2.0, level);
+    view.w = metersPerPixel / m_metersPerUnit * width();
+    view.h = view.w * height() / width();
+    viewUpdated();
+}
+
+QGeoCoordinate MapWidget::center() const
+{
+    double lat, lon;
+    if (!mapToGeo(view.cx, view.cy, lat, lon)) return {};
+    return QGeoCoordinate(lat, lon);
+}
+
+void MapWidget::setCenter(const QGeoCoordinate& c)
+{
+    double x, y;
+    if (!c.isValid() || !geoToMap(c.latitude(), c.longitude(), x, y)) return;
+    view.cx = x;
+    view.cy = y;
+    viewUpdated();
+}
+
+QGeoCoordinate MapWidget::toCoordinate(const QPointF& pixel) const
+{
+    double x, y, lat, lon;
+    if (!screenToWorld(pixel.x(), pixel.y(), x, y) || !mapToGeo(x, y, lat, lon)) return {};
+    return QGeoCoordinate(lat, lon);
+}
+
+// ---------------------------------------------------------------- système de coordonnées
+
+void MapWidget::setMapCrs(const std::string& wkt)
+{
+    m_toWgs84.reset();
+    m_fromWgs84.reset();
+    m_metersPerUnit = 111319.49079327357;          // inconnu : on suppose des degrés lon/lat
+    if (wkt.empty()) return;
+
+    OGRSpatialReference src, wgs84;
+    if (src.importFromWkt(wkt.c_str()) != OGRERR_NONE) {
+        qWarning() << "Système de coordonnées illisible : la carte est supposée en lon/lat";
+        return;
+    }
+    wgs84.SetWellKnownGeogCS("WGS84");
+    // x = longitude, y = latitude, quel que soit l'ordre officiel des axes
+    src.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+    wgs84.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+    m_metersPerUnit = src.IsGeographic() ? 111319.49079327357 : src.GetLinearUnits();
+    m_toWgs84.reset(OGRCreateCoordinateTransformation(&src, &wgs84));
+    m_fromWgs84.reset(OGRCreateCoordinateTransformation(&wgs84, &src));
+}
+
+bool MapWidget::mapToGeo(double x, double y, double& lat, double& lon) const
+{
+    if (m_toWgs84 && !m_toWgs84->Transform(1, &x, &y)) return false;
+    lon = x;
+    lat = y;
+    return lat >= -90.0 && lat <= 90.0;
+}
+
+bool MapWidget::geoToMap(double lat, double lon, double& x, double& y) const
+{
+    x = lon;
+    y = lat;
+    return !m_fromWgs84 || m_fromWgs84->Transform(1, &x, &y);
 }
 
 int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
-    // Numéro de l'objet de la couche sous le point (coordonnées réelles), -1 si aucun
+    // Les triangles sont dessinés dans l'ordre des indices : le dernier est visuellement au-dessus.
     if (!l.data) return -1;
     const auto& verts   = l.data->polygons.vertices;
     const auto& indices = l.data->polygons.indices;
@@ -396,17 +709,23 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
     const float px = static_cast<float>(wx - l.data->origin[0]);
     const float py = static_cast<float>(wy - l.data->origin[1]);
 
-    for (size_t i = 0; i + 2 < indices.size(); i += 3) {
-        auto i0 = indices[i], i1 = indices[i+1], i2 = indices[i+2];
+    for (size_t i = indices.size() - (indices.size() % 3); i >= 3; i -= 3) {
+        const size_t triangle = i - 3;
+        const auto i0 = indices[triangle];
+        const auto i1 = indices[triangle + 1];
+        const auto i2 = indices[triangle + 2];
+        if (i0 * 3 + 1 >= verts.size() || i1 * 3 + 1 >= verts.size() ||
+            i2 * 3 + 1 >= verts.size()) continue;
         float ax = verts[i0*3], ay = verts[i0*3+1];
         float bx = verts[i1*3], by = verts[i1*3+1];
         float cx = verts[i2*3], cy = verts[i2*3+1];
-        if (pointInTriangle(px, py, ax, ay, bx, by, cx, cy))
-            return i0 < featIds.size() ? static_cast<int>(featIds[i0]) : 0;
+        if (pointInTriangle(px, py, ax, ay, bx, by, cx, cy) && i0 < featIds.size())
+            return static_cast<int>(featIds[i0]);
     }
     return -1;
 }
 
+<<<<<<< HEAD
 
 // ---------------------------------------------------------------- sélection par localisation
 // La logique est dans MapSelection ; MapWidget ne fait que relayer et mettre à jour le GPU.
@@ -454,3 +773,237 @@ void MapWidget::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, cons
     glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
     glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(flags.size()), flags.data());
 }
+=======
+int MapWidget::featureAt(const GpuLayer& l, double wx, double wy, double tolerance) const {
+    if (!l.data) return -1;
+
+    const float px = static_cast<float>(wx - l.data->origin[0]);
+    const float py = static_cast<float>(wy - l.data->origin[1]);
+    const float toleranceSquared = static_cast<float>(tolerance * tolerance);
+
+    const auto& points = l.data->points;
+    float bestDistanceSquared = toleranceSquared;
+    int bestFeature = -1;
+    for (const std::uint32_t index : points.indices) {
+        const std::size_t vertex = static_cast<std::size_t>(index) * 3;
+        if (vertex + 1 >= points.vertices.size() || index >= points.featureIds.size()) continue;
+        const float dx = px - points.vertices[vertex];
+        const float dy = py - points.vertices[vertex + 1];
+        const float distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared <= bestDistanceSquared) {
+            bestDistanceSquared = distanceSquared;
+            bestFeature = static_cast<int>(points.featureIds[index]);
+        }
+    }
+    if (bestFeature >= 0) return bestFeature;
+
+    const auto& lines = l.data->lines;
+    bestDistanceSquared = toleranceSquared;
+    for (std::size_t i = 0; i + 1 < lines.indices.size(); i += 2) {
+        const std::uint32_t first = lines.indices[i];
+        const std::uint32_t second = lines.indices[i + 1];
+        const std::size_t a = static_cast<std::size_t>(first) * 3;
+        const std::size_t b = static_cast<std::size_t>(second) * 3;
+        if (a + 1 >= lines.vertices.size() || b + 1 >= lines.vertices.size() ||
+            first >= lines.featureIds.size()) continue;
+
+        const float ax = lines.vertices[a];
+        const float ay = lines.vertices[a + 1];
+        const float vx = lines.vertices[b] - ax;
+        const float vy = lines.vertices[b + 1] - ay;
+        const float lengthSquared = vx * vx + vy * vy;
+        const float projection = lengthSquared > 0.0f
+                                     ? std::clamp(((px - ax) * vx + (py - ay) * vy) /
+                                                      lengthSquared,
+                                                  0.0f, 1.0f)
+                                     : 0.0f;
+        const float dx = px - (ax + projection * vx);
+        const float dy = py - (ay + projection * vy);
+        const float distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared <= bestDistanceSquared) {
+            bestDistanceSquared = distanceSquared;
+            bestFeature = static_cast<int>(lines.featureIds[first]);
+        }
+    }
+    if (bestFeature >= 0) return bestFeature;
+
+    return polygonAt(l, wx, wy);
+}
+
+// --- Gestion du CRS ---
+
+// Reprojection des sommets du fichier
+void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
+    if (fromCRS != toCRS){
+        PJ_CONTEXT *ctx = proj_context_create();
+        PJ *pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
+        if (!pipe) { proj_context_destroy(ctx); return; }
+        // Pour normaliser Lon/Lat -> Lat/Lon sinon on a la carte à l'envers
+        PJ *pipeXY = proj_normalize_for_visualization(ctx, pipe);
+
+        // Les "data" projettées (on les stocke à côté)
+        auto& d = m_projected[id];
+
+        // Projette (coordonnées réelles = vertex + origin)
+        auto reproj = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                double x = v[i]   + d.origin[0];
+                double y = v[i+1] + d.origin[1];
+                double z = v[i+2] + d.origin[2];
+                PJ_COORD c = proj_coord(x, y, z, 0.0);
+                c = proj_trans(pipeXY, PJ_FWD, c);
+                v[i]   = (float)c.xyzt.x;
+                v[i+1] = (float)c.xyzt.y;
+                v[i+2] = (float)c.xyzt.z;
+            }
+        };
+
+        reproj(d.polygons.vertices);
+        reproj(d.lines.vertices);
+        reproj(d.points.vertices);
+
+        int epsgCode = atoi(toCRS + 5);  // on garde que les chiffres
+        OGRSpatialReference outSrs;
+        outSrs.importFromEPSG(epsgCode);
+        char* wkt = nullptr;
+        outSrs.exportToWkt(&wkt);
+        d.crsWkt = wkt ? std::string(wkt) : ""; // crsWkt ne prend que sous la forme wkt donc on convertit
+        CPLFree(wkt);
+
+        // Recalcule extent
+        double minX = 1e18, minY = 1e18, maxX = -1e18, maxY = -1e18;
+        auto bbox = [&](const std::vector<float>& v) {
+            for (size_t i = 0; i + 1 < v.size(); i += 3) {
+                minX = std::min(minX, (double)v[i]);
+                maxX = std::max(maxX, (double)v[i]);
+                minY = std::min(minY, (double)v[i+1]);
+                maxY = std::max(maxY, (double)v[i+1]);
+            }
+        };
+        bbox(d.polygons.vertices);
+        bbox(d.lines.vertices);
+        bbox(d.points.vertices);
+
+        // Met à jour origin, halfWidth, halfHeight, extent
+        d.origin[0] = (minX + maxX) / 2.0;
+        d.origin[1] = (minY + maxY) / 2.0;
+        d.origin[2] = 0.0;
+        d.halfWidth  = (float)((maxX - minX) / 2.0);
+        d.halfHeight = (float)((maxY - minY) / 2.0);
+        d.extent[0] = minX; d.extent[1] = minY;
+        d.extent[2] = maxX; d.extent[3] = maxY;
+
+        // Recentre les vertices (soustrait origin)
+        auto recenter = [&](std::vector<float>& v) {
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                v[i]   -= (float)d.origin[0];
+                v[i+1] -= (float)d.origin[1];
+                v[i+2] -= (float)d.origin[2];
+            }
+        };
+        recenter(d.polygons.vertices);
+        recenter(d.lines.vertices);
+        recenter(d.points.vertices);
+
+        proj_destroy(pipe);
+        proj_destroy(pipeXY); 
+        proj_context_destroy(ctx);
+
+    }
+}   
+
+// ---------------------------------------------------------------- entité interrogée
+
+void MapWidget::setIdentified(geoback::LayerId layer, int featureId)
+{
+    m_identifiedLayer = layer;
+    m_identifiedId = featureId;
+    buildIdentifiedOutline();
+    update();
+}
+
+void MapWidget::clearIdentified()
+{
+    if (m_identifiedLayer == geoback::InvalidLayerId && m_outlineVertices.empty()) return;
+    m_identifiedLayer = geoback::InvalidLayerId;
+    m_identifiedId = -1;
+    m_outlineVertices.clear();
+    m_outlineDirty = true;      // le tampon GPU sera vidé au prochain dessin
+    update();
+}
+
+// Le backend ne fournit que des triangles : le contour d'un polygone est formé des arêtes
+// qui n'appartiennent qu'à un seul de ses triangles (les arêtes internes sont partagées).
+void MapWidget::buildIdentifiedOutline()
+{
+    m_outlineVertices.clear();
+    m_outlineDirty = true;
+
+    const GpuLayer* layer = find(m_identifiedLayer);
+    if (!layer || !layer->data) return;
+    const geoback::Mesh& m = layer->data->polygons;
+    const auto& v = m.vertices;
+    const auto& idx = m.indices;
+    const auto& ids = m.featureIds;
+
+    // Arête repérée par ses deux extrémités (x, y), rangées dans un ordre fixe
+    std::map<std::array<float, 4>, int> edges;
+    for (size_t i = 0; i + 2 < idx.size(); i += 3) {
+        const std::uint32_t first = idx[i];
+        if (first >= ids.size() || static_cast<int>(ids[first]) != m_identifiedId) continue;
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t a = idx[i + k], b = idx[i + (k + 1) % 3];
+            if (3 * std::max(a, b) + 1 >= v.size()) continue;
+            std::pair<float, float> pa{v[3 * a], v[3 * a + 1]}, pb{v[3 * b], v[3 * b + 1]};
+            if (pb < pa) std::swap(pa, pb);
+            ++edges[{pa.first, pa.second, pb.first, pb.second}];
+        }
+    }
+    for (const auto& e : edges) {
+        if (e.second != 1) continue;   // arête interne
+        const auto& k = e.first;
+        m_outlineVertices.insert(m_outlineVertices.end(), {k[0], k[1], 0.0f, k[2], k[3], 0.0f});
+    }
+}
+
+void MapWidget::drawIdentifiedOutline()
+{
+    // Contexte courant ici : on (re)crée le tampon du contour s'il a changé
+    if (m_outlineDirty) {
+        freeMesh(m_outline);
+        if (!m_outlineVertices.empty()) {
+            glGenVertexArrays(1, &m_outline.vao);
+            glGenBuffers(1, &m_outline.vboPos);
+            glBindVertexArray(m_outline.vao);
+            glBindBuffer(GL_ARRAY_BUFFER, m_outline.vboPos);
+            glBufferData(GL_ARRAY_BUFFER, m_outlineVertices.size() * sizeof(float),
+                         m_outlineVertices.data(), GL_STATIC_DRAW);
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(0);
+            glBindVertexArray(0);
+            m_outline.indexCount = static_cast<GLsizei>(m_outlineVertices.size() / 3);
+            m_outline.mode = GL_LINES;
+        }
+        m_outlineDirty = false;
+    }
+
+    const GpuLayer* layer = find(m_identifiedLayer);
+    if (!m_outline.vao || !layer || !layer->visible || !layer->data || !outlineProg.isLinked())
+        return;
+
+    const float dpr = static_cast<float>(devicePixelRatioF());
+    outlineProg.bind();
+    outlineProg.setUniformValue(uOlMvp, viewMatrix());
+    glUniform2f(uOlOffset,
+                static_cast<float>(layer->data->origin[0] - view.cx),
+                static_cast<float>(layer->data->origin[1] - view.cy));
+    glUniform2f(uOlViewport, width() * dpr, height() * dpr);
+    glUniform3f(uOlColor, 0.75f, 0.05f, 0.05f);        // rouge plus foncé
+    glBindVertexArray(m_outline.vao);
+    glLineWidth(2.0f);       // ignoré si le pilote ne gère que 1 px
+    glDrawArrays(GL_LINES, 0, m_outline.indexCount);
+    glLineWidth(1.0f);
+    glBindVertexArray(0);
+    outlineProg.release();
+}
+>>>>>>> b63049b430485fe2fc4eb1bbff08ec2db76d4c8d

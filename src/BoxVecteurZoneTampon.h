@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLineEdit>
+#include "geoback/layer_manager.h"
 
 
 class QGroupBox;
@@ -18,8 +19,8 @@ class QDialogButtonBox;
 
 bool BVZTexportShapefile(const QString &path);
 
-class BVZoneTampon : public QMainWindow
-{
+class BVZoneTampon : public QMainWindow{
+    Q_OBJECT
 public:
     explicit BVZoneTampon(QWidget *parent = nullptr);
 
@@ -38,7 +39,13 @@ private:
     QString Vecteurfile;
     QRadioButton *radioVecteur;
     QLineEdit *editVecteur;
+    geoback::LayerManager manager;
+
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
 };
+
 
 
 #endif // BOXVECTEURZoneTampon_H

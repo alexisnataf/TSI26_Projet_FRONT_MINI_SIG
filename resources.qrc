@@ -3,6 +3,7 @@
     <qresource prefix="/">
         <file>img/save.svg</file>
         <file>img/add_layer.svg</file>
+        <file>img/hand.svg</file>
         <file>img/select.svg</file>
         <file>img/invert_select.svg</file>
         <file>img/ask_layer.svg</file>

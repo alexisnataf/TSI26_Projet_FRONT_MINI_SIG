@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QGeoCoordinate>
+#include <QMatrix4x4>
 #include <QMouseEvent>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
@@ -7,9 +9,17 @@
 #include <QPoint>
 #include <QWheelEvent>
 
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "geoback/layer_manager.h"
+
+#include <QOpenGLWidget>
+#include <QOpenGLShaderProgram>
+#include <QOpenGLFunctions_3_3_Core> 
+#include <proj.h>
+class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
@@ -30,9 +40,32 @@ public:
     void removeLayer(geoback::LayerId id);
 
     void setLayerVisible(geoback::LayerId id, bool visible);
+    void setIdentifyMode(bool enabled);
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
+    void refresh();
+
+    // --- Vue (utilisée par la barre inférieure) ---
+    // Les coordonnées géographiques sont en WGS 84 (lat/lon) ; la carte, elle, travaille dans
+    // le système de la première couche chargée (ex. Lambert 93) : conversion via GDAL/OGR.
+    static constexpr double MinZoomLevel = 0.0;
+    static constexpr double MaxZoomLevel = 24.0;
+    static constexpr double MinTilt = 0.0;
+    static constexpr double MaxTilt = 60.0;
+
+    double bearing() const { return m_bearing; }      // rotation, degrés [0, 360[
+    double tilt() const { return m_tilt; }            // inclinaison, degrés [0, 60]
+    double zoomLevel() const;                         // niveau de zoom « type web » (0 = monde)
+    QGeoCoordinate center() const;
+
+    void setBearing(double degrees);
+    void setTilt(double degrees);
+    void setZoomLevel(double level);
+    void setCenter(const QGeoCoordinate& c);
+
+    // Pixel du widget -> lat/lon. Invalide si le pixel vise au-dessus de l'horizon (inclinaison).
+    QGeoCoordinate toCoordinate(const QPointF& pixel) const;
 
     //la sélection
     void setSelectionMode(bool on);
@@ -77,15 +110,44 @@ private:
     void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
     void screenToWorld(double mx, double my, double& wx, double& wy) const;
+    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
+    // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
+    bool screenToWorld(double mx, double my, double& wx, double& wy) const;
+    QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
+    void viewUpdated();                 // redessine et émet viewChanged()
+    void setMapCrs(const std::string& wkt);
+    bool mapToGeo(double x, double y, double& lat, double& lon) const;
+    bool geoToMap(double lat, double lon, double& x, double& y) const;
     int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
+    int  featureAt(const GpuLayer& layer, double wx, double wy, double tolerance) const;
+    // Entité interrogée (mode « Interroger une entité ») : remplissage rouge pâle + contour pointillé
+    void setIdentified(geoback::LayerId layer, int featureId);
+    void clearIdentified();
+    void buildIdentifiedOutline();      // contour du polygone interrogé (CPU), envoyé au GPU dans paintGL
+    void drawIdentifiedOutline();
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
     struct ViewState { double cx = 0, cy = 0, w = 1, h = 1; };
     ViewState view;
+    double m_bearing = 0.0;
+    double m_tilt = 0.0;
+
+    // Conversion système de la carte <-> WGS 84 (nulles : la carte est déjà en lon/lat)
+    struct CtDeleter { void operator()(OGRCoordinateTransformation* ct) const; };
+    std::unique_ptr<OGRCoordinateTransformation, CtDeleter> m_toWgs84, m_fromWgs84;
+    double m_metersPerUnit = 111319.49079327357;   // degré à l'équateur, par défaut
 
     // Sélection : la couche et l'objet cliqués
     geoback::LayerId selectedLayer = geoback::InvalidLayerId;
     int              selectedId = -1;
+    bool m_identifyMode = false;
+
+    // Entité interrogée et son contour (segments GL_LINES, coordonnées relatives à l'origine de la couche)
+    geoback::LayerId   m_identifiedLayer = geoback::InvalidLayerId;
+    int                m_identifiedId = -1;
+    std::vector<float> m_outlineVertices;
+    bool               m_outlineDirty = false;
+    GpuMesh            m_outline;
 
     // Clic vs drag
     QPointF pressPos;
@@ -97,10 +159,13 @@ private:
 
     // OpenGL
     QOpenGLShaderProgram prog;
-    GLint uOffset = -1, uScale = -1, uSelectedId = -1, uColor = -1;
+    GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
+    QOpenGLShaderProgram outlineProg;   // contour pointillé de l'entité interrogée
+    GLint uOlOffset = -1, uOlMvp = -1, uOlViewport = -1, uOlColor = -1;
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
+    std::map<int, geoback::VectorData> m_projected;
 
 private slots:
     void onSelectionChanged();
@@ -108,4 +173,6 @@ private slots:
 signals:
     void mouseCoordinateChanged(double lat, double lon);
     void selectionChanged(int count); // nombre d'éléments selectionnés
+    void viewChanged();     // centre, zoom, rotation, inclinaison ou taille modifiés
+    void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };

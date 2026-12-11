@@ -9,10 +9,12 @@
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
-
+class LayerZoomController;
+class BottomReturn;
 class LayerPanel;
 class ResizeGrip;
 class QToolButton;
+class QAction;
 class ImportFilesPanel;
 class BRCalculator;
 class BRSlope;
@@ -20,7 +22,7 @@ class BRAspect;
 class BRRugosite;
 class BRHillshade;
 class BRExtraction;
-class BRVectorisation; 
+class BRVectorisation;
 class BRLignesNiveau;
 class BottomBar;
 class BVIntersection;
@@ -29,7 +31,9 @@ class BVCentroides;
 class BVZoneTampon;
 class BVSelectionRayon;
 class BVSelectionAttributs;
+class BVPlusPetitRect;
 class BVRasteurisation;
+class BoxLayerInfo;
 
 namespace Ui {
 class MainWindow;
@@ -54,8 +58,11 @@ private:
     void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
+    void openAttributeTable(const QString& id);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
+    void onRefreshRequested();
+    void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
     void setupRasterCalculator();
     void setupRasterSlope();
     void setupRasterAspect();
@@ -71,8 +78,17 @@ private:
     void setupVecteurZoneTampon();
     void setupVecteurSelectionRayon();
     void setupVecteurSelectionAttributs();
+    void setupVecteurPlusPetitRectangle();
     void setupVecteurRasteurisation();
     
+
+    // Première barre supérieure : Projet, Vue, Couche, Vecteur, Raster, Traitement 3D
+    void setupMenuBar();
+    void showTool(QWidget* w);
+    void notAvailable(const QString& feature);
+    QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
+    void browseAndImportLayer(bool raster);
+    void showFluxDialog();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
@@ -96,14 +112,18 @@ private:
     BVZoneTampon *vectZoneTampon = nullptr;
     BVSelectionRayon *vectSelectionRayon = nullptr;
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
+    BVPlusPetitRect *vectPPRect = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
     //SelectLocalisationWindow *m_selectLoc = nullptr;
     LayerManager m_manager;
-    ExportWindow *expw;
-
+    ExportWindow *expw = nullptr;
+    LayerZoomController *m_zoomController = nullptr;
+    BottomReturn *m_viewHistory = nullptr;
+    QString m_styleClipboard;                       // couche dont le style a été copié
+    QAction *m_pasteStyleAction = nullptr;
 };
 
 #endif
