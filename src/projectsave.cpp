@@ -72,12 +72,12 @@ SaveProjectPanel::SaveProjectPanel(QWidget *parent)
 
 
     /////// Fonctionnement du bouton d'import ////////
-    QPushButton *importButton = new QPushButton("Importer", this);
+    QPushButton *importButton = new QPushButton("Sauvegarder", this);
 
     layoutPrincipal->addWidget(vectorGrpBox);
     //layoutPrincipal->addWidget(rasterGrpBox);
     //layoutPrincipal->addWidget(gmlGrpBox);
-    //layoutPrincipal->addWidget(importButton);
+    layoutPrincipal->addWidget(importButton);
     layoutPrincipal->addStretch();
 
     connect(vectorButton, &QToolButton::clicked, this, &SaveProjectPanel::browseVectorFiles);
