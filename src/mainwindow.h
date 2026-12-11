@@ -9,6 +9,7 @@
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
 #include "filesimport.h"
+#include "projectsave.h"
 class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
@@ -16,6 +17,7 @@ class ResizeGrip;
 class QToolButton;
 class QAction;
 class ImportFilesPanel;
+class SaveProjectPanel;
 class BRCalculator;
 class BRSlope;
 class BRAspect;
@@ -58,6 +60,8 @@ private:
     void setToolBoxCollapsed(bool collapsed);
     void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
+    void setupSaveProject();
+    void saveProject(const QString& path);
     void openAttributeTable(const QString& id);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
@@ -96,6 +100,7 @@ private:
     ResizeGrip *m_toolBoxGrip = nullptr;
     bool m_toolBoxCollapsed = false;
     ImportFilesPanel *m_importPanel = nullptr;
+    SaveProjectPanel *m_savePanel = nullptr;
     BRCalculator *rastcalc = nullptr;
     BRSlope *rastslope = nullptr;
     BRAspect *rastaspect = nullptr;

@@ -5,6 +5,7 @@
 #include <iostream>
 #include "layerpanel.h"
 #include "filesimport.h"
+#include "projectsave.h"
 #include "export.h"
 #include "resizegrip.h"
 #include "BoxRasterCalculator.h"
@@ -71,6 +72,7 @@ MainWindow::MainWindow(QWidget *parent)
     });
     setupToolBox();
     setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
+    setupSaveProject();
     setupBottomBar();
 
     // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
@@ -86,9 +88,9 @@ MainWindow::MainWindow(QWidget *parent)
         if (b->toolTip() == "Enregistrer le projet") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
             connect(b, &QToolButton::clicked, this, [this] {
-                m_importPanel->show();
-                m_importPanel->raise();
-                m_importPanel->activateWindow();
+                m_savePanel->show();
+                m_savePanel->raise();
+                m_savePanel->activateWindow();
             });
         }
         if (b->toolTip() == "Interroger une entité") {
@@ -199,6 +201,17 @@ void MainWindow::setupImportFiles(){
             this, &MainWindow::importLayerFile);
 
     qDebug()<<"Fichier importé";
+}
+
+void MainWindow::setupSaveProject(){
+    m_savePanel = new SaveProjectPanel(this);
+    m_savePanel->hide();
+
+    // Import du fichier
+    connect(m_savePanel, &SaveProjectPanel::layerFileSelected,
+            this, &MainWindow::saveProject);
+
+    qDebug()<<"Projet sauvegardé";
 }
 
 MainWindow::~MainWindow()
@@ -739,6 +752,15 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+}
+
+void MainWindow::saveProject(const QString& path)
+{
+    qDebug() << "saveProject appelé:" << path <<"\n";
+    
+    const std::string p=path.toStdString();
+    m_backend.save(p);
+    
 }
 
 // Bouton Actualiser ou F5 (recharge les couches de la carte depuis le backend)
