@@ -22,9 +22,9 @@ SaveProjectPanel::SaveProjectPanel(QWidget *parent)
     layoutPrincipal->setSpacing(8);
 
     ////// Cadre du groupe vecteur /////
-    vectorGrpBox = new QGroupBox ("Vecteur (.shp)");
-    vectorGrpBox->setCheckable(true);
-    vectorGrpBox->setChecked(false);
+    vectorGrpBox = new QGroupBox ("Projet (.txt)");
+    // vectorGrpBox->setCheckable(true);
+    // vectorGrpBox->setChecked(false);
 
     auto *gridVector = new QGridLayout(vectorGrpBox);
 
@@ -39,50 +39,50 @@ SaveProjectPanel::SaveProjectPanel(QWidget *parent)
 
     ///// Cadre du groupe gml /////
 
-    gmlGrpBox = new QGroupBox ("GML (.gml .GML .xml)");
-    gmlGrpBox->setCheckable(true);
-    gmlGrpBox->setChecked(false);
+    // gmlGrpBox = new QGroupBox ("GML (.gml .GML .xml)");
+    // gmlGrpBox->setCheckable(true);
+    // gmlGrpBox->setChecked(false);
 
-    auto *gridGML = new QGridLayout(gmlGrpBox);
+    // auto *gridGML = new QGridLayout(gmlGrpBox);
 
-    editGml = new QLineEdit(gmlGrpBox);
-    editGml->setReadOnly(true);
+    // editGml = new QLineEdit(gmlGrpBox);
+    // editGml->setReadOnly(true);
 
-    gmlButton = new QToolButton(gmlGrpBox);
-    gmlButton->setText("...");
+    // gmlButton = new QToolButton(gmlGrpBox);
+    // gmlButton->setText("...");
 
-    gridGML->addWidget(editGml, 0,0);
-    gridGML->addWidget(gmlButton, 0,1);
+    // gridGML->addWidget(editGml, 0,0);
+    // gridGML->addWidget(gmlButton, 0,1);
 
-    ////// Cadre du groupe raster /////
-    rasterGrpBox = new QGroupBox ("GeoTIFF (.tif, .tiff)");
-    rasterGrpBox->setCheckable(true);
-    rasterGrpBox->setChecked(false);
+    // ////// Cadre du groupe raster /////
+    // rasterGrpBox = new QGroupBox ("GeoTIFF (.tif, .tiff)");
+    // rasterGrpBox->setCheckable(true);
+    // rasterGrpBox->setChecked(false);
 
-    auto *gridRaster = new QGridLayout(rasterGrpBox);
+    // auto *gridRaster = new QGridLayout(rasterGrpBox);
 
-    editRaster = new QLineEdit(rasterGrpBox);
-    editRaster->setReadOnly(true);
+    // editRaster = new QLineEdit(rasterGrpBox);
+    // editRaster->setReadOnly(true);
 
-    rasterButton = new QToolButton(rasterGrpBox);
-    rasterButton->setText("...");
+    // rasterButton = new QToolButton(rasterGrpBox);
+    // rasterButton->setText("...");
 
-    gridRaster->addWidget(editRaster, 0,0);
-    gridRaster->addWidget(rasterButton, 0,1);
+    // gridRaster->addWidget(editRaster, 0,0);
+    // gridRaster->addWidget(rasterButton, 0,1);
 
 
     /////// Fonctionnement du bouton d'import ////////
     QPushButton *importButton = new QPushButton("Importer", this);
 
     layoutPrincipal->addWidget(vectorGrpBox);
-    layoutPrincipal->addWidget(rasterGrpBox);
-    layoutPrincipal->addWidget(gmlGrpBox);
-    layoutPrincipal->addWidget(importButton);
+    //layoutPrincipal->addWidget(rasterGrpBox);
+    //layoutPrincipal->addWidget(gmlGrpBox);
+    //layoutPrincipal->addWidget(importButton);
     layoutPrincipal->addStretch();
 
     connect(vectorButton, &QToolButton::clicked, this, &SaveProjectPanel::browseVectorFiles);
-    connect(gmlButton, &QToolButton::clicked, this, &SaveProjectPanel::browseGmlFiles);
-    connect(rasterButton, &QToolButton::clicked, this, &SaveProjectPanel::browseRasterFiles);
+    //connect(gmlButton, &QToolButton::clicked, this, &SaveProjectPanel::browseGmlFiles);
+    //connect(rasterButton, &QToolButton::clicked, this, &SaveProjectPanel::browseRasterFiles);
     connect(importButton, &QToolButton::clicked, this, &SaveProjectPanel::importButton);
 }
 
