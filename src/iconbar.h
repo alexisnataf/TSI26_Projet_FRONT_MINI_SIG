@@ -26,4 +26,4 @@ private:
     QHBoxLayout *m_layout = nullptr;
 };
 
-#endif // ICONBAR_H
+#endif

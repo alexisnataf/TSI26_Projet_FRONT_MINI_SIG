@@ -6,6 +6,7 @@
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLWidget>
+#include <QPoint>
 #include <QWheelEvent>
 
 #include <memory>
@@ -22,6 +23,8 @@ class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
+class MapSelection;
+
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
 
@@ -64,6 +67,11 @@ public:
     // Pixel du widget -> lat/lon. Invalide si le pixel vise au-dessus de l'horizon (inclinaison).
     QGeoCoordinate toCoordinate(const QPointF& pixel) const;
 
+    //la sélection
+    void setSelectionMode(bool on);
+    bool selectionMode() const;
+    void clearSelection();
+
 protected:
     void initializeGL() override;
     void paintGL() override;
@@ -76,12 +84,12 @@ protected:
 
 private:
     // Buffers GPU d'un maillage (points, lignes ou polygones d'une couche)
-    struct GpuMesh {
-        GLuint  vao = 0, vboPos = 0, vboId = 0, ebo = 0;
+      struct GpuMesh {
+        GLuint  vao = 0, vboPos = 0, vboId = 0, vboSel = 0, ebo = 0;
         GLsizei indexCount = 0;
         GLenum  mode = GL_TRIANGLES;
     };
-    // Une couche affichée. Les données restent chez le backend (pointeur valable jusqu'à removeLayer).
+
     struct GpuLayer {
         geoback::LayerId id = geoback::InvalidLayerId;
         const geoback::VectorData* data = nullptr;
@@ -97,6 +105,9 @@ private:
     void freeLayer(GpuLayer& layer);
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
+
+    // Envoie au GPU les éléments sélectionnés (MapSelection) pour la surbrillance
+    void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
     void reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
@@ -142,6 +153,9 @@ private:
     static constexpr double CLICK_THRESHOLD = 5.0;
     QPointF lastPos;
 
+    // Sélection par localisation : toute la logique est dans MapSelection (mapselection.cpp)
+    MapSelection* m_selection = nullptr;
+
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
@@ -152,8 +166,12 @@ private:
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
     std::map<int, geoback::VectorData> m_projected;
 
+private slots:
+    void onSelectionChanged();
+
 signals:
     void mouseCoordinateChanged(double lat, double lon);
+    void selectionChanged(int count); // nombre d'éléments selectionnés
     void viewChanged();     // centre, zoom, rotation, inclinaison ou taille modifiés
     void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };

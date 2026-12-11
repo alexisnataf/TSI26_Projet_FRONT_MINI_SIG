@@ -42,4 +42,4 @@ signals:
 
 };
 
-#endif // FILESIMPORT_H
+#endif

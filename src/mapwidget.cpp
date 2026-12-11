@@ -15,6 +15,8 @@
 
 #include <ogr_spatialref.h>
 
+#include "mapselection.h"
+
 #include <algorithm>
 #include <array>
 #include <map>
@@ -27,11 +29,14 @@ static const char* vs_src = R"(
 #version 330 core
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in uint aFeatureId;
+layout(location = 2) in uint aSel;
 uniform vec2 uOffset;
 uniform mat4 uMvp;      // rotation + échelle + inclinaison (perspective), relatif au centre de la vue
 flat out uint vFeatureId;
+flat out uint vSel;
 void main() {
     vFeatureId = aFeatureId;
+    vSel = aSel;
     gl_Position = uMvp * vec4(aPos.xy + uOffset, 0.0, 1.0);
 }
 )";
@@ -39,6 +44,7 @@ void main() {
 static const char* fs_src = R"(
 #version 330 core
 flat in uint vFeatureId;
+flat in uint vSel;
 out vec4 FragColor;
 uniform int uSelectedId;
 uniform int uIdentifiedId;
@@ -46,7 +52,7 @@ uniform vec3 uColor;
 void main() {
     if (int(vFeatureId) == uIdentifiedId)
         FragColor = vec4(1.0, 0.72, 0.72, 1.0);     // entité interrogée : rouge pâle
-    else if (int(vFeatureId) == uSelectedId)
+    else if (vSel != 0u || int(vFeatureId) == uSelectedId)
         FragColor = vec4(1.0, 0.85, 0.2, 1.0);
     else
         FragColor = vec4(uColor, 1.0);
@@ -106,6 +112,20 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
 {
     setMouseTracking(true);     // coordonnées de la souris même sans clic
     setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
+
+    // Sélection par rectangle : toute la logique est dans MapSelection (mapselection.cpp)
+    m_selection = new MapSelection(this);
+    m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
+        return screenToWorld(mx, my, wx, wy);
+    });
+    m_selection->setLayerProvider([this]() {
+        std::vector<MapSelection::LayerInput> layers;
+        for (const GpuLayer& l : m_layers)
+            layers.push_back({l.id, l.data, l.visible});
+        return layers;
+    });
+    connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
+    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
 }
 
 void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
@@ -227,6 +247,7 @@ void MapWidget::removeLayer(geoback::LayerId id)
             doneCurrent();
         }
         m_layers.erase(it);
+        m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
         if (m_identifiedLayer == id) clearIdentified();
         update();
@@ -246,7 +267,7 @@ void MapWidget::setIdentifyMode(bool enabled)
 {
     m_identifyMode = enabled;
     // Interrogation : réticule ; sinon mode navigation : main ouverte
-    setCursor(enabled ? Qt::CrossCursor : Qt::OpenHandCursor);
+    setCursor(enabled || m_selection->isActive() ? Qt::CrossCursor : Qt::OpenHandCursor);
     // En quittant l'interrogation, la dernière entité interrogée n'est plus mise en évidence
     if (!enabled) clearIdentified();
 }
@@ -307,6 +328,7 @@ void MapWidget::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
     glGenVertexArrays(1, &g.vao);
     glGenBuffers(1, &g.vboPos);
     glGenBuffers(1, &g.vboId);
+    glGenBuffers(1, &g.vboSel);
     glGenBuffers(1, &g.ebo);
     glBindVertexArray(g.vao);
 
@@ -321,6 +343,13 @@ void MapWidget::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
                  ids.data(), GL_STATIC_DRAW);
     glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, sizeof(std::uint32_t), nullptr);
     glEnableVertexAttribArray(1);
+
+    // Indicateur de sélection par sommet (0 = normal, 1 = en surbrillance), mis à jour par la sélection
+    const std::vector<std::uint8_t> sel(m.vertices.size() / 3, 0);
+    glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sel.size()), sel.data(), GL_DYNAMIC_DRAW);
+    glVertexAttribIPointer(2, 1, GL_UNSIGNED_BYTE, sizeof(std::uint8_t), nullptr);
+    glEnableVertexAttribArray(2);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g.ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, m.indices.size() * sizeof(std::uint32_t),
@@ -345,6 +374,7 @@ void MapWidget::freeMesh(GpuMesh& g)
     if (g.vao) {
         glDeleteBuffers(1, &g.vboPos);
         glDeleteBuffers(1, &g.vboId);
+        glDeleteBuffers(1, &g.vboSel);
         glDeleteBuffers(1, &g.ebo);
         glDeleteVertexArrays(1, &g.vao);
     }
@@ -401,18 +431,20 @@ void MapWidget::resizeGL(int w, int h) {
 // ---------------------------------------------------------------- souris
 
 void MapWidget::mousePressEvent(QMouseEvent* e) {
-    // Gestion du clique gauche de la souris
-    if (e->button() == Qt::LeftButton) {
+    // Clic gauche (ou molette, pour déplacer la carte en mode sélection)
+    if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
-        if (!m_identifyMode) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
+        if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
     }
+    m_selection->onMousePress(e);       // mode sélection : début du rectangle
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
-    if (!m_identifyMode) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
+    if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
+    if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();
@@ -465,7 +497,10 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
 
     // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
     // (fonctionne aussi carte tournée ou inclinée)
-    if (!m_identifyMode && (e->buttons() & Qt::LeftButton)) {
+    const bool rectangleInProgress = m_selection->onMouseMove(e);   // rectangle de sélection en cours
+    const bool dragLeft   = (e->buttons() & Qt::LeftButton) && !m_identifyMode && !m_selection->isActive();
+    const bool dragMiddle = (e->buttons() & Qt::MiddleButton);                 // molette : déplacement aussi en mode sélection
+    if (!rectangleInProgress && (dragLeft || dragMiddle)) {
         double x0, y0, x1, y1;
         if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
             screenToWorld(pos.x(), pos.y(), x1, y1)) {
@@ -659,6 +694,54 @@ int MapWidget::polygonAt(const GpuLayer& l, double wx, double wy) const {
             return static_cast<int>(featIds[i0]);
     }
     return -1;
+}
+
+
+// ---------------------------------------------------------------- sélection par localisation
+// La logique est dans MapSelection ; MapWidget ne fait que relayer et mettre à jour le GPU.
+
+void MapWidget::setSelectionMode(bool on)
+{
+    m_selection->setActive(on);
+    setCursor(on || m_identifyMode ? Qt::CrossCursor : Qt::OpenHandCursor);
+}
+
+bool MapWidget::selectionMode() const
+{
+    return m_selection->isActive();
+}
+
+void MapWidget::clearSelection()
+{
+    m_selection->clear();
+}
+
+// La sélection a changé : on met à jour la surbrillance
+void MapWidget::onSelectionChanged()
+{
+    selectedLayer = geoback::InvalidLayerId;   // la surbrillance du clic simple est remplacée
+    selectedId = -1;
+
+    if (isValid()) {
+        makeCurrent();
+        for (const GpuLayer& l : m_layers) {
+            if (!l.data) continue;
+            refreshSelectionBuffer(l, l.polygons, l.data->polygons);
+            refreshSelectionBuffer(l, l.lines,    l.data->lines);
+            refreshSelectionBuffer(l, l.points,   l.data->points);
+        }
+        doneCurrent();
+    }
+    update();
+}
+
+// Copie la sélection (un octet par sommet) vers le GPU
+void MapWidget::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, const geoback::Mesh& m)
+{
+    if (!g.vao || !g.vboSel) return;
+    const std::vector<std::uint8_t> flags = m_selection->vertexFlags(l.id, m);
+    glBindBuffer(GL_ARRAY_BUFFER, g.vboSel);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(flags.size()), flags.data());
 }
 
 int MapWidget::featureAt(const GpuLayer& l, double wx, double wy, double tolerance) const {
