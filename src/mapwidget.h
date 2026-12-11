@@ -13,7 +13,7 @@
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
-class QRubberBand;
+class MapSelection;
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -36,7 +36,7 @@ public:
 
     //la sélection
     void setSelectionMode(bool on);
-    bool selectionMode() const { return m_selectMode; }
+    bool selectionMode() const;
     void clearSelection();
 
 protected:
@@ -63,7 +63,6 @@ private:
         bool  visible  = true;
         bool  uploaded = false;
         float color[3] = {0.3f, 0.3f, 0.8f};
-        std::vector<char> selected;   
         GpuMesh points, lines, polygons;
     };
 
@@ -74,7 +73,7 @@ private:
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
 
-    void selectInWorldRect(double x0, double y0, double x1, double y1);
+    // Envoie au GPU les éléments sélectionnés (MapSelection) pour la surbrillance
     void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
     void screenToWorld(double mx, double my, double& wx, double& wy) const;
@@ -93,11 +92,8 @@ private:
     static constexpr double CLICK_THRESHOLD = 5.0;
     QPointF lastPos;
 
-    //rentrée en mode selection
-    bool        m_selectMode = false;
-    bool        m_dragSelecting = false;
-    QPoint      m_rubberOrigin;
-    QRubberBand* m_rubber = nullptr;
+    // Sélection par localisation : toute la logique est dans MapSelection (mapselection.cpp)
+    MapSelection* m_selection = nullptr;
 
     // OpenGL
     QOpenGLShaderProgram prog;
@@ -105,6 +101,9 @@ private:
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
+
+private slots:
+    void onSelectionChanged();
 
 signals:
     void mouseCoordinateChanged(double lat, double lon);
