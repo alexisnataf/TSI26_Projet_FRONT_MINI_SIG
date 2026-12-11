@@ -14,7 +14,7 @@ SaveProjectPanel::SaveProjectPanel(QWidget *parent)
     : QWidget(parent)
 {
     setWindowFlags(Qt::Window);
-    setWindowTitle("Importer des données");
+    setWindowTitle("Sauvegarder le projet");
     resize(525, 325);
 
     QVBoxLayout *layoutPrincipal = new QVBoxLayout(this);
