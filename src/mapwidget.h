@@ -8,6 +8,7 @@
 #include <QOpenGLWidget>
 #include <QWheelEvent>
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,7 +21,7 @@
 #include <proj.h>
 class OGRCoordinateTransformation;
 
-// Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
+// Carte OpenGL : affiche TOUTES les couches (vecteur et raster) du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -87,6 +88,16 @@ private:
         bool  uploaded = false;
         float color[3] = {0.3f, 0.3f, 0.8f};
         GpuMesh points, lines, polygons;
+
+        // Emprise de la couche en Lambert 93 (vecteur ET raster) : sert au zoom automatique
+        double extent[4] = {0, 0, 0, 0};
+
+        // Raster : l'image est posée sur un quadrilatère (4 coins en Lambert 93)
+        bool   isRaster = false;
+        const geoback::RasterData* raster = nullptr;   // données du backend (valables jusqu'à removeLayer)
+        double corners[4][2] = {};                      // haut-gauche, haut-droite, bas-gauche, bas-droite
+        double origin[2] = {0, 0};                      // centre de l'emprise : les coins sont stockés relativement à lui
+        GLuint texture = 0, rvao = 0, rvbo = 0;         // texture de l'image + quadrilatère
     };
 
     GpuLayer* find(geoback::LayerId id);
@@ -95,6 +106,12 @@ private:
     void freeLayer(GpuLayer& layer);
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
+
+    // Rasters : prepareRaster (où poser l'image), uploadRaster (envoi au GPU), drawRaster, freeRaster
+    bool prepareRaster(GpuLayer& layer, const geoback::RasterData& data);
+    void uploadRaster(GpuLayer& layer);
+    void drawRaster(const GpuLayer& layer, const QMatrix4x4& mvp);
+    void freeRaster(GpuLayer& layer);
 
     void reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
@@ -129,6 +146,8 @@ private:
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uColor = -1;
+    QOpenGLShaderProgram rprog;   // programme des images raster
+    GLint rOffset = -1, rMvp = -1, rTex = -1;
 
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)

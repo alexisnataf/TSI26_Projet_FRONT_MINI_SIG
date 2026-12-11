@@ -36,6 +36,7 @@
 #include <QToolButton>
 #include <QCheckBox>
 #include <QMenu>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QDebug>
 
@@ -617,6 +618,17 @@ void MainWindow::setupVecteurRasteurisation() {
 // (voir onBackendLayerAdded). L'import est bloquant : quelques secondes sur un gros fichier.
 void MainWindow::importLayerFile(const QString& path, bool raster)
 {
+    // Le chargeur GeoTIFF du backend plante sur un fichier illisible au lieu de lever une exception :
+    // on filtre avant de l'appeler.
+    if (raster) {
+        const QString ext = QFileInfo(path).suffix().toLower();
+        if (ext != "tif" && ext != "tiff") {
+            QMessageBox::warning(this, "Import impossible",
+                                 "Seuls les fichiers GeoTIFF (.tif, .tiff) sont acceptés pour les rasters.");
+            return;
+        }
+    }
+
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
@@ -639,8 +651,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         m_layerPanel->addLayer(QString::fromStdString(sid),
                                QString::fromStdString(info.name), true, /*onTop=*/true);
 
-        if (info.kind == geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+        ui->mapwidget->addLayer(id);                        // vecteur ou raster
 
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
