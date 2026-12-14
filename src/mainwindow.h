@@ -59,6 +59,7 @@ private:
     void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
     void openAttributeTable(const QString& id);
+    void openSelectedAttributeTable();  
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
     void onRefreshRequested();

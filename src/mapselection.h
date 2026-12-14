@@ -58,6 +58,9 @@ public:
     // Un octet par sommet du maillage (1 = élément sélectionné), prêt à envoyer au GPU
     std::vector<std::uint8_t> vertexFlags(geoback::LayerId id, const geoback::Mesh& mesh) const;
 
+    // Lignes de la table sélectionnées
+    std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
+
 signals:
     void changed();                   // la sélection a changé : la carte doit se redessiner
     void selectionChanged(int count); // nombre d'éléments sélectionnés (toutes couches confondues)

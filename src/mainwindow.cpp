@@ -3,6 +3,8 @@
 #include "mapwidget.h"
 #include <QUrl>
 #include <iostream>
+#include <map>
+#include <set>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -110,6 +112,10 @@ MainWindow::MainWindow(QWidget *parent)
                 ui->groupBox_2->raise();
                 setToolBoxCollapsed(false);
             });
+        }
+        if (b->toolTip() == "Table d'attributs des entités sélectionnées") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, &MainWindow::openSelectedAttributeTable);
         }
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
@@ -475,7 +481,53 @@ void MainWindow::setupRasterCalculator(){
         }
     });
 }
- 
+
+void MainWindow::openSelectedAttributeTable()
+{
+    try {
+        // Fusion : lignes du rectangle de sélection + entité cliquée, par couche (sans doublon)
+        std::map<geoback::LayerId, std::set<int>> merged;
+        for (const auto& [id, rows] : ui->mapwidget->selectedRows())
+            merged[id].insert(rows.begin(), rows.end());
+
+        const geoback::LayerId clickedLayer = ui->mapwidget->selectedLayerId();
+        const int clickedRow = ui->mapwidget->selectedFeatureId();
+        if (clickedLayer != geoback::InvalidLayerId && clickedRow >= 0)
+            merged[clickedLayer].insert(clickedRow);
+
+        if (merged.empty()) {
+            QMessageBox::information(this, tr("Table attributaire"),
+                tr("Aucune entité sélectionnée. Cliquez sur une entité ou utilisez l'outil de sélection."));
+            return;
+        }
+
+        bool opened = false;
+        for (const auto& [layerId, rows] : merged) {
+            const geoback::LayerInfo layer = m_backend.getLayerInfo(layerId);
+            const geoback::AttributeTable& full = m_backend.getVectorData(layerId).table;
+
+            geoback::AttributeTable selection;
+            selection.fields = full.fields;
+            for (int row : rows)
+                if (row >= 0 && static_cast<std::size_t>(row) < full.rows.size())
+                    selection.rows.push_back(full.rows[static_cast<std::size_t>(row)]);
+            if (selection.rows.empty()) continue;
+
+            auto* dialog = new AttributeTableDialog(
+                QString::fromStdString(layer.name)
+                    + tr(" (sélection : %1)").arg(selection.rows.size()),
+                selection, this);
+            dialog->show();
+            opened = true;
+        }
+        if (!opened)
+            QMessageBox::information(this, tr("Table attributaire"),
+                                     tr("Aucun attribut disponible pour la sélection."));
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
+}
+
 void MainWindow::setupRasterSlope() {
     rastslope = new BRSlope(this);
     rastslope->hide();

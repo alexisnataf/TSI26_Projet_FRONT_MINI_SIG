@@ -716,6 +716,11 @@ void MapWidget::clearSelection()
     m_selection->clear();
 }
 
+std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
+{
+    return m_selection->selectedRows();
+}
+
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
