@@ -34,6 +34,7 @@
 #include "zoomtolayer.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
+#include "rasterimport.h"
  
 #include <QAction>
 #include <QComboBox>
@@ -157,7 +158,8 @@ MainWindow::MainWindow(QWidget *parent)
             connect(b, &QToolButton::clicked, this, &MainWindow::onRefreshRequested);
         }
     }
-    new QShortcut(QKeySequence(Qt::Key_F5), this, SLOT(onRefreshRequested()));
+    connect(new QShortcut(QKeySequence(Qt::Key_F5), this), &QShortcut::activated,
+            this, &MainWindow::onRefreshRequested);
  
     setupRasterCalculator();
     setupRasterSlope();
@@ -737,6 +739,13 @@ void MainWindow::setupVecteurRasteurisation() {
 void MainWindow::importLayerFile(const QString& path, bool raster)
 {
     qDebug() << "importLayerFile appelé:" << path << "flag=" << raster;
+    if (raster) {
+        QString error;
+        if (!rasterimport::check(path, &error)) {       // évite le plantage du backend sur un .tif illisible
+            QMessageBox::warning(this, "Import impossible", error);
+            return;
+        }
+    }
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
@@ -766,8 +775,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         m_layerPanel->addLayer(QString::fromStdString(sid),
                                QString::fromStdString(info.name), true, /*onTop=*/true);
  
-        if (info.kind == geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+        ui->mapwidget->addLayer(id);                        // vecteur ou raster (la carte fait le tri)
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
