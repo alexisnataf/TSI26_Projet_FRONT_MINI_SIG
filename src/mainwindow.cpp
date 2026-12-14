@@ -119,10 +119,12 @@ MainWindow::MainWindow(QWidget *parent)
     // par défaut : on fait glisser la carte à la souris. Activer « Interroger une entité »
     // désactive la navigation, et cliquer sur la main y revient.
     QToolButton *navBtn = nullptr, *identifyBtn = nullptr, *selectBtn = nullptr;
+    QToolButton *invertBtn = nullptr;
     for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
         if (b->toolTip() == "Navigation") navBtn = b;
         else if (b->toolTip() == "Interroger une entité") identifyBtn = b;
         else if (b->toolTip() == "Sélection") selectBtn = b;
+        else if (b->toolTip() == "Inverser la sélection") invertBtn = b;
     }
     // Icône "Sélection" : active le rectangle de sélection par localisation sur la carte
     if (selectBtn) {
@@ -130,6 +132,13 @@ MainWindow::MainWindow(QWidget *parent)
         selectBtn->setCheckable(true);
         connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget::setSelectionMode);
     }
+
+    // Invert the selection
+    if (invertBtn) {
+        QObject::disconnect(invertBtn, &QToolButton::clicked, nullptr, nullptr);
+        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget::invertSelection);
+    }
+
     if (navBtn) {
         QObject::disconnect(navBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
         navBtn->setCheckable(true);
