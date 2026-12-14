@@ -220,3 +220,13 @@ std::vector<std::uint8_t> MapSelection::vertexFlags(geoback::LayerId id, const g
     }
     return flags;
 }
+
+std::map<geoback::LayerId, std::vector<int>> MapSelection::selectedRows() const
+{
+    std::map<geoback::LayerId, std::vector<int>> rows;
+    for (const auto& [id, flags] : m_selected) {
+        for (size_t i = 0; i < flags.size(); ++i)
+            if (flags[i]) rows[id].push_back(static_cast<int>(i));
+    }
+    return rows;
+}
