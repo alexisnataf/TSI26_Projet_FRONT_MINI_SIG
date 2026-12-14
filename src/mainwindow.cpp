@@ -833,6 +833,7 @@ void MainWindow::setupMenuBar()
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
     import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
+    import->addAction("GML…", this, [this] { browseAndImportLayer(false); });
     import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
     import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
     couche->addAction("Exporter une couche…", this, [this] {
@@ -936,7 +937,7 @@ void MainWindow::browseAndImportLayer(bool raster)
         ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
                                        "GeoTIFF (*.tif *.tiff)")
         : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
+                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg);;GML (*.gml)");
     if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
 }
  
