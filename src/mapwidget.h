@@ -71,6 +71,7 @@ public:
     void setSelectionMode(bool on);
     bool selectionMode() const;
     void clearSelection();
+    void invertSelection();
 
 protected:
     void initializeGL() override;
