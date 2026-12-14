@@ -769,9 +769,15 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
 void MainWindow::saveProject(const QString& path)
 {
     qDebug() << "saveProject appelé:" << path <<"\n";
-    
     const std::string p=path.toStdString();
-    m_backend.save(p);
+    std::vector<Layer> layers = m_manager.getLayers();
+    std::vector<std::string> ids;
+    std::vector<bool> visible;
+    for (Layer layer : layers){
+        ids.push_back(layer.id);
+        visible.push_back(layer.visible);
+    }
+    m_backend.save(p,ids,visible);
     
 }
 
