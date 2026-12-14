@@ -790,7 +790,17 @@ void MainWindow::loadProject(const QString& path)
     qDebug() << "loadProject appelé:" << path <<"\n";
     
     const std::string p=path.toStdString();
-    m_backend.load(p);
+
+    std::vector<bool> visibles;
+    visibles = m_backend.load(p);
+    std::vector<Layer> layers;
+    Layer layer;
+    layers = m_manager.getLayers();
+    for (int i=0;i<int(layers.size());i++){
+        layer = layers[i];
+        onLayerVisibilityChanged(QString::fromStdString(layer.id), visibles[i]);
+        //m_manager.setVisible(std::string(layer.id),visibles[i]);
+    }
     
 }
 
