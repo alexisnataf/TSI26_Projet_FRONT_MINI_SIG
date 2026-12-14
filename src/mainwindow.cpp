@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "crs.h"
 #include "ui_mainwindow.h"
 #include "mapwidget.h"
 #include <QUrl>
@@ -44,6 +45,7 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QTimer>
 #include <QButtonGroup>
 #include <QMenuBar>
 #include <QDialog>
@@ -200,8 +202,9 @@ void MainWindow::setupBottomBar()
         return;
     }
     m_bottomBar->attachMap(ui->mapwidget);
-    connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
-            m_bottomBar, &BottomBar::onMouseCoordinate);
+    // Position de la souris dans le SCR du projet (mètres, ou lat / lon en EPSG:4326)
+    connect(ui->mapwidget, &MapWidget::mouseMapPositionChanged,
+            m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
 void MainWindow::setupImportFiles(){
@@ -769,11 +772,34 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
     try {
         const geoback::LayerInfo info = m_backend.getLayerInfo(id);
         const std::string sid = std::to_string(id);        // identifiant côté interface = celui du backend
+
+        // Couche vecteur : SCR accepté (EPSG:2154, 3857, 4326) et reprojetée dans le SCR du projet,
+        // sinon elle est refusée (les rasters sont listés mais pas encore dessinés)
+        if (info.kind == geoback::LayerKind::Vector) {
+            QString error;
+            const bool known = !crs::identifySupportedCrs(info.crsWkt).isEmpty();
+            if (!known || !ui->mapwidget->addLayer(id, &error)) {
+                const QString name = QString::fromStdString(info.name);
+                QMessageBox::warning(this, known ? "Couche non affichable" : "SCR non reconnu",
+                    known ? QString("La couche « %1 » ne peut pas être reprojetée en %2 :\n%3")
+                                .arg(name, ui->mapwidget->viewCrs(), error)
+                          : QString("Le SCR de la couche « %1 » n'est pas reconnu.\n"
+                                    "SCR acceptés : %2.\nLa couche n'est pas ajoutée au projet.")
+                                .arg(name, crs::supportedCrs().join(", ")));
+                // On est encore dans l'appel du backend qui signale l'ajout : suppression différée
+                QTimer::singleShot(0, this, [this, id] {
+                    try { m_backend.removeLayer(id); } catch (const std::exception&) {}
+                });
+                return;
+            }
+        }
+
  
         m_manager.addLayer({sid, info.name, true});         // état d'affichage (visible, ordre)
         m_manager.moveLayer(sid, 0);                        // la nouvelle couche passe au-dessus des autres
         m_layerPanel->addLayer(QString::fromStdString(sid),
                                QString::fromStdString(info.name), true, /*onTop=*/true);
+
  
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
