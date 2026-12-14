@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "geoback/layer_manager.h"
 
@@ -44,6 +45,11 @@ public:
 
     void setLayerVisible(geoback::LayerId id, bool visible);
     void setIdentifyMode(bool enabled);
+
+    // Entité sélectionnée par un clic
+    geoback::LayerId selectedLayerId() const { return selectedLayer; }
+    int selectedFeatureId() const { return selectedId; }
+
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
@@ -84,6 +90,8 @@ public:
     void setSelectionMode(bool on);
     bool selectionMode() const;
     void clearSelection();
+    // Lignes de la table sélectionnées
+    std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
     void invertSelection();
 
 protected:
