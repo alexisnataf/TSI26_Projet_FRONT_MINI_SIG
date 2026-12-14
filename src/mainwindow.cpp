@@ -485,7 +485,7 @@ void MainWindow::setupRasterCalculator(){
 void MainWindow::openSelectedAttributeTable()
 {
     try {
-        // Fusion : lignes du rectangle de sélection + entité cliquée, par couche (sans doublon)
+        // lignes du rectangle de sélection + entité cliquée pour que les deux s'affichent dans la table d'entités
         std::map<geoback::LayerId, std::set<int>> merged;
         for (const auto& [id, rows] : ui->mapwidget->selectedRows())
             merged[id].insert(rows.begin(), rows.end());

@@ -724,9 +724,6 @@ std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
-    selectedLayer = geoback::InvalidLayerId;   // la surbrillance du clic simple est remplacée
-    selectedId = -1;
-
     if (isValid()) {
         makeCurrent();
         for (const GpuLayer& l : m_layers) {
