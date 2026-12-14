@@ -1,5 +1,8 @@
 #include "bottombar.h"
 #include "mapwidget.h"
+#include "crs.h"
+
+#include <cmath>
 
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -9,6 +12,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -40,8 +44,8 @@ BottomBar::BottomBar(QWidget *parent)
     layout->setContentsMargins(4, 0, 4, 0);
     layout->setSpacing(6);
 
-    // --- SCR : visuel uniquement pour l'instant ---
-    m_crsButton = new QPushButton(tr("SCR : EPSG:4326"), this);
+    // --- SCR de la vue : Lambert-93 par défaut, comme la carte ---
+    m_crsButton = new QPushButton(tr("SCR : EPSG:2154"), this);
     m_crsButton->setToolTip(tr("Changer le système de coordonnées de référence"));
     connect(m_crsButton, &QPushButton::clicked, this, &BottomBar::showCrsDialog);
 
@@ -56,17 +60,14 @@ BottomBar::BottomBar(QWidget *parent)
 
     m_zoom = makeSpinBox(this, 0.0, 20.0, QString(), tr("Niveau de zoom de la carte"));
 
+    // Coordonnées et emprise : dans le SCR du projet (textes posés par updateCrsTexts)
     m_coords = new QLineEdit(this);
-    m_coords->setPlaceholderText(tr("lat, lon"));
-    m_coords->setToolTip(tr("Position de la souris (lat, lon en degrés).\n"
-                            "Saisir des coordonnées puis Entrée pour centrer la carte."));
     m_coords->setMinimumWidth(170);
 
     m_extent = new QLineEdit(this);
     m_extent->setReadOnly(true);
-    m_extent->setToolTip(tr("Emprise de la vue courante :\n"
-                            "lat min, lon min : lat max, lon max (degrés)"));
     m_extent->setMinimumWidth(290);
+    updateCrsTexts();
 
     layout->addStretch(1);
     layout->addWidget(new QLabel(tr("Emprise"), this));
@@ -109,6 +110,12 @@ void BottomBar::attachMap(MapWidget *map)
     m_tilt->setRange(MapWidget::MinTilt, MapWidget::MaxTilt);
 
     connect(map, &MapWidget::viewChanged, this, &BottomBar::onViewChanged);
+    // Le bouton SCR affiche toujours le SCR réel de la vue
+    updateCrsTexts();
+    connect(map, &MapWidget::viewCrsChanged, this, [this] {
+        updateCrsTexts();
+        updateExtent();
+    });
     onViewChanged();
 
     const QGeoCoordinate center = map->center();
@@ -128,6 +135,48 @@ void BottomBar::onMouseCoordinate(double lat, double lon)
     if (m_coords->hasFocus())
         return;
     m_coords->setText(QStringLiteral("%1, %2").arg(lat, 0, 'f', 5).arg(lon, 0, 'f', 5));
+}
+
+bool BottomBar::geographic() const
+{
+    return crs::isGeographic(m_map ? m_map->viewCrs() : crs::kDefaultCrs);
+}
+
+// En degrés : « lat, lon » ; en mètres : « X, Y »
+QString BottomBar::formatPosition(double x, double y, int decimalsMeters, int decimalsDegrees) const
+{
+    if (geographic())
+        return QStringLiteral("%1, %2").arg(y, 0, 'f', decimalsDegrees).arg(x, 0, 'f', decimalsDegrees);
+    return QStringLiteral("%1, %2").arg(x, 0, 'f', decimalsMeters).arg(y, 0, 'f', decimalsMeters);
+}
+
+void BottomBar::updateCrsTexts()
+{
+    const QString epsg = m_map ? m_map->viewCrs() : crs::kDefaultCrs;
+    m_crsButton->setText(tr("SCR : %1").arg(epsg));
+    m_crsButton->setToolTip(tr("SCR du projet : %1\nCliquer pour le changer").arg(crs::displayName(epsg)));
+    if (geographic()) {
+        m_coords->setPlaceholderText(tr("lat, lon"));
+        m_coords->setToolTip(tr("Position de la souris (lat, lon en degrés, %1).\n"
+                                "Saisir des coordonnées puis Entrée pour centrer la carte.").arg(epsg));
+        m_extent->setToolTip(tr("Emprise de la vue courante (%1) :\n"
+                                "lat min, lon min : lat max, lon max (degrés)").arg(epsg));
+    } else {
+        m_coords->setPlaceholderText(tr("X, Y (m)"));
+        m_coords->setToolTip(tr("Position de la souris (X, Y en mètres, %1).\n"
+                                "Saisir des coordonnées puis Entrée pour centrer la carte.").arg(epsg));
+        m_extent->setToolTip(tr("Emprise de la vue courante (%1) :\n"
+                                "X min, Y min : X max, Y max (mètres)").arg(epsg));
+    }
+    if (!m_coords->hasFocus()) m_coords->clear();
+}
+
+void BottomBar::onMouseMapPosition(double x, double y)
+{
+    // On n'écrase pas ce que l'utilisateur est en train de taper.
+    if (m_coords->hasFocus())
+        return;
+    m_coords->setText(formatPosition(x, y, 2, 5));
 }
 
 void BottomBar::set3DMode(bool on)
@@ -163,28 +212,25 @@ void BottomBar::updateExtent()
     if (w <= 0.0 || h <= 0.0)
         return;
 
-    // Les 4 coins de la vue : gère la rotation (le rectangle englobant les contient tous).
-    // En 3D, un coin peut viser au-dessus de l'horizon : il est alors ignoré.
-    double latMin = 90.0, latMax = -90.0, lonMin = 180.0, lonMax = -180.0;
+    // Les 4 coins de la vue, dans le SCR du projet : gère la rotation (le rectangle englobant
+    // les contient tous). En 3D, un coin peut viser au-dessus de l'horizon : il est alors ignoré.
+    double minX = HUGE_VAL, minY = HUGE_VAL, maxX = -HUGE_VAL, maxY = -HUGE_VAL;
     bool any = false;
     for (const QPointF &corner : {QPointF(0, 0), QPointF(w, 0), QPointF(0, h), QPointF(w, h)}) {
-        const QGeoCoordinate c = m_map->toCoordinate(corner);
-        if (!c.isValid())
+        double x, y;
+        if (!m_map->screenToMap(corner, x, y))
             continue;
         any = true;
-        latMin = qMin(latMin, c.latitude());
-        latMax = qMax(latMax, c.latitude());
-        lonMin = qMin(lonMin, c.longitude());
-        lonMax = qMax(lonMax, c.longitude());
+        minX = qMin(minX, x); maxX = qMax(maxX, x);
+        minY = qMin(minY, y); maxY = qMax(maxY, y);
     }
 
     if (!any) {
         m_extent->clear();
         return;
     }
-    m_extent->setText(QStringLiteral("%1, %2 : %3, %4")
-                          .arg(latMin, 0, 'f', 4).arg(lonMin, 0, 'f', 4)
-                          .arg(latMax, 0, 'f', 4).arg(lonMax, 0, 'f', 4));
+    m_extent->setText(formatPosition(minX, minY, 0, 4) + QStringLiteral(" : ")
+                      + formatPosition(maxX, maxY, 0, 4));
     m_extent->setCursorPosition(0);
 }
 
@@ -211,24 +257,31 @@ void BottomBar::applyCoordinates()
     if (!m_map)
         return;
 
-    // Accepte "lat, lon", "lat; lon" ou "lat lon" (point décimal).
+    // Accepte "a, b", "a; b" ou "a b" (point décimal) : lat, lon en degrés, sinon X, Y en mètres
     const QStringList parts = m_coords->text().trimmed().split(
         QRegularExpression(QStringLiteral("\\s*[,;]\\s*|\\s+")), Qt::SkipEmptyParts);
 
-    bool okLat = false;
-    bool okLon = false;
-    const double lat = parts.size() == 2 ? parts[0].toDouble(&okLat) : 0.0;
-    const double lon = parts.size() == 2 ? parts[1].toDouble(&okLon) : 0.0;
+    bool okA = false;
+    bool okB = false;
+    const double a = parts.size() == 2 ? parts[0].toDouble(&okA) : 0.0;
+    const double b = parts.size() == 2 ? parts[1].toDouble(&okB) : 0.0;
+    const bool deg = geographic();
+    const bool inRange = !deg || (a >= -90.0 && a <= 90.0 && b >= -180.0 && b <= 180.0);
 
-    if (!okLat || !okLon || lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) {
+    if (!okA || !okB || !inRange) {
         setCoordinatesError(true);
         QToolTip::showText(m_coords->mapToGlobal(QPoint(0, -m_coords->height())),
-                           tr("Format attendu : lat, lon (ex. 45.76400, 4.83570)"), m_coords);
+                           deg ? tr("Format attendu : lat, lon (ex. 45.76400, 4.83570)")
+                               : tr("Format attendu : X, Y en mètres (ex. 652000, 6862000)"),
+                           m_coords);
         return;
     }
 
     setCoordinatesError(false);
-    m_map->setCenter(QGeoCoordinate(lat, lon));
+    if (deg)
+        m_map->setCenterMap(b, a);      // x = lon, y = lat
+    else
+        m_map->setCenterMap(a, b);
     m_coords->clearFocus();
 }
 
@@ -240,7 +293,6 @@ void BottomBar::setCoordinatesError(bool error)
 
 void BottomBar::showCrsDialog()
 {
-    // TODO : appliquer la reprojection quand le back exposera une fonction dédiée.
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Système de coordonnées de référence"));
 
@@ -248,10 +300,14 @@ void BottomBar::showCrsDialog()
     layout->addWidget(new QLabel(tr("Choisir le SCR de la vue :"), &dialog));
 
     auto *list = new QListWidget(&dialog);
-    list->addItems({QStringLiteral("EPSG:4326 - WGS 84"),
-                    QStringLiteral("EPSG:3857 - Pseudo-Mercator"),
-                    QStringLiteral("EPSG:2154 - RGF93 v1 / Lambert-93")});
+    for (const QString &epsg : crs::supportedCrs())      // EPSG:2154 (par défaut) en tête
+        list->addItem(crs::displayName(epsg));
+    // Présélection du SCR actuel de la vue
+    const QString current = m_map ? m_map->viewCrs() : crs::kDefaultCrs;
     list->setCurrentRow(0);
+    for (int i = 0; i < list->count(); ++i)
+        if (list->item(i)->text().startsWith(current + QLatin1Char(' ')))
+            list->setCurrentRow(i);
     layout->addWidget(list);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
@@ -259,6 +315,13 @@ void BottomBar::showCrsDialog()
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+    connect(list, &QListWidget::itemDoubleClicked, &dialog, &QDialog::accept);
 
-    dialog.exec();
+    if (dialog.exec() != QDialog::Accepted || !m_map || !list->currentItem())
+        return;
+    // « EPSG:3857 - Pseudo-Mercator » -> « EPSG:3857 » : la carte reprojette toutes les couches
+    const QString epsg = list->currentItem()->text().section(QLatin1Char(' '), 0, 0);
+    QString error;
+    if (!m_map->setViewCrs(epsg, &error))
+        QMessageBox::warning(this, tr("Changement de SCR impossible"), error);
 }
