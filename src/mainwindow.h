@@ -12,6 +12,7 @@
 class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
+class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
 class QAction;
@@ -96,6 +97,7 @@ private:
     QToolButton *m_toolBoxCollapseBtn = nullptr;
     ResizeGrip *m_toolBoxGrip = nullptr;
     bool m_toolBoxCollapsed = false;
+    SymbologyPanel *m_symbologyPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
     BRCalculator *rastcalc = nullptr;
     BRSlope *rastslope = nullptr;
