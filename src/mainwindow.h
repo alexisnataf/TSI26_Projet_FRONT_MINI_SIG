@@ -51,6 +51,7 @@ private slots:
     void onLayerVisibilityChanged(const QString& id, bool visible);
     void onLayerOrderChanged(const QStringList& idsTopToBottom);
     void onLayerContextMenu(const QString& id, const QPoint& globalPos);
+    void onRefreshRequested();
 
 private:
     void setupLayerPanel();
@@ -61,7 +62,6 @@ private:
     void openAttributeTable(const QString& id);
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
-    void onRefreshRequested();
     void showFeatureAttributes(geoback::LayerId layerId, int rowIndex);
     void setupRasterCalculator();
     void setupRasterSlope();

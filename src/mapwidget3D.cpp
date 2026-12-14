@@ -14,6 +14,7 @@
 #include <QtMath>
 
 #include <ogr_spatialref.h>
+#include "mapselection.h"
 
 #include <algorithm>
 #include <array>
@@ -182,10 +183,24 @@ static constexpr float FOV_DEG = 45.0f;
 // Mètres par pixel au niveau de zoom 0 (convention des tuiles web 256 px)
 static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
 
-MapWidget3D::MapWidget3D(QWidget* parent) : QOpenGLWidget(parent)
-{
+MapWidget3D::MapWidget3D(QWidget* parent) : QOpenGLWidget(parent) {
     setMouseTracking(true);     // coordonnées de la souris même sans clic
     setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
+
+    // Sélection par rectangle : toute la logique est dans MapSelection (mapselection.cpp)
+    m_selection = new MapSelection(this);
+    m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
+        return screenToWorld(mx, my, wx, wy);
+    });
+    m_selection->setLayerProvider([this]() {
+        std::vector<MapSelection::LayerInput> layers;
+        for (const GpuLayer& l : m_layers)
+            layers.push_back({l.id, l.data, l.visible});
+        return layers;
+    });
+    connect(m_selection, &MapSelection::changed, this, &MapWidget3D::onSelectionChanged);
+    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget3D::selectionChanged);
+
 }
 
 void MapWidget3D::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
@@ -307,6 +322,7 @@ void MapWidget3D::removeLayer(geoback::LayerId id)
             doneCurrent();
         }
         m_layers.erase(it);
+        m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
         if (m_identifiedLayer == id) clearIdentified();
         update();
@@ -326,7 +342,7 @@ void MapWidget3D::setIdentifyMode(bool enabled)
 {
     m_identifyMode = enabled;
     // Interrogation : réticule ; sinon mode navigation : main ouverte
-    setCursor(enabled ? Qt::CrossCursor : Qt::OpenHandCursor);
+    setCursor(enabled || m_selection->isActive() ? Qt::CrossCursor : Qt::OpenHandCursor);
     // En quittant l'interrogation, la dernière entité interrogée n'est plus mise en évidence
     if (!enabled) clearIdentified();
 }
@@ -483,16 +499,18 @@ void MapWidget3D::resizeGL(int w, int h) {
 
 void MapWidget3D::mousePressEvent(QMouseEvent* e) {
     // Gestion du clique gauche de la souris
-    if (e->button() == Qt::LeftButton) {
+    if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
         lastPos = pressPos;
-        if (!m_identifyMode) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
+        if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::ClosedHandCursor);   // la carte est « saisie »
     }
+    m_selection->onMousePress(e); 
 }
 
 void MapWidget3D::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() != Qt::LeftButton) return;
-    if (!m_identifyMode) setCursor(Qt::OpenHandCursor);
+    if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
+    if (!m_identifyMode && !m_selection->isActive()) setCursor(Qt::OpenHandCursor);         // la carte est relâchée
     QPointF pos = e->localPos();
     double dx = pos.x() - pressPos.x();
     double dy = pos.y() - pressPos.y();
@@ -530,7 +548,10 @@ void MapWidget3D::mouseMoveEvent(QMouseEvent* e) {
 
     // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
     // (fonctionne aussi carte tournée ou inclinée)
-    if (!m_identifyMode && (e->buttons() & Qt::LeftButton)) {
+    const bool rectangleInProgress = m_selection->onMouseMove(e);   // rectangle de sélection en cours
+    const bool dragLeft   = (e->buttons() & Qt::LeftButton) && !m_identifyMode && !m_selection->isActive();
+    const bool dragMiddle = (e->buttons() & Qt::MiddleButton);                 // molette : déplacement aussi en mode sélection
+    if (!rectangleInProgress && (dragLeft || dragMiddle)) {
         double x0, y0, x1, y1;
         if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
             screenToWorld(pos.x(), pos.y(), x1, y1)) {
@@ -1040,4 +1061,47 @@ void MapWidget3D::refresh()
     }
     doneCurrent();
     update();
+}
+// ---------------------------------------------------------------- sélection par localisation
+// La logique est dans MapSelection ; MapWidget ne fait que relayer et mettre à jour le GPU.
+
+void MapWidget3D::setSelectionMode(bool on)
+{
+    m_selection->setActive(on);
+    setCursor(on || m_identifyMode ? Qt::CrossCursor : Qt::OpenHandCursor);
+}
+
+bool MapWidget3D::selectionMode() const
+{
+    return m_selection->isActive();
+}
+
+void MapWidget3D::clearSelection()
+{
+    m_selection->clear();
+}
+
+// La sélection a changé : on met à jour la surbrillance
+void MapWidget3D::onSelectionChanged()
+{
+    if (!m_backend) return;
+    
+    std::vector<std::pair<geoback::LayerId, bool>> state;
+    for (const GpuLayer& l : m_layers) state.emplace_back(l.id, l.visible);
+    const ViewState savedView = view;
+    const double savedBearing = m_bearing;
+    const double savedTilt = m_tilt;
+
+    // on vide puis on recharge la couche dans l'interface
+    for (const auto& s : state) removeLayer(s.first);
+    for (const auto& s : state) {
+        addLayer(s.first);
+        setLayerVisible(s.first, s.second);
+    }
+
+    // addlayer() permet de recadrer la vue sur la première couche
+    view = savedView;
+    m_bearing = savedBearing;
+    m_tilt = savedTilt;
+    viewUpdated();
 }

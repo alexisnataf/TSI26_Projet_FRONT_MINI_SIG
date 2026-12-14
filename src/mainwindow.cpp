@@ -68,7 +68,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->horizontalLayout_2->insertWidget(0, iconBar, 1);
  
     // Sélection par localisation : le nombre d'éléments sélectionnés s'affiche dans la barre d'état
-    connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
+    connect(ui->mapwidget, &MapWidget3D::selectionChanged, this, [this](int count) {
         statusBar()->showMessage(tr("%1 élément(s) sélectionné(s)").arg(count));
     });
     setupLayerPanel();
@@ -129,7 +129,7 @@ MainWindow::MainWindow(QWidget *parent)
     if (selectBtn) {
         QObject::disconnect(selectBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
         selectBtn->setCheckable(true);
-        connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget::setSelectionMode);
+        connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget3D::setSelectionMode);
     }
     if (navBtn) {
         QObject::disconnect(navBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
