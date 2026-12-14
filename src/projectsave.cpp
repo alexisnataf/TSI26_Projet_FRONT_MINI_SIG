@@ -49,7 +49,7 @@ SaveProjectPanel::SaveProjectPanel(QWidget *parent)
 }
 
 void SaveProjectPanel::browseVectorFiles(){
-    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "Projet (*.txt)");
+    QString file = QFileDialog::getSaveFileName(this, "Choisir un fichier", QString(".txt"), "Projet (*.txt)");
     if (!file.isEmpty()){
         vectorFile = file;
         editVector->setText(file);

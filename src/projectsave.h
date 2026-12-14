@@ -15,9 +15,9 @@ public:
 
 private slots:
     void browseVectorFiles();
-    void browseRasterFiles();
+    //void browseRasterFiles();
     void importButton();
-    void browseGmlFiles();
+    //void browseGmlFiles();
 
 private:
     QGroupBox *vectorGrpBox;
