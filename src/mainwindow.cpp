@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "mapwidget.h"
+#include "mapwidget3D.h"
 #include <QUrl>
 #include <iostream>
 #include "layerpanel.h"
@@ -86,7 +87,7 @@ MainWindow::MainWindow(QWidget *parent)
         if (b->toolTip() == "Interroger une entité") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
             b->setCheckable(true);
-            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
+            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget3D::setIdentifyMode);
         }
         // Implementing the ToolBox icon
         else if (b->toolTip() == "Toolbox") {
@@ -107,7 +108,7 @@ MainWindow::MainWindow(QWidget *parent)
             });
         }
     }
-    connect(ui->mapwidget, &MapWidget::featureIdentified,
+    connect(ui->mapwidget, &MapWidget3D::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
 
     // Outils de la carte : un seul actif à la fois. « Navigation » (hand.svg) est le mode
@@ -178,7 +179,7 @@ void MainWindow::setupBottomBar()
         return;
     }
     m_bottomBar->attachMap(ui->mapwidget);
-    connect(ui->mapwidget, &MapWidget::mouseCoordinateChanged,
+    connect(ui->mapwidget, &MapWidget3D::mouseCoordinateChanged,
             m_bottomBar, &BottomBar::onMouseCoordinate);
 }
 
