@@ -24,6 +24,7 @@ class OGRCoordinateTransformation;
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
 class MapSelection;
+class RasterLayers;   // dessin des rasters (rasterlayers.h)
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -130,6 +131,12 @@ private:
     // Envoie au GPU les éléments sélectionnés (MapSelection) pour la surbrillance
     void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
+    // Rasters : définis dans mapwidget_raster.cpp. Chacune renvoie true si la couche est un raster
+    // (déjà traitée) : la fonction vecteur correspondante s'arrête alors.
+    bool addRasterLayer(geoback::LayerId id);
+    bool removeRasterLayer(geoback::LayerId id);
+    bool setRasterVisible(geoback::LayerId id, bool visible);
+    bool zoomToRasterLayer(geoback::LayerId id);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
     bool screenToWorld(double mx, double my, double& wx, double& wy) const;
     QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
@@ -176,6 +183,9 @@ private:
     // Sélection par localisation : toute la logique est dans MapSelection (mapselection.cpp)
     MapSelection* m_selection = nullptr;
 
+    // Rasters : toute la logique est dans RasterLayers (rasterlayers.cpp)
+    std::unique_ptr<RasterLayers> m_rasters;
+
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
@@ -185,6 +195,11 @@ private:
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
     std::map<int, geoback::VectorData> m_projected;
+    // Ordre de dessin de TOUTES les couches (vecteurs et rasters), du dessous vers le dessus.
+    // C'est l'ordre du panneau : un raster placé au-dessus d'un vecteur le recouvre, et inversement.
+    std::vector<geoback::LayerId> m_drawOrder;
+    void drawOrderPutOnTop(geoback::LayerId id);
+    void drawOrderRemove(geoback::LayerId id);
     QString m_viewCrs;   // SCR de la vue (EPSG:2154 par défaut, cf. crs.h)
 
 private slots:
