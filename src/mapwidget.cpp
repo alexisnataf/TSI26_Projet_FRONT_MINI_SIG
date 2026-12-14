@@ -753,9 +753,6 @@ void MapWidget::clearSelection()
 std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
 {
     return m_selection->selectedRows();
-void MapWidget::invertSelection()
-{
-    m_selection->invert();
 }
 
 void MapWidget::invertSelection()
