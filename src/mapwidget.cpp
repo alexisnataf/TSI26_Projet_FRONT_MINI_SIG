@@ -1,4 +1,5 @@
 #include "mapwidget.h"
+#include "crs.h"
 
 #include <QDebug>
 #include <QOpenGLShader>
@@ -108,9 +109,12 @@ static constexpr float FOV_DEG = 45.0f;
 // Mètres par pixel au niveau de zoom 0 (convention des tuiles web 256 px)
 static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
 
+
 MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
 {
     setMouseTracking(true);     // coordonnées de la souris même sans clic
+    m_viewCrs = crs::kDefaultCrs;          // la vue est en Lambert-93 par défaut
+    setMapCrs(crs::wktFor(m_viewCrs));
     setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
 
     // Sélection par rectangle : toute la logique est dans MapSelection (mapselection.cpp)
@@ -127,6 +131,7 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
     connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
     connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
 }
+
 
 void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
 {
@@ -196,27 +201,23 @@ MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
     return nullptr;
 }
 
-void MapWidget::addLayer(geoback::LayerId id){
-    if (!m_backend || find(id)) return;
+bool MapWidget::addLayer(geoback::LayerId id, QString* error){
+    if (!m_backend) {
+        if (error) *error = QStringLiteral("Aucun gestionnaire de couches");
+        return false;
+    }
+    if (find(id)) return true;
 
     GpuLayer layer;
     layer.id = id;
 
-    try {
-        m_projected[id] = m_backend->getVectorData(id); // on récup les data
-
-        OGRSpatialReference srs;
-        srs.importFromWkt(m_projected[id].crsWkt.c_str());
-        int epsg = srs.GetEPSGGeogCS();
-        if (epsg == 0) throw geoback::Error("EPSG inconnu");
-        // on reprojette
-        reproj_crs(id, ("EPSG:" + std::to_string(epsg)).c_str(), "EPSG:2154");
-
-    } catch (const geoback::Error& e) {
-        qWarning() << "Couche non affichable :" << e.what();
-        return;
+    // On récupère les données et on les reprojette dans le SCR de la vue
+    geoback::VectorData projected;
+    if (!projectLayerData(id, m_viewCrs, projected, error)) {
+        qWarning() << "Couche non affichable :" << (error ? *error : QString());
+        return false;
     }
-
+    m_projected[id] = std::move(projected);
     layer.data = &m_projected[id]; 
 
     // couleur
@@ -235,6 +236,7 @@ void MapWidget::addLayer(geoback::LayerId id){
     }
     if (m_layers.size() == 1) zoomToLayer(id);
     update();
+    return true;
 }
 
 void MapWidget::removeLayer(geoback::LayerId id)
@@ -290,18 +292,48 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
     if (!l || !l->data) return;
 
     const double* e = l->data->extent;
-    double w = e[2] - e[0];
-    double h = e[3] - e[1];
+    fitView(e[0], e[1], e[2], e[3], 1.05);   // petite marge autour de la couche
+}
+
+void MapWidget::fitView(double minX, double minY, double maxX, double maxY, double margin)
+{
+    double w = maxX - minX;
+    double h = maxY - minY;
     if (w <= 0.0) w = 1.0;           // couche d'un seul point
     if (h <= 0.0) h = 1.0;
     const double aspect = (width() > 0 && height() > 0)
                               ? static_cast<double>(width()) / height() : 1.0;
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
 
-    view.cx = (e[0] + e[2]) / 2.0;
-    view.cy = (e[1] + e[3]) / 2.0;
-    view.w = w * 1.05;               // petite marge autour de la couche
-    view.h = h * 1.05;
+    view.cx = (minX + maxX) / 2.0;
+    view.cy = (minY + maxY) / 2.0;
+    view.w = w * margin;
+    view.h = h * margin;
+    viewUpdated();
+}
+
+bool MapWidget::layersExtent(double& minX, double& minY, double& maxX, double& maxY) const
+{
+    minX = minY = HUGE_VAL;
+    maxX = maxY = -HUGE_VAL;
+    for (const GpuLayer& l : m_layers) {
+        if (!l.data) continue;
+        minX = std::min(minX, l.data->extent[0]); minY = std::min(minY, l.data->extent[1]);
+        maxX = std::max(maxX, l.data->extent[2]); maxY = std::max(maxY, l.data->extent[3]);
+    }
+    return minX <= maxX && minY <= maxY;
+}
+
+bool MapWidget::screenToMap(const QPointF& pixel, double& x, double& y) const
+{
+    return screenToWorld(pixel.x(), pixel.y(), x, y);
+}
+
+void MapWidget::setCenterMap(double x, double y)
+{
+    if (!std::isfinite(x) || !std::isfinite(y)) return;
+    view.cx = x;
+    view.cy = y;
     viewUpdated();
 }
 
@@ -513,6 +545,8 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
 
     const QGeoCoordinate c = toCoordinate(pos);
     if (c.isValid()) emit mouseCoordinateChanged(c.latitude(), c.longitude());
+    double mx, my;
+    if (screenToWorld(pos.x(), pos.y(), mx, my)) emit mouseMapPositionChanged(mx, my);
 }
 
 void MapWidget::wheelEvent(QWheelEvent* e) {
@@ -719,6 +753,9 @@ void MapWidget::clearSelection()
 std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
 {
     return m_selection->selectedRows();
+void MapWidget::invertSelection()
+{
+    m_selection->invert();
 }
 
 // La sélection a changé : on met à jour la surbrillance
@@ -805,84 +842,111 @@ int MapWidget::featureAt(const GpuLayer& l, double wx, double wy, double toleran
 // --- Gestion du CRS ---
 
 // Reprojection des sommets du fichier
-void MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
-    if (fromCRS != toCRS){
-        PJ_CONTEXT *ctx = proj_context_create();
-        PJ *pipe = proj_create_crs_to_crs(ctx, fromCRS, toCRS, NULL);
-        if (!pipe) { proj_context_destroy(ctx); return; }
-        // Pour normaliser Lon/Lat -> Lat/Lon sinon on a la carte à l'envers
-        PJ *pipeXY = proj_normalize_for_visualization(ctx, pipe);
-
-        // Les "data" projettées (on les stocke à côté)
-        auto& d = m_projected[id];
-
-        // Projette (coordonnées réelles = vertex + origin)
-        auto reproj = [&](std::vector<float>& v) {
-            for (size_t i = 0; i + 2 < v.size(); i += 3) {
-                double x = v[i]   + d.origin[0];
-                double y = v[i+1] + d.origin[1];
-                double z = v[i+2] + d.origin[2];
-                PJ_COORD c = proj_coord(x, y, z, 0.0);
-                c = proj_trans(pipeXY, PJ_FWD, c);
-                v[i]   = (float)c.xyzt.x;
-                v[i+1] = (float)c.xyzt.y;
-                v[i+2] = (float)c.xyzt.z;
-            }
-        };
-
-        reproj(d.polygons.vertices);
-        reproj(d.lines.vertices);
-        reproj(d.points.vertices);
-
-        int epsgCode = atoi(toCRS + 5);  // on garde que les chiffres
-        OGRSpatialReference outSrs;
-        outSrs.importFromEPSG(epsgCode);
-        char* wkt = nullptr;
-        outSrs.exportToWkt(&wkt);
-        d.crsWkt = wkt ? std::string(wkt) : ""; // crsWkt ne prend que sous la forme wkt donc on convertit
-        CPLFree(wkt);
-
-        // Recalcule extent
-        double minX = 1e18, minY = 1e18, maxX = -1e18, maxY = -1e18;
-        auto bbox = [&](const std::vector<float>& v) {
-            for (size_t i = 0; i + 1 < v.size(); i += 3) {
-                minX = std::min(minX, (double)v[i]);
-                maxX = std::max(maxX, (double)v[i]);
-                minY = std::min(minY, (double)v[i+1]);
-                maxY = std::max(maxY, (double)v[i+1]);
-            }
-        };
-        bbox(d.polygons.vertices);
-        bbox(d.lines.vertices);
-        bbox(d.points.vertices);
-
-        // Met à jour origin, halfWidth, halfHeight, extent
-        d.origin[0] = (minX + maxX) / 2.0;
-        d.origin[1] = (minY + maxY) / 2.0;
-        d.origin[2] = 0.0;
-        d.halfWidth  = (float)((maxX - minX) / 2.0);
-        d.halfHeight = (float)((maxY - minY) / 2.0);
-        d.extent[0] = minX; d.extent[1] = minY;
-        d.extent[2] = maxX; d.extent[3] = maxY;
-
-        // Recentre les vertices (soustrait origin)
-        auto recenter = [&](std::vector<float>& v) {
-            for (size_t i = 0; i + 2 < v.size(); i += 3) {
-                v[i]   -= (float)d.origin[0];
-                v[i+1] -= (float)d.origin[1];
-                v[i+2] -= (float)d.origin[2];
-            }
-        };
-        recenter(d.polygons.vertices);
-        recenter(d.lines.vertices);
-        recenter(d.points.vertices);
-
-        proj_destroy(pipe);
-        proj_destroy(pipeXY); 
-        proj_context_destroy(ctx);
-
+// Reprojette les données affichées de la couche id (la logique est dans crs.cpp)
+bool MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
+    auto it = m_projected.find(id);
+    if (it == m_projected.end()) return false;
+    QString error;
+    if (!crs::reprojectVectorData(it->second, QString::fromUtf8(fromCRS),
+                                  QString::fromUtf8(toCRS), &error)) {
+        qWarning() << "Reprojection impossible :" << error;
+        return false;
     }
-}   
+    return true;
+}
+
+bool MapWidget::projectLayerData(geoback::LayerId id, const QString& toCrs,
+                                 geoback::VectorData& out, QString* error) const
+{
+    try {
+        out = m_backend->getVectorData(id);        // toujours repartir des données d'origine
+    } catch (const std::exception& e) {
+        if (error) *error = QString::fromStdString(e.what());
+        return false;
+    }
+    const QString source = crs::identifySupportedCrs(out.crsWkt);
+    if (source.isEmpty()) {
+        if (error) *error = QStringLiteral("SCR non reconnu (acceptés : %1)")
+                                .arg(crs::supportedCrs().join(QStringLiteral(", ")));
+        return false;
+    }
+    return crs::reprojectVectorData(out, source, toCrs, error);
+}
+
+bool MapWidget::setViewCrs(const QString& epsg, QString* error)
+{
+    if (epsg == m_viewCrs) return true;
+    const std::string wkt = crs::wktFor(epsg);
+    if (wkt.empty() || !crs::supportedCrs().contains(epsg)) {
+        if (error) *error = QStringLiteral("SCR non reconnu : %1").arg(epsg);
+        return false;
+    }
+
+    // 1) Toutes les couches sont reprojetées à part : si une seule échoue, rien ne change
+    std::map<int, geoback::VectorData> projected;
+    for (const GpuLayer& l : m_layers) {
+        QString layerError;
+        if (!projectLayerData(l.id, epsg, projected[l.id], &layerError)) {
+            if (error) *error = QStringLiteral("Couche %1 : %2").arg(l.id).arg(layerError);
+            return false;
+        }
+    }
+
+    // 2) Repères de la vue actuelle, en lat / lon : le centre et les milieux des bords gauche
+    //    et droit. On garde ainsi le même endroit et la même largeur au sol ; les coins ne sont
+    //    pas utilisés car la courbure du bord ferait dézoomer un peu plus à chaque changement.
+    const QGeoCoordinate oldCenter = center();
+    const double oldZoom = zoomLevel();
+    // Vue d'ensemble (toutes les couches visibles en entier) : on recadrera sur les couches
+    double ex0, ey0, ex1, ey1;
+    const bool overview = layersExtent(ex0, ey0, ex1, ey1)
+        && ex0 >= view.cx - view.w / 2.0 && ex1 <= view.cx + view.w / 2.0
+        && ey0 >= view.cy - view.h / 2.0 && ey1 <= view.cy + view.h / 2.0;
+    QGeoCoordinate leftMid, rightMid;
+    if (width() > 0 && height() > 0) {
+        leftMid  = toCoordinate(QPointF(0.0, height() / 2.0));
+        rightMid = toCoordinate(QPointF(width(), height() / 2.0));
+    }
+
+    // 3) Bascule : nouveau SCR, nouvelles données, renvoi au GPU
+    m_viewCrs = epsg;
+    setMapCrs(wkt);
+    for (auto& entry : projected) m_projected[entry.first] = std::move(entry.second);
+    if (isValid()) {
+        makeCurrent();
+        for (GpuLayer& l : m_layers) {
+            freeLayer(l);
+            upload(l);
+        }
+        doneCurrent();
+    }
+    if (m_identifiedLayer != geoback::InvalidLayerId) buildIdentifiedOutline();
+
+    // 4) Vue d'ensemble : cadrage sur toutes les couches. Sinon même centre et même largeur
+    //    qu'avant ; à défaut, même centre et même niveau de zoom
+    double cx, cy, lx, ly, rx, ry;
+    const bool ok = oldCenter.isValid() && leftMid.isValid() && rightMid.isValid()
+        && geoToMap(oldCenter.latitude(), oldCenter.longitude(), cx, cy)
+        && geoToMap(leftMid.latitude(), leftMid.longitude(), lx, ly)
+        && geoToMap(rightMid.latitude(), rightMid.longitude(), rx, ry)
+        && std::isfinite(cx) && std::isfinite(cy) && std::isfinite(lx) && std::isfinite(ly)
+        && std::isfinite(rx) && std::isfinite(ry);
+    const double newWidth = ok ? std::hypot(rx - lx, ry - ly) : 0.0;
+    if (overview && layersExtent(ex0, ey0, ex1, ey1)) {
+        fitView(ex0, ey0, ex1, ey1, 1.05);      // même marge que « Zoomer sur la couche »
+    } else if (ok && newWidth > 0.0 && width() > 0 && height() > 0) {
+        view.cx = cx;
+        view.cy = cy;
+        view.w = newWidth;
+        view.h = newWidth * height() / width();
+    } else {
+        setZoomLevel(oldZoom);
+        setCenter(oldCenter);
+    }
+    emit viewCrsChanged(m_viewCrs);
+    viewUpdated();
+    return true;
+}
 
 // ---------------------------------------------------------------- entité interrogée
 

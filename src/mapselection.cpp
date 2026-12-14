@@ -128,6 +128,27 @@ void MapSelection::clear()
     emit selectionChanged(0);
 }
 
+// Inverts the selection of the visible layers : the selected features become unselected and vice versa
+void MapSelection::invert()
+{
+    if (!m_layers) return;
+
+    for (const LayerInput& in : m_layers()) {
+        if (!in.data || !in.visible) continue;
+        std::vector<char>& flags = m_selected[in.id];
+        flags.resize(in.data->table.rows.size(), 0);
+        for (char& f : flags) f = !f; // 0 becomes 1, 1 becomes 0
+    }
+
+    // Count the selected features in all layers
+    int total = 0;
+    for (const auto& entry : m_selected)
+        total += static_cast<int>(std::count(entry.second.begin(), entry.second.end(), char(1)));
+
+    emit changed();
+    emit selectionChanged(total);
+}
+
 void MapSelection::removeLayer(geoback::LayerId id)
 {
     m_selected.erase(id);
