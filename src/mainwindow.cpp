@@ -54,6 +54,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QDebug>
+#include <algorithm>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -777,6 +778,9 @@ void MainWindow::saveProject(const QString& path)
         ids.push_back(layer.id);
         visible.push_back(layer.visible);
     }
+    //Inversion des vecteurs pour que les choses soient dans le bon ordre à l'import
+    std::reverse(ids.begin(),ids.end()); 
+    std::reverse(visible.begin(),visible.end());
     m_backend.save(p,ids,visible);
     
 }
