@@ -4,20 +4,25 @@
 #include <QObject>
 
 class QMainWindow;
-class QComboBox;
+class QAction;
+class QMenu;
 class QPushButton;
 class MapWidget;
 
-// Cette classe gère le menu « Vue » et les boutons de la carte :
-// zoom + et -, vue 2D et vue 3D
+// Cette classe gère le menu « Vue » de la barre de menus et les boutons de la carte :
+// zoom + et -, zoom sur la couche, vue 2D et vue 3D
 class ViewMenu : public QObject {
     Q_OBJECT
 
 public:
-    explicit ViewMenu(QMainWindow* mainWindow);
+    ViewMenu(QMainWindow* mainWindow, QMenu* menu);
+
+signals:
+    // « Zoomer sur la couche » : MainWindow sait quelle couche est sélectionnée
+    void zoomToLayerRequested();
 
 private slots:
-    void onViewComboChosen(int chosenIndex);
+    void on3DActionTriggered(bool checked);
     void zoomIn();
     void zoomOut();
     void switchTo3DView();
@@ -30,7 +35,7 @@ private:
     void changeZoom(int zoomChange);
 
     QMainWindow* m_mainWindow = nullptr;
-    QComboBox*   m_viewCombo = nullptr;
+    QAction*     m_action3D = nullptr;   // « Passer en vue 3D » (case à cocher)
     QPushButton* m_button2D = nullptr;   // le bouton 2D (dessiné dans le .ui)
     QPushButton* m_button3D = nullptr;   // le bouton 3D (dessiné dans le .ui)
 };

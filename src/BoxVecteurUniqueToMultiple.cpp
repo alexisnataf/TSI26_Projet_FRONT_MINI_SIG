@@ -140,14 +140,17 @@ BVUniqueToMultiple::BVUniqueToMultiple(QWidget *parent)
 
                     const QString outputPath = QDir(outputDirectory).filePath(outputName);
                     try {
-                        const geoback::LayerId id =
+                        const geoback::LayerId idInput =
                             manager.importLayer(inputPath.toStdString());
-                        manager.multiple2unique(id, outputPath.toStdString());
+                        manager.multiple2unique(idInput, outputPath.toStdString());
+
+                        Q_EMIT layerFileSelected(outputPath, false);
+                        
                         QMessageBox::information(this, "De morceaux multiples à morceau unique",
                                                 "Le fichier du morceau unique a été créé.");
                     } catch (const geoback::Error& error) {
                         QMessageBox::warning(this, "De morceaux multiples à morceau unique",
-                                            QString::fromStdString(error.what()));
+                            QString::fromStdString(error.what()));
                     }
                 });
     connect(m_buttonBox, &QDialogButtonBox::rejected,

@@ -19,8 +19,8 @@ class QDialogButtonBox;
 
 bool BVUMexportShapefile(const QString &path);
 
-class BVUniqueToMultiple : public QMainWindow
-{
+class BVUniqueToMultiple : public QMainWindow{
+    Q_OBJECT
 public:
     explicit BVUniqueToMultiple(QWidget *parent = nullptr);
 
@@ -41,6 +41,10 @@ private:
     QLineEdit *editVecteur;
     geoback::LayerManager manager;
 
+
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
 };
 
 

@@ -25,14 +25,12 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
 
     gridLayerChoice->addWidget(layerComboBox, 0, 0);
 
-    ///////////////// Cadre du remplissage des couleurs ////////////////
+    ///////////////// Layout of filling of colours ////////////////
     colorFillGBox = new QGroupBox("Remplissage", this);
-    colorFillGBox->setCheckable(true);
-    colorFillGBox->setChecked(false);
 
     auto *colorFill = new QHBoxLayout(colorFillGBox);
 
-    ////// Palette de couleur limitée (pour le moment) ///////
+    ////// Limited palette Color (temporary) ///////
     paletteColor = {QColor("#C061CB"), QColor("#613583"), QColor("#1C71D8"), QColor("#2EC27E"), QColor("#F8E45C"), QColor("#FF7800"),
                     QColor("#ED333B"), QColor("#986A44"), QColor("#DEDDDA"), QColor("#9A9996"), QColor("#3D3846"), QColor("#000000")};
 
@@ -55,7 +53,7 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
     colorfillBGrp->button(0)->setChecked(true);
     currentFillColor = paletteColor[0];
 
-    ///////////////// Cadre de l'insertion de la valeur du contour ////////////////
+    ///////////////// Value of border size Layout ////////////////
     bordersizeGBox = new QGroupBox ("Contour");
     bordersizeGBox->setCheckable(true);
     bordersizeGBox->setChecked(false);
@@ -70,7 +68,7 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
 
     gridBorderSize->addWidget(sizeValue, 0, 0);
 
-    ///////////////// Bouton OK/Annuler ////////////////
+    ///////////////// OK/Cancel buttons ////////////////
     dialogButtonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, this);
 
     ////////// Combinaison des blocs //////////

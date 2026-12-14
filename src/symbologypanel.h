@@ -11,6 +11,7 @@
 #include <QDialogButtonBox>
 #include <QColor>
 #include <QDoubleSpinBox>
+#include <QLabel>
 #include <QButtonGroup>
 
 class LayerPanel;
