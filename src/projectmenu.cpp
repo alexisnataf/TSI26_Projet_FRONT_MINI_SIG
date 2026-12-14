@@ -12,8 +12,8 @@
 #include <QStringList>
 #include <QPushButton>
 
-static const QString kOpenFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
-static const QString kSaveFilter = "Données SIG (*.shp *.tif *.tiff *.gml)";
+static const QString kOpenFilter = "Projet (*.txt)";
+static const QString kSaveFilter = "Projet (*.txt)";
 
 ProjectMenu::ProjectMenu(QMainWindow* window, QMenu* menu)
     : QObject(window), m_window(window)
@@ -134,17 +134,17 @@ void ProjectMenu::save()
 
 void ProjectMenu::saveAs()
 {
-    if (!m_open) {
-        QMessageBox::information(m_window, "Aucun projet",
-                                 "Aucun projet n'est ouvert. Créez ou ouvrez un projet d'abord.");
-        return;
-    }
-    QString path = QFileDialog::getSaveFileName(m_window, "Enregistrer sous", QString(), kSaveFilter);
-    if (path.isEmpty()) return;
-    if (writeProject(path)) {
-        setState(true, path);
-        addRecent(path);
-    }
+    // if (!m_open) {
+    //     QMessageBox::information(m_window, "Aucun projet",
+    //                              "Aucun projet n'est ouvert. Créez ou ouvrez un projet d'abord.");
+    //     return;
+    // }
+    emit saveFile();
+   // if (path.isEmpty()) return;
+    //if (writeProject(path)) {
+    //    setState(true, path);
+    //    addRecent(path);
+   // }
 }
 
 void ProjectMenu::closeProject()

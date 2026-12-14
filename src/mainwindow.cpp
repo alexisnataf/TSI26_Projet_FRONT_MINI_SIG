@@ -207,7 +207,7 @@ void MainWindow::setupSaveProject(){
     m_savePanel = new SaveProjectPanel(this);
     m_savePanel->hide();
 
-    // Import du fichier
+    // Sauvegarde du fichier
     connect(m_savePanel, &SaveProjectPanel::layerFileSelected,
             this, &MainWindow::saveProject);
 
@@ -836,7 +836,10 @@ void MainWindow::setupMenuBar()
     QMenuBar* bar = menuBar();
 
     // --- Projet ---
-    new ProjectMenu(this, bar->addMenu("Projet"));
+    QMenu* projet = bar->addMenu("Projet");
+    auto* projectMenu = new ProjectMenu(this, projet);
+    connect(projectMenu, &ProjectMenu::saveFile,
+            this, [this] {showTool(m_savePanel);});
 
     // --- Vue --- (zoom, zoom sur la couche, 3D : gérés par ViewMenu)
     QMenu* vue = bar->addMenu("Vue");
