@@ -799,7 +799,6 @@ void MainWindow::loadProject(const QString& path)
     for (int i=0;i<int(layers.size());i++){
         layer = layers[i];
         onLayerVisibilityChanged(QString::fromStdString(layer.id), visibles[i]);
-        //m_manager.setVisible(std::string(layer.id),visibles[i]);
     }
     
 }
