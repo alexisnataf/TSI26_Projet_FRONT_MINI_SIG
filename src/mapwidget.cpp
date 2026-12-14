@@ -17,6 +17,7 @@
 #include <ogr_spatialref.h>
 
 #include "mapselection.h"
+#include "rasterlayers.h"
 
 #include <algorithm>
 #include <array>
@@ -117,6 +118,9 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
     setMapCrs(crs::wktFor(m_viewCrs));
     setCursor(Qt::OpenHandCursor);   // mode navigation par défaut
 
+    m_rasters = std::make_unique<RasterLayers>(this);    // Raster
+    m_rasters->setTargetCrs(crs::wktFor(m_viewCrs));     // Raster : même SCR que la vue
+
     // Sélection par rectangle : toute la logique est dans MapSelection (mapselection.cpp)
     m_selection = new MapSelection(this);
     m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
@@ -141,6 +145,7 @@ void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
 MapWidget::~MapWidget() {
     if (!isValid()) return;           // contexte jamais créé : rien à libérer
     makeCurrent();
+    m_rasters->releaseGL();                                // Raster
     for (GpuLayer& l : m_layers) freeLayer(l);
     freeMesh(m_outline);
     doneCurrent();
@@ -155,6 +160,7 @@ void MapWidget::initializeGL()
     // glGetString peut renvoyer nullptr : l'envoyer tel quel dans std::cout bloque toute sortie suivante
     const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     qDebug() << "GL:" << (version ? version : "inconnue");
+    m_rasters->initializeGL();                             // Raster
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
@@ -202,6 +208,7 @@ MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
 }
 
 bool MapWidget::addLayer(geoback::LayerId id, QString* error){
+    if (addRasterLayer(id)) return true;                   // Raster
     if (!m_backend) {
         if (error) *error = QStringLiteral("Aucun gestionnaire de couches");
         return false;
@@ -229,18 +236,20 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
 
     if (m_layers.empty()) setMapCrs(layer.data->crsWkt);   // la première couche fixe le système
     m_layers.push_back(layer);                    // la nouvelle couche est au-dessus des autres
+    drawOrderPutOnTop(id);
     if (isValid()) {
         makeCurrent();
         upload(m_layers.back());
         doneCurrent();
     }
-    if (m_layers.size() == 1) zoomToLayer(id);
+    if (m_layers.size() == 1 && m_rasters->count() == 0) zoomToLayer(id);   // Raster : seule la toute 1re couche cadre la vue
     update();
     return true;
 }
 
 void MapWidget::removeLayer(geoback::LayerId id)
 {
+    if (removeRasterLayer(id)) return;                     // Raster
     for (auto it = m_layers.begin(); it != m_layers.end(); ++it) {
         if (it->id != id) continue;
         if (isValid()) {
@@ -249,6 +258,7 @@ void MapWidget::removeLayer(geoback::LayerId id)
             doneCurrent();
         }
         m_layers.erase(it);
+        drawOrderRemove(id);
         m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
         if (m_identifiedLayer == id) clearIdentified();
@@ -259,6 +269,7 @@ void MapWidget::removeLayer(geoback::LayerId id)
 
 void MapWidget::setLayerVisible(geoback::LayerId id, bool visible)
 {
+    if (setRasterVisible(id, visible)) return;             // Raster
     if (GpuLayer* l = find(id)) {
         l->visible = visible;
         update();
@@ -274,8 +285,32 @@ void MapWidget::setIdentifyMode(bool enabled)
     if (!enabled) clearIdentified();
 }
 
+void MapWidget::drawOrderPutOnTop(geoback::LayerId id)
+{
+    drawOrderRemove(id);
+    m_drawOrder.push_back(id);
+}
+
+void MapWidget::drawOrderRemove(geoback::LayerId id)
+{
+    m_drawOrder.erase(std::remove(m_drawOrder.begin(), m_drawOrder.end(), id), m_drawOrder.end());
+}
+
 void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
 {
+    m_rasters->setOrder(idsTopToBottom);                   // Raster
+
+    // Ordre commun vecteurs + rasters. Une couche connue absente de la liste reste tout en bas.
+    std::vector<geoback::LayerId> order;
+    for (auto it = idsTopToBottom.rbegin(); it != idsTopToBottom.rend(); ++it)
+        if (std::find(m_drawOrder.begin(), m_drawOrder.end(), *it) != m_drawOrder.end()
+            && std::find(order.begin(), order.end(), *it) == order.end())
+            order.push_back(*it);
+    for (auto it = m_drawOrder.rbegin(); it != m_drawOrder.rend(); ++it)
+        if (std::find(order.begin(), order.end(), *it) == order.end())
+            order.insert(order.begin(), *it);
+    m_drawOrder = std::move(order);
+    update();
     // Le panneau va du dessus vers le dessous ; m_layers va du dessous vers le dessus
     std::vector<GpuLayer> sorted;
     for (auto it = idsTopToBottom.rbegin(); it != idsTopToBottom.rend(); ++it)
@@ -288,6 +323,7 @@ void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBotto
 
 void MapWidget::zoomToLayer(geoback::LayerId id)
 {
+    if (zoomToRasterLayer(id)) return;                     // Raster
     const GpuLayer* l = find(id);
     if (!l || !l->data) return;
 
@@ -320,6 +356,11 @@ bool MapWidget::layersExtent(double& minX, double& minY, double& maxX, double& m
         if (!l.data) continue;
         minX = std::min(minX, l.data->extent[0]); minY = std::min(minY, l.data->extent[1]);
         maxX = std::max(maxX, l.data->extent[2]); maxY = std::max(maxY, l.data->extent[3]);
+    }
+    double r[4];
+    if (m_rasters->totalExtent(r)) {                       // Raster
+        minX = std::min(minX, r[0]); minY = std::min(minY, r[1]);
+        maxX = std::max(maxX, r[2]); maxY = std::max(maxY, r[3]);
     }
     return minX <= maxX && minY <= maxY;
 }
@@ -427,14 +468,25 @@ void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    if (m_layers.empty() || !prog.isLinked()) return;
-
-    prog.bind();
-    prog.setUniformValue(uMvp, viewMatrix());
+    const QMatrix4x4 mvp = viewMatrix();
+    bool progBound = false;
     glPointSize(6.0f);
 
-    for (const GpuLayer& l : m_layers) {               // du dessous vers le dessus
-        if (!l.visible || !l.data) continue;
+    // Vecteurs et rasters dans l'ordre du panneau, du dessous vers le dessus
+    for (geoback::LayerId id : m_drawOrder) {
+        if (m_rasters->has(id)) {                          // Raster
+            if (progBound) { glBindVertexArray(0); prog.release(); progBound = false; }
+            m_rasters->drawLayer(mvp, view.cx, view.cy, id);
+            continue;
+        }
+        const GpuLayer* lp = find(id);
+        if (!lp || !lp->visible || !lp->data || !prog.isLinked()) continue;
+        const GpuLayer& l = *lp;
+        if (!progBound) {
+            prog.bind();
+            prog.setUniformValue(uMvp, mvp);
+            progBound = true;
+        }
 
         // Décalage calculé en double puis converti : précis même en Lambert 93
         glUniform2f(uOffset,
@@ -449,7 +501,7 @@ void MapWidget::paintGL() {
         drawMesh(l.points);
     }
     glBindVertexArray(0);
-    prog.release();
+    if (progBound) prog.release();
 
     drawIdentifiedOutline();     // par-dessus toutes les couches
 }
@@ -906,6 +958,13 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
     if (width() > 0 && height() > 0) {
         leftMid  = toCoordinate(QPointF(0.0, height() / 2.0));
         rightMid = toCoordinate(QPointF(width(), height() / 2.0));
+    }
+
+    // Raster : reprojetés en dernier ; en cas d'échec, rien n'a encore changé
+    QString rasterError;
+    if (!m_rasters->setTargetCrs(wkt, &rasterError)) {
+        if (error) *error = rasterError;
+        return false;
     }
 
     // 3) Bascule : nouveau SCR, nouvelles données, renvoi au GPU
