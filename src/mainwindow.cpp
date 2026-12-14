@@ -869,7 +869,9 @@ void MainWindow::setupMenuBar()
     m_pasteStyleAction->setEnabled(false);
     couche->addSeparator();
     couche->addAction("Ouvrir la table d'attributs", this, [this] {
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Table d'attributs");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty())
+            openAttributeTable(id);
     });
  
     // --- Vecteur ---
