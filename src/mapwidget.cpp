@@ -758,6 +758,11 @@ void MapWidget::invertSelection()
     m_selection->invert();
 }
 
+void MapWidget::invertSelection()
+{
+    m_selection->invert();
+}
+
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
