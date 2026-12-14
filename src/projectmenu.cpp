@@ -116,9 +116,10 @@ void ProjectMenu::newProject()
 
 void ProjectMenu::openProject()
 {
-    if (!confirmSaveIfNeeded()) return;
-    QString path = QFileDialog::getOpenFileName(m_window, "Ouvrir un projet", QString(), kOpenFilter);
-    if (!path.isEmpty()) openPath(path);
+    //if (!confirmSaveIfNeeded()) return;
+    //QString path = QFileDialog::getOpenFileName(m_window, "Ouvrir un projet", QString(), kOpenFilter);
+    //if (!path.isEmpty()) openPath(path);
+    emit loadFile();
 }
 
 void ProjectMenu::save()

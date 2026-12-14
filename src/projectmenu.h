@@ -18,6 +18,7 @@ public:
 
 signals:
     void saveFile();
+    void loadFile();
 
 public slots:
     void newProject();

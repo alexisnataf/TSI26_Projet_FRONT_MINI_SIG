@@ -73,6 +73,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupToolBox();
     setupImportFiles();      // crée m_importPanel : doit venir avant le connect ci-dessous
     setupSaveProject();
+    setupLoadProject();
     setupBottomBar();
 
     // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
@@ -212,6 +213,17 @@ void MainWindow::setupSaveProject(){
             this, &MainWindow::saveProject);
 
     qDebug()<<"Projet sauvegardé";
+}
+
+void MainWindow::setupLoadProject(){
+    m_loadPanel = new LoadProjectPanel(this);
+    m_loadPanel->hide();
+
+    // Sauvegarde du fichier
+    connect(m_loadPanel, &LoadProjectPanel::layerFileSelected,
+            this, &MainWindow::loadProject);
+
+    qDebug()<<"Projet chargé";
 }
 
 MainWindow::~MainWindow()
@@ -763,6 +775,15 @@ void MainWindow::saveProject(const QString& path)
     
 }
 
+void MainWindow::loadProject(const QString& path)
+{
+    qDebug() << "loadProject appelé:" << path <<"\n";
+    
+    const std::string p=path.toStdString();
+    m_backend.load(p);
+    
+}
+
 // Bouton Actualiser ou F5 (recharge les couches de la carte depuis le backend)
 void MainWindow::onRefreshRequested()
 {
@@ -840,6 +861,8 @@ void MainWindow::setupMenuBar()
     auto* projectMenu = new ProjectMenu(this, projet);
     connect(projectMenu, &ProjectMenu::saveFile,
             this, [this] {showTool(m_savePanel);});
+    connect(projectMenu, &ProjectMenu::loadFile,
+            this, [this] {showTool(m_loadPanel);});    
 
     // --- Vue --- (zoom, zoom sur la couche, 3D : gérés par ViewMenu)
     QMenu* vue = bar->addMenu("Vue");
