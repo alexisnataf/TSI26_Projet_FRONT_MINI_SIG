@@ -59,7 +59,8 @@ target_link_libraries(crs_check PRIVATE geoback GDAL::GDAL PROJ::proj Qt5::Core)
 # Vérification du rendu de la carte dans chaque SCR (écran virtuel) :
 #   xvfb-run -a ./build/map_render_check [fichier.shp]
 add_executable(map_render_check tests/map_render_check.cpp
-    src/mapwidget.cpp src/mapwidget.h src/crs.cpp src/crs.h)
+    src/mapwidget.cpp src/mapwidget.h src/mapwidget_refresh.cpp
+    src/mapselection.cpp src/mapselection.h src/crs.cpp src/crs.h)
 target_include_directories(map_render_check PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(MSVC)
     target_compile_options(map_render_check PRIVATE /utf-8)

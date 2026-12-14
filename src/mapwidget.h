@@ -130,7 +130,6 @@ private:
     // Envoie au GPU les éléments sélectionnés (MapSelection) pour la surbrillance
     void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
 
-    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
     bool screenToWorld(double mx, double my, double& wx, double& wy) const;
     QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
