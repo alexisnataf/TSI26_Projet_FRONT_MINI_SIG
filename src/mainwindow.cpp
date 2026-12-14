@@ -31,11 +31,10 @@
 #include "iconbar.h"
 #include "attribute_table_dialog.h"
 #include <QQuickItem>
- 
 #include "zoomtolayer.h"
+#include "symbologypanel.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
- 
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -244,7 +243,8 @@ void MainWindow::setupLayerPanel()
     // Zoom sur la couche : LayerPanel (signal zoomToLayerRequested) -> MapWidget::zoomToLayer.
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
- 
+    m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
+
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
     m_backend.setListener([this](const geoback::LayerEvent& e) {
@@ -437,9 +437,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     else if (chosen == actZoom) {
         emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
     }
+
+    else if (chosen == actSymbology) {
+        emit m_layerPanel->symbologyChosen(id, layerName); //
+    }
+    /////!!!attention cela ne marche pas encore c'est pour la suite
+    else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
  
     /////!!!attention cela ne marche pas encore c'est pour la suite
-    else if (chosen == actSymbology)  notAvailable("Symbologie");
+    // else if (chosen == actSymbology)  notAvailable("Symbologie");
     // else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     // else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
