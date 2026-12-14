@@ -53,6 +53,7 @@ public:
     // Sélectionne les éléments qui touchent le rectangle (coordonnées réelles)
     void select(const std::vector<LayerInput>& layers, double x0, double y0, double x1, double y1);
     void clear();
+    void invert(); // Inverts the selection of the visible layers
     void removeLayer(geoback::LayerId id);
 
     // Un octet par sommet du maillage (1 = élément sélectionné), prêt à envoyer au GPU

@@ -28,14 +28,15 @@ bool rasterExtent(const geoback::RasterData& r, double out[4])
     return out[2] > out[0] && out[3] > out[1];
 }
 
-// Les couches vecteur sont reprojetées en Lambert 93 (voir reproj_crs) : les rasters aussi.
-// Un système inconnu (WKT vide) est supposé déjà en Lambert 93 (cas des flux WMS/WMTS).
-bool toLambert93(const std::string& wkt, double* x, double* y, int n)
+// Les rasters sont reprojetés dans le système de la carte, comme les vecteurs (cf. crs.h).
+// Un système inconnu (WKT vide) est supposé en Lambert 93 (cas des flux WMS/WMTS).
+bool toCrs(const std::string& srcWkt, const std::string& dstWkt, double* x, double* y, int n)
 {
-    if (wkt.empty()) return true;
     OGRSpatialReference src, dst;
-    if (src.importFromWkt(wkt.c_str()) != OGRERR_NONE) return false;
-    if (dst.importFromEPSG(2154) != OGRERR_NONE) return false;
+    const OGRErr srcErr = srcWkt.empty() ? src.importFromEPSG(2154) : src.importFromWkt(srcWkt.c_str());
+    if (srcErr != OGRERR_NONE) return false;
+    const OGRErr dstErr = dstWkt.empty() ? dst.importFromEPSG(2154) : dst.importFromWkt(dstWkt.c_str());
+    if (dstErr != OGRERR_NONE) return false;
     src.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);   // x = est/longitude, y = nord/latitude
     dst.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
     if (src.IsSame(&dst)) return true;
@@ -45,6 +46,11 @@ bool toLambert93(const std::string& wkt, double* x, double* y, int n)
     const bool ok = ct->Transform(n, x, y) != 0;
     OGRCoordinateTransformation::DestroyCT(ct);
     return ok;
+}
+
+bool toLambert93(const std::string& wkt, double* x, double* y, int n)
+{
+    return toCrs(wkt, lambert93Wkt(), x, y, n);
 }
 
 std::string lambert93Wkt()

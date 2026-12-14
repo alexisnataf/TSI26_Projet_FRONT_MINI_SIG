@@ -12,7 +12,9 @@
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLWidget>
+#include <QString>
 
+#include <string>
 #include <vector>
 
 #include "geoback/raster_data.h"
@@ -34,8 +36,15 @@ public:
 
     bool has(geoback::LayerId id) const;
     int  count() const { return static_cast<int>(m_entries.size()); }
-    // Emprise [minX, minY, maxX, maxY] dans le système de la carte (Lambert 93)
+    // Emprise [minX, minY, maxX, maxY] dans le système de la carte
     bool extent(geoback::LayerId id, double out[4]) const;
+    // Emprise de tous les rasters ; false s'il n'y en a aucun
+    bool totalExtent(double out[4]) const;
+
+    // Système de la carte (WKT) dans lequel les rasters sont reprojetés (Lambert 93 par défaut).
+    // Tous les rasters sont recalculés ; si l'un d'eux ne peut pas l'être, rien ne change et
+    // la fonction renvoie false (raison dans *error).
+    bool setTargetCrs(const std::string& wkt, QString* error = nullptr);
 
     // À appeler avec le contexte OpenGL courant (depuis initializeGL / paintGL / destructeur de la carte)
     void initializeGL();
@@ -51,7 +60,7 @@ private:
         const geoback::RasterData* data = nullptr;
         bool   visible  = true;
         bool   uploaded = false;
-        double extent[4] = {0, 0, 0, 0};       // boîte englobante en Lambert 93
+        double extent[4] = {0, 0, 0, 0};       // boîte englobante dans le système de la carte
         double corners[4][2] = {};             // haut-gauche, haut-droite, bas-gauche, bas-droite
         double origin[2] = {0, 0};             // centre de l'emprise : les sommets sont relatifs à lui
         GLuint vao = 0, vbo = 0, tex = 0;
@@ -59,8 +68,9 @@ private:
 
     Entry*       find(geoback::LayerId id);
     const Entry* find(geoback::LayerId id) const;
-    bool prepare(Entry& e);                    // emprise + coins dans le système de la carte
+    bool prepare(Entry& e, const std::string& targetWkt) const;   // emprise + coins dans targetWkt
     void upload(Entry& e);                     // texture + quadrilatère (contexte courant)
+    void fillQuad(const Entry& e, float quad[16]) const;   // sommets du quadrilatère
     void freeEntry(Entry& e);                  // (contexte courant)
     bool contextReady() const;
     // Dessine tous les rasters (onlyId invalide) ou seulement onlyId
@@ -71,4 +81,5 @@ private:
     QOpenGLShaderProgram m_prog;
     GLint m_uMvp = -1, m_uOffset = -1, m_uTex = -1;
     std::vector<Entry> m_entries;              // du dessous vers le dessus
+    std::string m_targetWkt;                   // système de la carte
 };

@@ -36,8 +36,10 @@ public:
     // Gestionnaire de données partagé (il appartient à MainWindow)
     void setBackend(geoback::LayerManager* backend) { m_backend = backend; }
 
-    // À appeler quand le backend émet Added / Removed
-    void addLayer(geoback::LayerId id);
+    // À appeler quand le backend émet Added / Removed.
+    // addLayer renvoie false (couche non affichée, raison dans error) si le SCR de la couche
+    // n'est pas accepté (EPSG:2154, 3857, 4326) ou si la reprojection est impossible.
+    bool addLayer(geoback::LayerId id, QString* error = nullptr);
     void removeLayer(geoback::LayerId id);
 
     void setLayerVisible(geoback::LayerId id, bool visible);
@@ -46,6 +48,16 @@ public:
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
     void refresh();
+
+    // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
+    // Changer de SCR garde le même centre et la même échelle à l'écran.
+    QString viewCrs() const { return m_viewCrs; }
+    // false (vue inchangée, raison dans error) si une couche ne peut pas être reprojetée
+    bool setViewCrs(const QString& epsg, QString* error = nullptr);
+
+    // Coordonnées dans le SCR de la vue (mètres, ou x = lon / y = lat en EPSG:4326)
+    bool screenToMap(const QPointF& pixel, double& x, double& y) const;
+    void setCenterMap(double x, double y);
 
     // --- Vue (utilisée par la barre inférieure) ---
     // Les coordonnées géographiques sont en WGS 84 (lat/lon) ; la carte, elle, travaille dans
@@ -72,6 +84,7 @@ public:
     void setSelectionMode(bool on);
     bool selectionMode() const;
     void clearSelection();
+    void invertSelection();
 
 protected:
     void initializeGL() override;
@@ -107,10 +120,16 @@ private:
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
 
+    bool reproj_crs(int id, const char* fromCRS, const char* toCRS);
+    // Données d'origine du backend reprojetées dans le SCR toCrs (dans out)
+    bool projectLayerData(geoback::LayerId id, const QString& toCrs,
+                          geoback::VectorData& out, QString* error) const;
+    // Cadre la vue sur un rectangle (coordonnées de la vue), en gardant les proportions
+    void fitView(double minX, double minY, double maxX, double maxY, double margin);
+    // Emprise de toutes les couches affichées (coordonnées de la vue) ; false s'il n'y en a pas
+    bool layersExtent(double& minX, double& minY, double& maxX, double& maxY) const;
     // Envoie au GPU les éléments sélectionnés (MapSelection) pour la surbrillance
     void refreshSelectionBuffer(const GpuLayer& layer, const GpuMesh& gpu, const geoback::Mesh& mesh);
-
-    void reproj_crs(int id, const char* fromCRS, const char* toCRS);
 
     // Rasters : définis dans mapwidget_raster.cpp. Chacune renvoie true si la couche est un raster
     // (déjà traitée) : la fonction vecteur correspondante s'arrête alors.
@@ -181,6 +200,7 @@ private:
     std::vector<geoback::LayerId> m_drawOrder;
     void drawOrderPutOnTop(geoback::LayerId id);
     void drawOrderRemove(geoback::LayerId id);
+    QString m_viewCrs;   // SCR de la vue (EPSG:2154 par défaut, cf. crs.h)
 
 private slots:
     void onSelectionChanged();
@@ -189,5 +209,8 @@ signals:
     void mouseCoordinateChanged(double lat, double lon);
     void selectionChanged(int count); // nombre d'éléments selectionnés
     void viewChanged();     // centre, zoom, rotation, inclinaison ou taille modifiés
+    void viewCrsChanged(const QString& epsg);
+    // Position de la souris dans le SCR de la vue (cf. screenToMap)
+    void mouseMapPositionChanged(double x, double y);
     void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };

@@ -18,8 +18,12 @@ namespace rasterutils {
 // recalculée à partir du coin haut-gauche et des résolutions. Renvoie false si elle est inutilisable.
 bool rasterExtent(const geoback::RasterData& r, double out[4]);
 
-// Convertit n points (x[i], y[i]) du système décrit par `wkt` vers le Lambert 93 (EPSG:2154),
-// sur place. Un WKT vide est supposé déjà en Lambert 93. Renvoie false en cas d'échec.
+// Convertit n points (x[i], y[i]) du système `srcWkt` vers le système `dstWkt`, sur place.
+// x = est / longitude, y = nord / latitude (même convention que la carte, cf. crs.h).
+// Un srcWkt vide est supposé en Lambert 93 (cas des flux WMS/WMTS). Renvoie false en cas d'échec.
+bool toCrs(const std::string& srcWkt, const std::string& dstWkt, double* x, double* y, int n);
+
+// Comme toCrs, vers le Lambert 93 (EPSG:2154)
 bool toLambert93(const std::string& wkt, double* x, double* y, int n);
 
 // Définition (WKT) du Lambert 93, pour fixer le système de la carte.

@@ -10,7 +10,6 @@
 #include <QDebug>
 
 #include "rasterlayers.h"
-#include "rasterutils.h"
 
 bool MapWidget::addRasterLayer(geoback::LayerId id)
 {
@@ -24,8 +23,8 @@ bool MapWidget::addRasterLayer(geoback::LayerId id)
         return false;
     }
 
-    // La première couche de la carte (vecteur ou raster) fixe le système et le cadrage.
-    // Les vecteurs sont reprojetés en Lambert 93 ; les rasters aussi (voir RasterLayers::prepare).
+    // Le raster est reprojeté dans le SCR de la vue, comme les vecteurs (voir RasterLayers::prepare).
+    // La première couche de la carte (vecteur ou raster) fixe le cadrage.
     const bool first = m_layers.empty() && m_rasters->count() == 0;
 
     try {
@@ -36,10 +35,7 @@ bool MapWidget::addRasterLayer(geoback::LayerId id)
     }
 
     drawOrderPutOnTop(id);                                 // au-dessus de toutes les couches
-    if (first) {
-        setMapCrs(rasterutils::lambert93Wkt());
-        zoomToRasterLayer(id);
-    }
+    if (first) zoomToRasterLayer(id);
     update();
     return true;
 }

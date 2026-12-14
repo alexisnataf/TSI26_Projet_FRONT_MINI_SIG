@@ -35,7 +35,8 @@ void main() {
 }
 )";
 
-RasterLayers::RasterLayers(QOpenGLWidget* owner) : m_owner(owner) {}
+RasterLayers::RasterLayers(QOpenGLWidget* owner)
+    : m_owner(owner), m_targetWkt(rasterutils::lambert93Wkt()) {}
 
 bool RasterLayers::contextReady() const
 {
@@ -63,6 +64,52 @@ bool RasterLayers::extent(geoback::LayerId id, double out[4]) const
     const Entry* e = find(id);
     if (!e) return false;
     std::copy(e->extent, e->extent + 4, out);
+    return true;
+}
+
+bool RasterLayers::totalExtent(double out[4]) const
+{
+    if (m_entries.empty()) return false;
+    std::copy(m_entries.front().extent, m_entries.front().extent + 4, out);
+    for (const Entry& e : m_entries) {
+        out[0] = std::min(out[0], e.extent[0]);  out[1] = std::min(out[1], e.extent[1]);
+        out[2] = std::max(out[2], e.extent[2]);  out[3] = std::max(out[3], e.extent[3]);
+    }
+    return true;
+}
+
+bool RasterLayers::setTargetCrs(const std::string& wkt, QString* error)
+{
+    // 1) Tous les rasters sont recalculés à part : si un seul échoue, rien ne change
+    std::vector<Entry> prepared = m_entries;
+    for (Entry& e : prepared) {
+        if (!prepare(e, wkt)) {
+            if (error) *error = QStringLiteral("Raster %1 : reprojection impossible").arg(e.id);
+            return false;
+        }
+    }
+
+    // 2) Bascule : nouvelles positions ; les textures ne changent pas, seuls les sommets sont renvoyés
+    m_targetWkt = wkt;
+    for (std::size_t i = 0; i < m_entries.size(); ++i) {
+        Entry& e = m_entries[i];
+        std::copy(&prepared[i].corners[0][0], &prepared[i].corners[0][0] + 8, &e.corners[0][0]);
+        std::copy(prepared[i].extent, prepared[i].extent + 4, e.extent);
+        e.origin[0] = prepared[i].origin[0];
+        e.origin[1] = prepared[i].origin[1];
+    }
+    if (contextReady()) {
+        m_owner->makeCurrent();
+        for (const Entry& e : m_entries) {
+            if (!e.uploaded || !e.vbo) continue;
+            float quad[16];
+            fillQuad(e, quad);
+            glBindBuffer(GL_ARRAY_BUFFER, e.vbo);
+            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(quad), quad);
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        m_owner->doneCurrent();
+    }
     return true;
 }
 
@@ -107,7 +154,7 @@ bool RasterLayers::add(geoback::LayerId id, const geoback::RasterData& data)
     Entry e;
     e.id = id;
     e.data = &data;
-    if (!prepare(e)) return false;
+    if (!prepare(e, m_targetWkt)) return false;
 
     m_entries.push_back(e);                      // le nouveau raster est au-dessus des autres rasters
     if (contextReady()) {
@@ -163,10 +210,10 @@ void RasterLayers::setOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
     m_entries = std::move(sorted);
 }
 
-// Emprise du raster dans le système de la carte : on reprojette les 4 coins en Lambert 93
-// (comme les vecteurs). L'image est ensuite posée comme un quadrilatère : un raster en degrés,
-// par exemple, devient un trapèze en Lambert 93.
-bool RasterLayers::prepare(Entry& e)
+// Emprise du raster dans le système de la carte : on reprojette les 4 coins (comme les vecteurs).
+// L'image est ensuite posée comme un quadrilatère : un raster en degrés, par exemple, devient
+// un trapèze en Lambert 93.
+bool RasterLayers::prepare(Entry& e, const std::string& targetWkt) const
 {
     const geoback::RasterData& r = *e.data;
 
@@ -178,15 +225,15 @@ bool RasterLayers::prepare(Entry& e)
 
     double xs[4] = {ext[0], ext[2], ext[0], ext[2]};    // haut-gauche, haut-droite, bas-gauche, bas-droite
     double ys[4] = {ext[3], ext[3], ext[1], ext[1]};
-    if (!rasterutils::toLambert93(r.crsWkt, xs, ys, 4)) {
-        qWarning() << "Raster impossible à reprojeter en Lambert 93, couche" << e.id;
+    if (!rasterutils::toCrs(r.crsWkt, targetWkt, xs, ys, 4)) {
+        qWarning() << "Raster impossible à reprojeter dans le système de la carte, couche" << e.id;
         return false;
     }
 
     double minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
     for (int i = 0; i < 4; ++i) {
         if (!std::isfinite(xs[i]) || !std::isfinite(ys[i])) {
-            qWarning() << "Raster hors du domaine de validité du Lambert 93, couche" << e.id;
+            qWarning() << "Raster hors du domaine de validité du système de la carte, couche" << e.id;
             return false;
         }
         e.corners[i][0] = xs[i];
@@ -234,16 +281,8 @@ void RasterLayers::upload(Entry& e)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    // Sommets relatifs au centre de l'emprise (précis même avec des coordonnées en Lambert 93).
-    // La première ligne de pixels est le HAUT de l'image : v = 0 en haut.
-    const float uv[4][2] = {{0.f, 0.f}, {1.f, 0.f}, {0.f, 1.f}, {1.f, 1.f}};
     float quad[16];
-    for (int i = 0; i < 4; ++i) {
-        quad[i * 4]     = static_cast<float>(e.corners[i][0] - e.origin[0]);
-        quad[i * 4 + 1] = static_cast<float>(e.corners[i][1] - e.origin[1]);
-        quad[i * 4 + 2] = uv[i][0];
-        quad[i * 4 + 3] = uv[i][1];
-    }
+    fillQuad(e, quad);
 
     glGenVertexArrays(1, &e.vao);
     glGenBuffers(1, &e.vbo);
@@ -258,6 +297,19 @@ void RasterLayers::upload(Entry& e)
     glBindVertexArray(0);
 
     e.uploaded = true;
+}
+
+// Sommets relatifs au centre de l'emprise (précis même avec des coordonnées en Lambert 93).
+// La première ligne de pixels est le HAUT de l'image : v = 0 en haut.
+void RasterLayers::fillQuad(const Entry& e, float quad[16]) const
+{
+    const float uv[4][2] = {{0.f, 0.f}, {1.f, 0.f}, {0.f, 1.f}, {1.f, 1.f}};
+    for (int i = 0; i < 4; ++i) {
+        quad[i * 4]     = static_cast<float>(e.corners[i][0] - e.origin[0]);
+        quad[i * 4 + 1] = static_cast<float>(e.corners[i][1] - e.origin[1]);
+        quad[i * 4 + 2] = uv[i][0];
+        quad[i * 4 + 3] = uv[i][1];
+    }
 }
 
 void RasterLayers::freeEntry(Entry& e)
