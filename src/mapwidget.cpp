@@ -187,6 +187,8 @@ void MapWidget::initializeGL()
         qWarning() << "Contour d'interrogation :" << outlineProg.log();
     }
 
+    m_rasterOverlay.init();
+
     // Couches arrivées avant la création du contexte OpenGL (ex. couche de départ)
     for (GpuLayer& l : m_layers)
         if (!l.uploaded) upload(l);
@@ -231,6 +233,7 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     m_layers.push_back(layer);                    // la nouvelle couche est au-dessus des autres
     if (isValid()) {
         makeCurrent();
+        m_rasterOverlay.clear();
         upload(m_layers.back());
         doneCurrent();
     }
@@ -426,6 +429,8 @@ void MapWidget::drawMesh(const GpuMesh& g)
 void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT);
+    if (m_rasterVisible)
+        m_rasterOverlay.draw(viewMatrix(), view.cx, view.cy);
 
     if (m_layers.empty() || !prog.isLinked()) return;
 
@@ -1041,4 +1046,28 @@ void MapWidget::drawIdentifiedOutline()
     glLineWidth(1.0f);
     glBindVertexArray(0);
     outlineProg.release();
+}
+
+void MapWidget::setRasterImage(const RasterImage& r)
+{
+    if (!isValid()) return;
+    makeCurrent();
+    m_rasterOverlay.setImage(r);
+    doneCurrent();
+    fitView(r.extent.left(), r.extent.top(), r.extent.right(), r.extent.bottom(), 1.05);
+}
+
+void MapWidget::clearRaster()
+{
+    if (!isValid()) return;
+    makeCurrent();
+    m_rasterOverlay.clear();
+    doneCurrent();
+    update();
+}
+
+void MapWidget::setRasterVisible(bool v)
+{
+    m_rasterVisible = v;
+    update();
 }

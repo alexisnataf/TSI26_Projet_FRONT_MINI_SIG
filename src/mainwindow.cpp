@@ -35,6 +35,7 @@
 #include "symbologypanel.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
+#include "rasterimage.h"
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -374,6 +375,12 @@ void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
     m_manager.setVisible(id.toStdString(), visible);
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
+    try {
+        const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
+            ui->mapwidget->setRasterVisible(visible);
+    } catch (const std::exception&) {}
+
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
     //ui->graphicsView->viewport()->update();
 }
@@ -809,6 +816,9 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
  
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+
+        if (info.kind == geoback::LayerKind::Raster)
+            ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -844,6 +854,7 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
     ui->mapwidget->removeLayer(id);
+    ui->mapwidget->clearRaster();
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
  

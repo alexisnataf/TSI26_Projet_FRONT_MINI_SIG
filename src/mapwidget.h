@@ -19,6 +19,10 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLFunctions_3_3_Core> 
 #include <proj.h>
+
+#include "rasteroverlay.h"
+
+
 class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
@@ -47,6 +51,9 @@ public:
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
     void refresh();
+
+    void setRasterImage(const RasterImage& r);
+    void clearRaster();
 
     // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
     // Changer de SCR garde le même centre et la même échelle à l'écran.
@@ -85,6 +92,9 @@ public:
     void clearSelection();
     void invertSelection();
 
+    //Raster
+    void setRasterVisible(bool v);
+
 protected:
     void initializeGL() override;
     void paintGL() override;
@@ -102,6 +112,10 @@ private:
         GLsizei indexCount = 0;
         GLenum  mode = GL_TRIANGLES;
     };
+
+    //Raster image
+    RasterOverlay m_rasterOverlay;
+    bool m_rasterVisible = true;
 
     struct GpuLayer {
         geoback::LayerId id = geoback::InvalidLayerId;
