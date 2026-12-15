@@ -4,7 +4,7 @@
 // Code de retour 0 si la couche est visible dans tous les SCR et si revenir au SCR de départ
 // redonne la même image (pas de dérive du cadrage).
 
-#include "mapwidget.h"
+#include "mapwidget3D.h"
 
 #include "geoback/layer_manager.h"
 
@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     const std::string path = argc > 1 ? argv[1] : "regions/francehexagonale.shp";
 
     geoback::LayerManager backend;
-    MapWidget map;
+    MapWidget3D map;
     map.setBackend(&backend);
     map.resize(800, 600);
     map.show();

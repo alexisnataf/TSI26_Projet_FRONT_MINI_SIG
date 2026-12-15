@@ -1,5 +1,5 @@
 #include "button_backward.h"
-#include "mapwidget.h"
+#include "mapwidget3D.h"
 
 #include <QGeoCoordinate>
 #include <QToolButton>
@@ -12,7 +12,7 @@ bool BottomReturn::ViewSnapshot::operator==(const ViewSnapshot &o) const
            && qAbs(tilt - o.tilt) < 1e-3;
 }
 
-BottomReturn::BottomReturn(MapWidget *map, QToolButton *back, QToolButton *forward,
+BottomReturn::BottomReturn(MapWidget3D *map, QToolButton *back, QToolButton *forward,
                            QObject *parent)
     : QObject(parent), m_map(map), m_back(back), m_forward(forward)
 {
@@ -31,7 +31,7 @@ BottomReturn::BottomReturn(MapWidget *map, QToolButton *back, QToolButton *forwa
     }
 
     if (m_map) {
-        connect(m_map, &MapWidget::viewChanged, this, &BottomReturn::onViewChanged);
+        connect(m_map, &MapWidget3D::viewChanged, this, &BottomReturn::onViewChanged);
         // La carte n'a pas encore de couche à ce stade : la vue initiale est enregistrée
         // dès le premier changement de vue (voir recordView()).
     }

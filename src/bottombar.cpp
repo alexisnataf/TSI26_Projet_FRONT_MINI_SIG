@@ -1,5 +1,5 @@
 #include "bottombar.h"
-#include "mapwidget.h"
+#include "mapwidget3D.h"
 #include "crs.h"
 
 #include <cmath>
@@ -98,7 +98,7 @@ BottomBar::BottomBar(QWidget *parent)
         w->setEnabled(false);
 }
 
-void BottomBar::attachMap(MapWidget *map)
+void BottomBar::attachMap(MapWidget3D *map)
 {
     if (!map)
         return;
@@ -106,13 +106,13 @@ void BottomBar::attachMap(MapWidget *map)
 
     const QSignalBlocker blockZoom(m_zoom);
     const QSignalBlocker blockTilt(m_tilt);
-    m_zoom->setRange(MapWidget::MinZoomLevel, MapWidget::MaxZoomLevel);
-    m_tilt->setRange(MapWidget::MinTilt, MapWidget::MaxTilt);
+    m_zoom->setRange(MapWidget3D::MinZoomLevel, MapWidget3D::MaxZoomLevel);
+    m_tilt->setRange(MapWidget3D::MinTilt, MapWidget3D::MaxTilt);
 
-    connect(map, &MapWidget::viewChanged, this, &BottomBar::onViewChanged);
+    connect(map, &MapWidget3D::viewChanged, this, &BottomBar::onViewChanged);
     // Le bouton SCR affiche toujours le SCR réel de la vue
     updateCrsTexts();
-    connect(map, &MapWidget::viewCrsChanged, this, [this] {
+    connect(map, &MapWidget3D::viewCrsChanged, this, [this] {
         updateCrsTexts();
         updateExtent();
     });
@@ -184,7 +184,7 @@ void BottomBar::set3DMode(bool on)
     m_3dMode = on;
     m_tilt->setEnabled(on && m_map);
     if (!on && m_map)
-        m_map->setTilt(MapWidget::MinTilt);
+        m_map->setTilt(MapWidget3D::MinTilt);
 }
 
 void BottomBar::onViewChanged()
