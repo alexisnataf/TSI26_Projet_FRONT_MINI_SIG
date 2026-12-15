@@ -117,9 +117,44 @@ BRAspect::BRAspect(QWidget *parent)
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BRAspect::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, &BRAspect::doExport);
+            this, [this]() {
+            const QString inputPath = editRaster->text();
+            const QString outputDirectory = m_lineEditDirectory->text();
+            const QString outputName = m_lineEditRaster->text();
+
+            if (inputPath.isEmpty()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Choisissez les deux fichiers vecteurs.");
+                return;
+            }
+            if (!QDir(outputDirectory).exists()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Le dossier de sortie n'existe pas.");
+                return;
+            }
+            if (outputName.isEmpty()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Saisissez un nom de fichier de sortie.");
+                return;
+            }
+
+            const QString outputPath = QDir(outputDirectory).filePath(outputName);
+            try {
+                const geoback::LayerId idInput =
+                    manager.importLayer(inputPath.toStdString()); // marche avec les raster aussi
+                manager.aspect(idInput, outputPath.toStdString());
+                Q_EMIT layerFileSelected(outputPath, false);
+                QMessageBox::information(this, "Aspect",
+                                            "Le fichier d'intersection a été créé.");
+            } catch (const geoback::Error& error) {
+                QMessageBox::warning(this, "Aspect",
+                                        QString::fromStdString(error.what()));
+            }
+        });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
+
+    //aspect()
 }
 
 void BRAspect::browseRasterFiles(){
