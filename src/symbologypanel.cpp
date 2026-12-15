@@ -64,6 +64,8 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
 
     ///////////////// OK/Cancel buttons ////////////////
     dialogButtonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, this);
+    dialogButtonBox->button(QDialogButtonBox::Ok)->setText("Appliquer");
+    dialogButtonBox->button(QDialogButtonBox::Cancel)->setText("Annuler");
 
     ////////// Adding all widgets in the panel //////////
     layoutPrincipal->addWidget(layerChoiceGBox);

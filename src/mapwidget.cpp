@@ -20,6 +20,7 @@
 
 #include "mapselection.h"
 #include "rasterlayers.h"
+#include "layerstyle.h"
 
 #include <algorithm>
 #include <array>
@@ -499,6 +500,8 @@ void MapWidget::freeLayer(GpuLayer& l)
     freeMesh(l.lines);
     freeMesh(l.points);
     l.uploaded = false;
+    freeLayerOutline(l.id);
+
 }
 
 void MapWidget::freeMesh(GpuMesh& g)
@@ -563,6 +566,7 @@ void MapWidget::paintGL() {
         glUniform3f(uColor, l.color[0], l.color[1], l.color[2]);
         glUniform1i(uSelectedId, l.id == selectedLayer ? selectedId : -1);
         glUniform1i(uIdentifiedId, l.id == m_identifiedLayer ? m_identifiedId : -1);
+        drawLayerStyled(l);
 
         // Faces ombrées, légèrement reculées pour laisser passer les lignes devant
         glUniform1i(uShade, 1);
