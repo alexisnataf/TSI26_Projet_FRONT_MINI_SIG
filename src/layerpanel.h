@@ -30,6 +30,7 @@ public:
 
 signals:
     void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
+    void layerInfoRequested(const QString& id); // on double-click: show the layer information
     void symbologyChosen(const QString& id, const QString& name); // adding of layerstyles (not implemented yet)
     void visibilityChanged(const QString& id, bool visible);
     void orderChanged(const QStringList& idsTopToBottom);

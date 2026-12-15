@@ -60,7 +60,10 @@ target_link_libraries(crs_check PRIVATE geoback GDAL::GDAL PROJ::proj Qt5::Core)
 #   xvfb-run -a ./build/map_render_check [fichier.shp]
 add_executable(map_render_check tests/map_render_check.cpp
     src/mapwidget.cpp src/mapwidget.h src/mapwidget_refresh.cpp
+    src/layer_prep.cpp src/layer_prep.h
     src/mapselection.cpp src/mapselection.h src/crs.cpp src/crs.h
+    src/rasteroverlay.cpp src/rasteroverlay.h
+    src/rasterimage.cpp src/rasterimage.h
     src/mapwidget_raster.cpp src/rasterlayers.cpp src/rasterlayers.h
     src/rasterutils.cpp src/rasterutils.h
     src/mapwidget_layerstyle.cpp
