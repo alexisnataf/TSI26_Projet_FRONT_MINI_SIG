@@ -20,12 +20,14 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLFunctions_3_3_Core> 
 #include <proj.h>
+
 class OGRCoordinateTransformation;
 
 // Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
 // MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
 class MapSelection;
 class RasterLayers;   // dessin des rasters (rasterlayers.h)
+struct LayerStyle; // ajout
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -42,7 +44,6 @@ public:
     // n'est pas accepté (EPSG:2154, 3857, 4326) ou si la reprojection est impossible.
     bool addLayer(geoback::LayerId id, QString* error = nullptr);
     void removeLayer(geoback::LayerId id);
-
     void setLayerVisible(geoback::LayerId id, bool visible);
     void setIdentifyMode(bool enabled);
 
@@ -53,6 +54,7 @@ public:
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
+    void setLayerStyle(geoback::LayerId id, const LayerStyle& style);
     void refresh();
 
     // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
@@ -93,6 +95,7 @@ public:
     // Lignes de la table sélectionnées
     std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
     void invertSelection();
+    void exportSelection();   // exporte la sélection en shapefile ou GeoTIFF
 
 protected:
     void initializeGL() override;
@@ -127,6 +130,8 @@ private:
     void freeLayer(GpuLayer& layer);
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
+    void freeLayerOutline(geoback::LayerId id);
+    void drawLayerStyled(const GpuLayer& layer);
 
     bool reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Données d'origine du backend reprojetées dans le SCR toCrs (dans out)
@@ -203,6 +208,7 @@ private:
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
     std::map<int, geoback::VectorData> m_projected;
+    // std::map<geoback::LayerId, StyleData> m_styles; //ajout
     // Ordre de dessin de TOUTES les couches (vecteurs et rasters), du dessous vers le dessus.
     // C'est l'ordre du panneau : un raster placé au-dessus d'un vecteur le recouvre, et inversement.
     std::vector<geoback::LayerId> m_drawOrder;
