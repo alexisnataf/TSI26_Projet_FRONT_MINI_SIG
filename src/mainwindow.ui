@@ -231,6 +231,20 @@
               </widget>
              </item>
              <item>
+              <widget class="QComboBox" name="comboBox_6">
+              <item>
+                <property name="text">
+                 <string>Traitements 3D</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Intersection Shapefile GML</string>
+                </property>
+               </item>
+              </widget>
+             </item>
+             <item>
               <spacer name="verticalSpacer_2">
                <property name="orientation">
                 <enum>Qt::Vertical</enum>

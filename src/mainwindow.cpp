@@ -39,6 +39,8 @@
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
+#include "BoxIntersectionShapefileGML.h"
+ 
 #include "layerstyle.h"
 #include <QAction>
 #include <QComboBox>
@@ -206,7 +208,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionAttributs();
     setupVecteurPlusPetitRectangle();
     setupVecteurRasteurisation();
- 
+    setupIntersectionShapefileGML();
     setupMenuBar();
 }
  
@@ -1214,5 +1216,25 @@ void MainWindow::showFluxDialog()
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+}
+ 
+void MainWindow::setupIntersectionShapefileGML() {
+    gmlIntersect = new BIntersectionShapefileGML(this);
+    gmlIntersect->hide();
+ 
+    // Import du fichier de sortie
+    connect(gmlIntersect, &BIntersectionShapefileGML::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
+    connect(ui->comboBox_6, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_6->itemText(index) == "Intersection Shapefile GML"){
+            gmlIntersect->show();
+            gmlIntersect->raise();
+            gmlIntersect->activateWindow();
+        }
+        else{
+            gmlIntersect->hide();
+        }
+    });
 }
  

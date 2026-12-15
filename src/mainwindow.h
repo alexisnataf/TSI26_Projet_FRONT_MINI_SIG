@@ -39,6 +39,7 @@ class BVSelectionAttributs;
 class BVPlusPetitRect;
 class BVRasteurisation;
 class BoxLayerInfo;
+class BIntersectionShapefileGML;
 
 namespace Ui {
 class MainWindow;
@@ -91,6 +92,7 @@ private:
     void setupVecteurSelectionAttributs();
     void setupVecteurPlusPetitRectangle();
     void setupVecteurRasteurisation();
+    void setupIntersectionShapefileGML();
     
 
     // Première barre supérieure : Projet, Vue, Couche, Vecteur, Raster, Traitement 3D
@@ -128,6 +130,7 @@ private:
     BVSelectionAttributs *vectSelectionAttributs = nullptr;
     BVPlusPetitRect *vectPPRect = nullptr;
     BVRasteurisation *vectRasteurisation = nullptr;
+    BIntersectionShapefileGML *gmlIntersect = nullptr;
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
