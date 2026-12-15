@@ -75,7 +75,7 @@ MainWindow::MainWindow(QWidget *parent)
  
     // Sélection par localisation : le nombre d'éléments sélectionnés s'affiche dans la barre d'état
     connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
-        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s)").arg(count));
+        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s) — clic droit sur la carte pour exporter").arg(count));
     });
     setupLayerPanel();
     connect(iconBar, &IconBar::attributeTableRequested, this, [this] {
