@@ -1174,7 +1174,8 @@ void MainWindow::browseAndImportLayer(bool raster)
         ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
                                        "GeoTIFF (*.tif *.tiff)")
         : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
+                                       "Couches vecteur (*.shp *.gpkg *.geojson *.json);;Shapefile (*.shp);;"
+                                       "GeoPackage (*.gpkg);;GeoJSON (*.geojson *.json)");
     if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
 }
  

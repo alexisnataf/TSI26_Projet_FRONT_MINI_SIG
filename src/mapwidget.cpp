@@ -3,6 +3,7 @@
 #include "layer_prep.h"
 
 #include <QDebug>
+#include <QFileInfo>
 #include <QOpenGLShader>
 #include <QOpenGLShaderProgram>
 #include <QSurfaceFormat>
@@ -282,12 +283,18 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     }
 
     // 3D : les Z passent en relatif au sol de la carte, dans l'unité de la carte
-    // (sans cela la caméra coupe les bâtiments, et en degrés ils seraient écrasés)
-    if (m_layers.empty()) m_zRef = prep::altitudeMin(projected);
-    prep::rebaserZ(projected, m_zRef, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
+    // (sans cela la caméra coupe les bâtiments, et en degrés ils seraient écrasés).
+    // GeoJSON extrudable (Z ou colonne « hauteur ») : les hauteurs sont comptées depuis
+    // le sol (z = 0), elles ne sont pas rebasées et ne fixent pas le sol de la carte.
+    const bool extrudable = isExtrudable(id, projected);
+    if (m_layers.empty() && !extrudable) m_zRef = prep::altitudeMin(projected);
+    prep::rebaserZ(projected, extrudable ? 0.0 : m_zRef,
+                   1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
 
+    if (extrudable)
+        m_extruded[id] = prep::extruder(projected, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
     m_projected[id] = std::move(projected);
-    layer.data = &m_projected[id];
+    layer.data = displayedData(id);
 
     // couleur
     static const float palette[][3] = {
@@ -328,6 +335,8 @@ void MapWidget::removeLayer(geoback::LayerId id)
             doneCurrent();
         }
         m_layers.erase(it);
+        m_projected.erase(id);
+        m_extruded.erase(id);
         drawOrderRemove(id);
         m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
@@ -1072,14 +1081,16 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
     // 3D : les Z repartent des données d'origine (en mètres) et sont convertis dans l'unité
     // du nouveau système (mètres -> degrés si on passe en lon/lat)
     const double zFactor = 1.0 / prep::metresParUnite(wkt);
-    std::map<int, geoback::VectorData> projected;
+    std::map<int, geoback::VectorData> projected, extruded;
     for (const GpuLayer& l : m_layers) {
         QString layerError;
         if (!projectLayerData(l.id, epsg, projected[l.id], &layerError)) {
             if (error) *error = QStringLiteral("Couche %1 : %2").arg(l.id).arg(layerError);
             return false;
         }
-        prep::rebaserZ(projected[l.id], m_zRef, zFactor);
+        const bool extrudable = m_extruded.count(l.id) > 0;    // même règle que addLayer
+        prep::rebaserZ(projected[l.id], extrudable ? 0.0 : m_zRef, zFactor);
+        if (extrudable) extruded[l.id] = prep::extruder(projected[l.id], zFactor);
     }
 
     // Repères de la vue actuelle, en lat / lon : le centre et les milieux des bords gauche
@@ -1109,6 +1120,7 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
     m_viewCrs = epsg;
     setMapCrs(wkt);
     for (auto& entry : projected) m_projected[entry.first] = std::move(entry.second);
+    for (auto& entry : extruded)  m_extruded[entry.first]  = std::move(entry.second);
     if (isValid()) {
         makeCurrent();
         for (GpuLayer& l : m_layers) {
@@ -1289,3 +1301,50 @@ void MapWidget::setRasterVisible(bool v)
     update();
 }
 
+
+// ---------------------------------------------------------------- extrusion GeoJSON (vue 3D)
+
+bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d) const
+{
+    if (!m_backend || d.polygons.empty()) return false;
+    try {
+        const geoback::LayerInfo info = m_backend->getLayerInfo(id);
+        if (info.source.type != geoback::SourceType::File) return false;
+        const QString e = QFileInfo(QString::fromStdString(info.source.location)).suffix().toLower();
+        if (e != QLatin1String("geojson") && e != QLatin1String("json")) return false;
+    } catch (const std::exception&) {
+        return false;
+    }
+    // Extrudable si les sommets ont un Z ou si une colonne « hauteur » / « height » existe
+    return prep::polygonesOntZ(d) || prep::colonneHauteur(d.table) >= 0;
+}
+
+const geoback::VectorData* MapWidget::displayedData(geoback::LayerId id) const
+{
+    if (m_mode3D) {
+        auto e = m_extruded.find(id);
+        if (e != m_extruded.end()) return &e->second;
+    }
+    auto p = m_projected.find(id);
+    return p != m_projected.end() ? &p->second : nullptr;
+}
+
+void MapWidget::set3DMode(bool on)
+{
+    if (on == m_mode3D) return;
+    m_mode3D = on;
+    if (m_extruded.empty()) return;          // aucune couche à extruder : rien ne change
+
+    // Les couches extrudables changent de maillage : renvoi au GPU
+    if (isValid()) makeCurrent();
+    for (GpuLayer& l : m_layers) {
+        if (!m_extruded.count(l.id)) continue;
+        if (isValid()) freeLayer(l);
+        l.data = displayedData(l.id);
+        if (isValid()) upload(l);
+    }
+    if (isValid()) doneCurrent();
+
+    if (m_identifiedLayer != geoback::InvalidLayerId) buildIdentifiedOutline();
+    onSelectionChanged();                    // surbrillance renvoyée dans les nouveaux tampons (+ update)
+}

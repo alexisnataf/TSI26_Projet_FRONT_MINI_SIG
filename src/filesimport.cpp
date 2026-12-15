@@ -22,7 +22,7 @@ ImportFilesPanel::ImportFilesPanel(QWidget *parent)
     layoutPrincipal->setSpacing(8);
 
     ////// Cadre du groupe vecteur /////
-    vectorGrpBox = new QGroupBox ("Vecteur (.shp)");
+    vectorGrpBox = new QGroupBox ("Vecteur (.shp .gpkg .geojson)");
     vectorGrpBox->setCheckable(true);
     vectorGrpBox->setChecked(false);
 
@@ -87,7 +87,9 @@ ImportFilesPanel::ImportFilesPanel(QWidget *parent)
 }
 
 void ImportFilesPanel::browseVectorFiles(){
-    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "Shapefile (*.shp)");
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(),
+        "Couches vecteur (*.shp *.gpkg *.geojson *.json);;Shapefile (*.shp);;"
+        "GeoPackage (*.gpkg);;GeoJSON (*.geojson *.json)");
     if (!file.isEmpty()){
         vectorFile = file;
         editVector->setText(file);
