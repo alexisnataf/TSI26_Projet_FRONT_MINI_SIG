@@ -1,6 +1,6 @@
 #include "viewmenu.h"
 #include "bottombar.h"
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 
 #include <QAction>
 #include <QButtonGroup>
@@ -67,7 +67,7 @@ ViewMenu::ViewMenu(QMainWindow* mainWindow, QMenu* menu) : QObject(mainWindow)
     QTimer::singleShot(0, this, SLOT(apply2DView()));
 
     // Les boutons « + » et « - » placés À L'INTÉRIEUR de la carte, en bas à droite
-    MapWidget3D* mapWidget = findMapWidget();
+    MapWidget* mapWidget = findMapWidget();
     if (mapWidget != nullptr && mapWidget->layout() == nullptr) {
 
         // Les boutons ont la carte comme parent : ils s'affichent par-dessus
@@ -105,9 +105,9 @@ void ViewMenu::on3DActionTriggered(bool checked)
 
 
 // Cherche la carte OpenGL (MapWidget)
-MapWidget3D* ViewMenu::findMapWidget()
+MapWidget* ViewMenu::findMapWidget()
 {
-    MapWidget3D* mapWidget = m_mainWindow->findChild<MapWidget3D*>();
+    MapWidget* mapWidget = m_mainWindow->findChild<MapWidget*>();
     if (mapWidget == nullptr) {
         qWarning() << "ViewMenu : carte introuvable dans la fenêtre";
     }
@@ -130,7 +130,7 @@ void ViewMenu::zoomOut()
 // zoomChange vaut +1 (zoomer) ou -1 (dézoomer) : un niveau, comme le champ Zoom de la barre du bas
 void ViewMenu::changeZoom(int zoomChange)
 {
-    MapWidget3D* mapWidget = findMapWidget();
+    MapWidget* mapWidget = findMapWidget();
     if (mapWidget == nullptr) {
         return;
     }
@@ -171,9 +171,9 @@ void ViewMenu::apply3DView()
         bottomBar->set3DMode(true);
     }
 
-    MapWidget3D* mapWidget = findMapWidget();
+    MapWidget* mapWidget = findMapWidget();
     if (mapWidget != nullptr) {
-        const double maxTilt = MapWidget3D::MaxTilt;   // on ne dépasse pas l'inclinaison maximale
+        const double maxTilt = MapWidget::MaxTilt;   // on ne dépasse pas l'inclinaison maximale
         mapWidget->setTilt(qMin(TILT_3D_DEGREES, maxTilt));
     }
 }

@@ -1,8 +1,8 @@
 #include "zoomtolayer.h"
 #include "layerpanel.h"
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 
-LayerZoomController::LayerZoomController(LayerPanel* panel, MapWidget3D* map, QObject* parent)
+LayerZoomController::LayerZoomController(LayerPanel* panel, MapWidget* map, QObject* parent)
     : QObject(parent), m_map(map)
 {
     connect(panel, &LayerPanel::zoomToLayerRequested,
