@@ -3,6 +3,8 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QToolButton>
+#include <QColorDialog>
+#include <QDebug>
 
 #include "symbologypanel.h"
 
@@ -16,65 +18,57 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
     layoutPrincipal->setContentsMargins(10, 10, 10, 10);
     layoutPrincipal->setSpacing(8);
 
-    ///////////////// Cadre du groupe de la couche à sélectionner pour le changement de la symbologie ////////////////
+    ///////////////// Layout of selected layer ////////////////
     layerChoiceGBox = new QGroupBox ("Couche", this);
-    // menu déroulant de la liste des couches
     auto *gridLayerChoice =  new QGridLayout(layerChoiceGBox);
 
-    layerComboBox = new QComboBox(layerChoiceGBox);
+    layerNameLabel = new QLabel(layerChoiceGBox);
 
-    gridLayerChoice->addWidget(layerComboBox, 0, 0);
+    gridLayerChoice->addWidget(layerNameLabel, 0, 0);
 
-    ///////////////// Layout of filling of colours ////////////////
+    ///////////////// Layout of colour filling ////////////////
     colorFillGBox = new QGroupBox("Remplissage", this);
 
     auto *colorFill = new QHBoxLayout(colorFillGBox);
 
-    ////// Limited palette Color (temporary) ///////
-    paletteColor = {QColor("#C061CB"), QColor("#613583"), QColor("#1C71D8"), QColor("#2EC27E"), QColor("#F8E45C"), QColor("#FF7800"),
-                    QColor("#ED333B"), QColor("#986A44"), QColor("#DEDDDA"), QColor("#9A9996"), QColor("#3D3846"), QColor("#000000")};
-
-    colorfillBGrp = new QButtonGroup(this);
-    colorfillBGrp->setExclusive(true);
-
-    for (int i=0; i<paletteColor.size(); i++){
-        QToolButton *colorButton = new QToolButton(colorFillGBox);
-        colorButton->setFixedSize(20, 20);
-        colorButton->setCheckable(true);
-        colorButton->setStyleSheet(QString("QToolButton { background-color: %1; border: 1px solid gray; }"
-        "QToolButton:checked { border: 3px solid black; }").arg(paletteColor[i].name()));
-
-
-    colorfillBGrp->addButton(colorButton, i);
-        colorFill->addWidget(colorButton);
-    }
+    ////// Insertion of palette Color from Qt ///////
+    fillColorButton = new QToolButton(colorFillGBox);
+    fillColorButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    fillColorButton->setMinimumHeight(25);
+    currentFillColor = QColor("#D6F4FB"); //
+    auto updateFillButtonColor = [this]() {
+        fillColorButton->setStyleSheet(
+            QString("background-color: %1; border: 1px solid gray;").arg(currentFillColor.name()));
+    };
+    updateFillButtonColor();
+    colorFill->addWidget(fillColorButton, 1);
     colorFill->addStretch();
 
-    colorfillBGrp->button(0)->setChecked(true);
-    currentFillColor = paletteColor[0];
+    connect(fillColorButton, &QToolButton::clicked, this, [this, updateFillButtonColor]() {
+        const QColor c = QColorDialog::getColor(currentFillColor, this, "Couleur de remplissage");
+        if (c.isValid()) {
+            currentFillColor = c;
+            updateFillButtonColor();
+        }
+    });
 
-    ///////////////// Value of border size Layout ////////////////
-    bordersizeGBox = new QGroupBox ("Contour");
-    bordersizeGBox->setCheckable(true);
-    bordersizeGBox->setChecked(false);
+    ///////////////// Layout of layer's stroke ////////////////
+    borderGBox = new QGroupBox ("Contour");
+    borderGBox->setCheckable(true);
+    borderGBox->setChecked(false);
 
-    auto *gridBorderSize = new QGridLayout(bordersizeGBox);
+    auto *gridBorder= new QGridLayout(borderGBox);
 
-    sizeValue = new QDoubleSpinBox(bordersizeGBox);
-    sizeValue->setRange(0.0, 20.0);
-    sizeValue->setSingleStep(0.5);
-    sizeValue->setValue(1.0);
-    sizeValue->setSuffix(" px");
-
-    gridBorderSize->addWidget(sizeValue, 0, 0);
+    borderWidthLabel = new QLabel("1.0px", borderGBox);
+    gridBorder->addWidget(borderWidthLabel, 0, 0);
 
     ///////////////// OK/Cancel buttons ////////////////
     dialogButtonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, this);
 
-    ////////// Combinaison des blocs //////////
+    ////////// Adding all widgets in the panel //////////
     layoutPrincipal->addWidget(layerChoiceGBox);
     layoutPrincipal->addWidget(colorFillGBox);
-    layoutPrincipal->addWidget(bordersizeGBox);
+    layoutPrincipal->addWidget(borderGBox);
     layoutPrincipal->addWidget(dialogButtonBox);
     layoutPrincipal->addStretch();
 
@@ -88,25 +82,29 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
     connect(layerPanel, &LayerPanel::symbologyChosen, this, &SymbologyPanel::openPanel);
 }
 
-void SymbologyPanel::layerChoice(const QStringList &names){
-    layerComboBox->clear();
-    layerComboBox->addItems(names);
-}
-
+/////////// Opening of the symbology panel //////////////
 void SymbologyPanel::openPanel(const QString &id, const QString &name){
     bool ok = false;
-    auto currentLayerId = static_cast<geoback::LayerId>(id.toUInt(&ok));
+    m_currentLayerId = static_cast<geoback::LayerId>(id.toUInt(&ok));
     if (!ok){
         qDebug() << "[SymbologyPanel] id de couche invalide" << id;
         return;
     }
-    layerChoice({name});
+    layerNameLabel->setText(name);
     show();
     raise();
     activateWindow();
 }
 
+////////////// Applying of the current style in the selected layer ///////////////
 void SymbologyPanel::applyAndClose(){
-    emit symbologyApply(layerComboBox->currentIndex(),colorFillGBox->isChecked(), currentFillColor, bordersizeGBox->isChecked(), sizeValue->value()); close();
-}
+    LayerStyle s;
+    s.fillEnabled   = true;
+    s.fill          = currentFillColor;
+    s.strokeEnabled = borderGBox->isChecked();
+    s.stroke        = Qt::black; // par défaut
+    s.strokeWidth   = 1.0;
 
+    emit styleApply(m_currentLayerId, s);
+    close();
+}

@@ -8,6 +8,7 @@
 #include <set>
 #include "layerpanel.h"
 #include "filesimport.h"
+#include "projectsave.h"
 #include "export.h"
 #include "resizegrip.h"
 #include "BoxRasterCalculator.h"
@@ -38,7 +39,7 @@
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
- 
+#include "layerstyle.h"
 #include "rasterimage.h"
 #include <QAction>
 #include <QComboBox>
@@ -59,6 +60,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QDebug>
+#include <algorithm>
  
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -74,7 +76,7 @@ MainWindow::MainWindow(QWidget *parent)
  
     // Sélection par localisation : le nombre d'éléments sélectionnés s'affiche dans la barre d'état
     connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
-        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s)").arg(count));
+        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s) — clic droit sur la carte pour exporter").arg(count));
     });
     setupLayerPanel();
     connect(iconBar, &IconBar::attributeTableRequested, this, [this] {
@@ -82,6 +84,8 @@ MainWindow::MainWindow(QWidget *parent)
     });
     setupToolBox();
     setupImportFiles();     
+    setupSaveProject();
+    setupLoadProject();
     setupBottomBar();
  
     // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
@@ -92,6 +96,14 @@ MainWindow::MainWindow(QWidget *parent)
                 m_importPanel->show();
                 m_importPanel->raise();
                 m_importPanel->activateWindow();
+            });
+        }
+        if (b->toolTip() == "Enregistrer le projet") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, [this] {
+                m_savePanel->show();
+                m_savePanel->raise();
+                m_savePanel->activateWindow();
             });
         }
         if (b->toolTip() == "Interroger une entité") {
@@ -226,6 +238,28 @@ void MainWindow::setupImportFiles(){
  
     qDebug()<<"Fichier importé";
 }
+
+void MainWindow::setupSaveProject(){
+    m_savePanel = new SaveProjectPanel(this);
+    m_savePanel->hide();
+
+    // Sauvegarde du fichier
+    connect(m_savePanel, &SaveProjectPanel::layerFileSelected,
+            this, &MainWindow::saveProject);
+
+    qDebug()<<"Projet sauvegardé";
+}
+
+void MainWindow::setupLoadProject(){
+    m_loadPanel = new LoadProjectPanel(this);
+    m_loadPanel->hide();
+
+    // Sauvegarde du fichier
+    connect(m_loadPanel, &LoadProjectPanel::layerFileSelected,
+            this, &MainWindow::loadProject);
+
+    qDebug()<<"Projet chargé";
+}
  
 MainWindow::~MainWindow()
 {
@@ -254,6 +288,7 @@ void MainWindow::setupLayerPanel()
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
     m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
+    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget::setLayerStyle);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -832,6 +867,43 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
 }
+
+void MainWindow::saveProject(const QString& path)
+{
+    qDebug() << "saveProject appelé:" << path <<"\n";
+    const std::string p=path.toStdString();
+    std::vector<Layer> layers = m_manager.getLayers();
+    std::vector<std::string> ids;
+    std::vector<bool> visible;
+    for (Layer layer : layers){
+        ids.push_back(layer.id);
+        visible.push_back(layer.visible);
+    }
+    //Inversion des vecteurs pour que les choses soient dans le bon ordre à l'import
+    std::reverse(ids.begin(),ids.end()); 
+    std::reverse(visible.begin(),visible.end());
+    m_backend.save(p,ids,visible);
+    
+}
+
+void MainWindow::loadProject(const QString& path)
+{
+    qDebug() << "loadProject appelé:" << path <<"\n";
+    
+    const std::string p=path.toStdString();
+
+    std::vector<bool> visibles;
+    visibles = m_backend.load(p);
+    std::vector<Layer> layers;
+    Layer layer;
+    layers = m_manager.getLayers();
+    for (int i=0;i<int(layers.size());i++){
+        layer = layers[i];
+        onLayerVisibilityChanged(QString::fromStdString(layer.id), visibles[i]);
+        m_layerPanel->setCheck(visibles[i],i);
+    }
+    
+}
  
 // Bouton Actualiser ou F5 (recharge les couches de la carte depuis le backend)
 void MainWindow::onRefreshRequested()
@@ -930,7 +1002,12 @@ void MainWindow::setupMenuBar()
     QMenuBar* bar = menuBar();
  
     // --- Projet ---
-    new ProjectMenu(this, bar->addMenu("Projet"));
+    QMenu* projet = bar->addMenu("Projet");
+    auto* projectMenu = new ProjectMenu(this, projet);
+    connect(projectMenu, &ProjectMenu::saveFile,
+            this, [this] {showTool(m_savePanel);});
+    connect(projectMenu, &ProjectMenu::loadFile,
+            this, [this] {showTool(m_loadPanel);});    
  
     // --- Vue --- (zoom, zoom sur la couche, 3D : gérés par ViewMenu)
     QMenu* vue = bar->addMenu("Vue");

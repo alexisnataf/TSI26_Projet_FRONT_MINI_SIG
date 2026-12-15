@@ -3,6 +3,7 @@
 
 #include "mapwidget.h"
 #include "layerpanel.h"
+#include "layerstyle.h"
 #include "geoback/layer_manager.h"
 #include <QWidget>
 #include <QComboBox>
@@ -22,10 +23,10 @@ class SymbologyPanel : public QWidget {
 
 public:
     explicit SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent = nullptr);
-    void layerChoice(const QStringList &names);
 
 signals :
     void symbologyApply(int layerIndex, bool fillEnabled, const QColor &fillColor, bool borderEnabled, double borderSizeValue);
+    void styleApply(geoback::LayerId id, const LayerStyle &style);
 
 private slots:
     void openPanel(const QString &id, const QString &name);
@@ -33,18 +34,19 @@ private slots:
 
 private:
     QGroupBox *layerChoiceGBox;
-    QGroupBox *bordersizeGBox;
+    QGroupBox *borderGBox;
     QGroupBox *colorFillGBox;
 
-    QComboBox *layerComboBox;
+    QLabel *layerNameLabel;
+    QLabel *borderWidthLabel;
+    geoback::LayerId m_currentLayerId = geoback::InvalidLayerId;
 
     QButtonGroup *colorfillBGrp;
+    QToolButton *fillColorButton;
 
     QList <QColor> paletteColor;
 
     QColor currentFillColor;
-
-    QDoubleSpinBox *sizeValue;
 
     QDialogButtonBox *dialogButtonBox;
 };
