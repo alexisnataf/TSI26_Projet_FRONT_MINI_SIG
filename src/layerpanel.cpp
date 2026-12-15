@@ -165,3 +165,9 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
     }
     return QWidget::eventFilter(obj, event);
 }
+
+void LayerPanel::setCheck(bool visible,int index){
+
+    m_list->item(index)->setCheckState(visible ? Qt::Checked : Qt::Unchecked );
+
+}
