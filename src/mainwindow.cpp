@@ -1,9 +1,12 @@
 #include "mainwindow.h"
+#include "crs.h"
 #include "ui_mainwindow.h"
 #include "mapwidget.h"
 #include "mapwidget3D.h"
 #include <QUrl>
 #include <iostream>
+#include <map>
+#include <set>
 #include "layerpanel.h"
 #include "filesimport.h"
 #include "export.h"
@@ -31,10 +34,11 @@
 #include "iconbar.h"
 #include "attribute_table_dialog.h"
 #include <QQuickItem>
- 
 #include "zoomtolayer.h"
+#include "symbologypanel.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
+#include "rasterimport.h"
  
 #include <QAction>
 #include <QComboBox>
@@ -45,6 +49,7 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QTimer>
 #include <QButtonGroup>
 #include <QMenuBar>
 #include <QDialog>
@@ -112,6 +117,10 @@ MainWindow::MainWindow(QWidget *parent)
                 setToolBoxCollapsed(false);
             });
         }
+        if (b->toolTip() == "Table d'attributs des entités sélectionnées") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, &MainWindow::openSelectedAttributeTable);
+        }
     }
     connect(ui->mapwidget, &MapWidget3D::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
@@ -120,10 +129,12 @@ MainWindow::MainWindow(QWidget *parent)
     // par défaut : on fait glisser la carte à la souris. Activer « Interroger une entité »
     // désactive la navigation, et cliquer sur la main y revient.
     QToolButton *navBtn = nullptr, *identifyBtn = nullptr, *selectBtn = nullptr;
+    QToolButton *invertBtn = nullptr;
     for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
         if (b->toolTip() == "Navigation") navBtn = b;
         else if (b->toolTip() == "Interroger une entité") identifyBtn = b;
         else if (b->toolTip() == "Sélection") selectBtn = b;
+        else if (b->toolTip() == "Inverser la sélection") invertBtn = b;
     }
     // Icône "Sélection" : active le rectangle de sélection par localisation sur la carte
     if (selectBtn) {
@@ -131,6 +142,13 @@ MainWindow::MainWindow(QWidget *parent)
         selectBtn->setCheckable(true);
         connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget3D::setSelectionMode);
     }
+
+    // Invert the selection
+    if (invertBtn) {
+        QObject::disconnect(invertBtn, &QToolButton::clicked, nullptr, nullptr);
+        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget::invertSelection);
+    }
+
     if (navBtn) {
         QObject::disconnect(navBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
         navBtn->setCheckable(true);
@@ -158,7 +176,8 @@ MainWindow::MainWindow(QWidget *parent)
             connect(b, &QToolButton::clicked, this, &MainWindow::onRefreshRequested);
         }
     }
-    new QShortcut(QKeySequence(Qt::Key_F5), this, SLOT(onRefreshRequested()));
+    connect(new QShortcut(QKeySequence(Qt::Key_F5), this), &QShortcut::activated,
+            this, &MainWindow::onRefreshRequested);
  
     setupRasterCalculator();
     setupRasterSlope();
@@ -192,8 +211,9 @@ void MainWindow::setupBottomBar()
         return;
     }
     m_bottomBar->attachMap(ui->mapwidget);
-    connect(ui->mapwidget, &MapWidget3D::mouseCoordinateChanged,
-            m_bottomBar, &BottomBar::onMouseCoordinate);
+    // Position de la souris dans le SCR du projet (mètres, ou lat / lon en EPSG:4326)
+    connect(ui->mapwidget, &MapWidget::mouseMapPositionChanged,
+            m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
 void MainWindow::setupImportFiles(){
@@ -233,7 +253,8 @@ void MainWindow::setupLayerPanel()
     // Zoom sur la couche : LayerPanel (signal zoomToLayerRequested) -> MapWidget::zoomToLayer.
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
- 
+    m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
+
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
     m_backend.setListener([this](const geoback::LayerEvent& e) {
@@ -426,9 +447,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     else if (chosen == actZoom) {
         emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
     }
+
+    else if (chosen == actSymbology) {
+        emit m_layerPanel->symbologyChosen(id, layerName); //
+    }
+    /////!!!attention cela ne marche pas encore c'est pour la suite
+    else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
  
     /////!!!attention cela ne marche pas encore c'est pour la suite
-    else if (chosen == actSymbology)  notAvailable("Symbologie");
+    // else if (chosen == actSymbology)  notAvailable("Symbologie");
     // else if (chosen == actZoom)       notAvailable("Zoomer sur la couche");
     // else if (chosen == actAttrTable)  notAvailable("Ouvrir la table attributaire");
     else if (chosen == actProjection) notAvailable("Changer la projection");
@@ -476,7 +503,53 @@ void MainWindow::setupRasterCalculator(){
         }
     });
 }
- 
+
+void MainWindow::openSelectedAttributeTable()
+{
+    try {
+        // lignes du rectangle de sélection + entité cliquée pour que les deux s'affichent dans la table d'entités
+        std::map<geoback::LayerId, std::set<int>> merged;
+        for (const auto& [id, rows] : ui->mapwidget->selectedRows())
+            merged[id].insert(rows.begin(), rows.end());
+
+        const geoback::LayerId clickedLayer = ui->mapwidget->selectedLayerId();
+        const int clickedRow = ui->mapwidget->selectedFeatureId();
+        if (clickedLayer != geoback::InvalidLayerId && clickedRow >= 0)
+            merged[clickedLayer].insert(clickedRow);
+
+        if (merged.empty()) {
+            QMessageBox::information(this, tr("Table attributaire"),
+                tr("Aucune entité sélectionnée. Cliquez sur une entité ou utilisez l'outil de sélection."));
+            return;
+        }
+
+        bool opened = false;
+        for (const auto& [layerId, rows] : merged) {
+            const geoback::LayerInfo layer = m_backend.getLayerInfo(layerId);
+            const geoback::AttributeTable& full = m_backend.getVectorData(layerId).table;
+
+            geoback::AttributeTable selection;
+            selection.fields = full.fields;
+            for (int row : rows)
+                if (row >= 0 && static_cast<std::size_t>(row) < full.rows.size())
+                    selection.rows.push_back(full.rows[static_cast<std::size_t>(row)]);
+            if (selection.rows.empty()) continue;
+
+            auto* dialog = new AttributeTableDialog(
+                QString::fromStdString(layer.name)
+                    + tr(" (sélection : %1)").arg(selection.rows.size()),
+                selection, this);
+            dialog->show();
+            opened = true;
+        }
+        if (!opened)
+            QMessageBox::information(this, tr("Table attributaire"),
+                                     tr("Aucun attribut disponible pour la sélection."));
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
+}
+
 void MainWindow::setupRasterSlope() {
     rastslope = new BRSlope(this);
     rastslope->hide();
@@ -738,6 +811,13 @@ void MainWindow::setupVecteurRasteurisation() {
 void MainWindow::importLayerFile(const QString& path, bool raster)
 {
     qDebug() << "importLayerFile appelé:" << path << "flag=" << raster;
+    if (raster) {
+        QString error;
+        if (!rasterimport::check(path, &error)) {       // évite le plantage du backend sur un .tif illisible
+            QMessageBox::warning(this, "Import impossible", error);
+            return;
+        }
+    }
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
@@ -761,14 +841,37 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
     try {
         const geoback::LayerInfo info = m_backend.getLayerInfo(id);
         const std::string sid = std::to_string(id);        // identifiant côté interface = celui du backend
+
+        // Couche vecteur : SCR accepté (EPSG:2154, 3857, 4326) et reprojetée dans le SCR du projet,
+        // sinon elle est refusée. Les rasters sont ajoutés à la carte plus bas.
+        if (info.kind == geoback::LayerKind::Vector) {
+            QString error;
+            const bool known = !crs::identifySupportedCrs(info.crsWkt).isEmpty();
+            if (!known || !ui->mapwidget->addLayer(id, &error)) {
+                const QString name = QString::fromStdString(info.name);
+                QMessageBox::warning(this, known ? "Couche non affichable" : "SCR non reconnu",
+                    known ? QString("La couche « %1 » ne peut pas être reprojetée en %2 :\n%3")
+                                .arg(name, ui->mapwidget->viewCrs(), error)
+                          : QString("Le SCR de la couche « %1 » n'est pas reconnu.\n"
+                                    "SCR acceptés : %2.\nLa couche n'est pas ajoutée au projet.")
+                                .arg(name, crs::supportedCrs().join(", ")));
+                // On est encore dans l'appel du backend qui signale l'ajout : suppression différée
+                QTimer::singleShot(0, this, [this, id] {
+                    try { m_backend.removeLayer(id); } catch (const std::exception&) {}
+                });
+                return;
+            }
+        }
+
  
         m_manager.addLayer({sid, info.name, true});         // état d'affichage (visible, ordre)
         m_manager.moveLayer(sid, 0);                        // la nouvelle couche passe au-dessus des autres
         m_layerPanel->addLayer(QString::fromStdString(sid),
                                QString::fromStdString(info.name), true, /*onTop=*/true);
+
  
-        if (info.kind == geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+        if (info.kind != geoback::LayerKind::Vector)
+            ui->mapwidget->addLayer(id);                    // raster (les vecteurs sont ajoutés plus haut)
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -862,7 +965,9 @@ void MainWindow::setupMenuBar()
     m_pasteStyleAction->setEnabled(false);
     couche->addSeparator();
     couche->addAction("Ouvrir la table d'attributs", this, [this] {
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Table d'attributs");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty())
+            openAttributeTable(id);
     });
  
     // --- Vecteur ---

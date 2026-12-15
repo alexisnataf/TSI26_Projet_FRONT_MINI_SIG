@@ -28,6 +28,7 @@ public:
 
 signals:
     void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
+    void symbologyChosen(const QString& id, const QString& name); // adding of layerstyles (not implemented yet)
     void visibilityChanged(const QString& id, bool visible);
     void orderChanged(const QStringList& idsTopToBottom);
     void layerContextMenuRequested(const QString& id, const QPoint& globalPos);

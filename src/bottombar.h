@@ -24,6 +24,8 @@ public:
 public slots:
     // Position de la souris sur la carte (émise par map.qml).
     void onMouseCoordinate(double lat, double lon);
+    // Position de la souris dans le SCR du projet (x = lon / y = lat en EPSG:4326)
+    void onMouseMapPosition(double x, double y);
 
     // Active le champ Inclinaison (mode 3D) ou le grise et remet la carte à plat.
     // Point d'accroche pour la future US du mode 3D : pas encore branché.
@@ -40,6 +42,9 @@ private slots:
 
 private:
     void setCoordinatesError(bool error);
+    void updateCrsTexts();          // libellés, aides et formats selon le SCR du projet
+    bool geographic() const;        // SCR du projet en degrés (EPSG:4326)
+    QString formatPosition(double x, double y, int decimalsMeters, int decimalsDegrees) const;
 
     MapWidget3D      *m_map = nullptr;
     // Inclinaison active par défaut ; le futur mode 3D pourra la piloter via set3DMode().

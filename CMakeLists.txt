@@ -46,3 +46,26 @@ target_link_libraries(projet_geomatique PRIVATE
     Qt5::Core Qt5::Gui Qt5::Widgets
     Qt5::Positioning Qt5::Location 
     Qt5::OpenGL)
+
+# Vérification en console du module SCR (src/crs.cpp), sans interface graphique :
+#   ./build/crs_check [fichier.shp]
+add_executable(crs_check tests/crs_check.cpp src/crs.cpp)
+target_include_directories(crs_check PRIVATE ${CMAKE_SOURCE_DIR}/src)
+if(MSVC)
+    target_compile_options(crs_check PRIVATE /utf-8)
+endif()
+target_link_libraries(crs_check PRIVATE geoback GDAL::GDAL PROJ::proj Qt5::Core)
+
+# Vérification du rendu de la carte dans chaque SCR (écran virtuel) :
+#   xvfb-run -a ./build/map_render_check [fichier.shp]
+add_executable(map_render_check tests/map_render_check.cpp
+    src/mapwidget.cpp src/mapwidget.h src/mapwidget_refresh.cpp
+    src/mapselection.cpp src/mapselection.h src/crs.cpp src/crs.h
+    src/mapwidget_raster.cpp src/rasterlayers.cpp src/rasterlayers.h
+    src/rasterutils.cpp src/rasterutils.h)
+target_include_directories(map_render_check PRIVATE ${CMAKE_SOURCE_DIR}/src)
+if(MSVC)
+    target_compile_options(map_render_check PRIVATE /utf-8)
+endif()
+target_link_libraries(map_render_check PRIVATE geoback GDAL::GDAL PROJ::proj OpenGL::GL
+    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Positioning Qt5::OpenGL)
