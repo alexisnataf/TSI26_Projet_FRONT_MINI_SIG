@@ -95,7 +95,6 @@ public:
     // Lignes de la table sélectionnées
     std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
     void invertSelection();
-    void exportSelection();   // exporte la sélection en shapefile ou GeoTIFF
 
 protected:
     void initializeGL() override;

@@ -17,7 +17,7 @@
 #include <ogr_spatialref.h>
 
 #include "mapselection.h"
-#include "selectionexport.h"
+#include "selectionmenu.h"
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
@@ -537,10 +537,7 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
     // Clic droit : menu d'export de la sélection
     if (e->button() == Qt::RightButton) {
-        QMenu menu(this);
-        QAction* act = menu.addAction(tr("Exporter la sélection…"), this, &MapWidget::exportSelection);
-        act->setEnabled(!m_selection->selectedRows().empty());
-        menu.exec(e->globalPos());
+        SelectionMenu::show(this, m_backend, m_selection->selectedRows(), e->globalPos());
         return;
     }
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
@@ -581,6 +578,9 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
             }
             return;
         }
+        if (!m_selection->selectedRows().empty())
+            m_selection->clear();
+
 
         // Sélection normale de l'objet cliqué, en commençant par la couche du dessus
         selectedLayer = geoback::InvalidLayerId;
@@ -825,73 +825,6 @@ std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
     return m_selection->selectedRows();
 }
 
-// Export de la sélection (shapefile ou GeoTIFF) : le calcul est dans selectionexport.cpp
-void MapWidget::exportSelection()
-{
-    const auto selected = m_selection->selectedRows();
-    if (selected.empty() || !m_backend) {
-        QMessageBox::information(this, tr("Export de la sélection"),
-                                 tr("Aucun élément sélectionné : dessine d'abord un rectangle avec l'outil Sélection."));
-        return;
-    }
-
-    // Une seule couche exportée à la fois
-    geoback::LayerId id = selected.begin()->first;
-    if (selected.size() > 1) {
-        QStringList names;
-        std::vector<geoback::LayerId> ids;
-        for (const auto& kv : selected) {
-            ids.push_back(kv.first);
-            names << QString::fromStdString(m_backend->getLayerInfo(kv.first).name);
-        }
-        bool ok = false;
-        const QString chosen = QInputDialog::getItem(this, tr("Export de la sélection"),
-                                                     tr("Couche à exporter :"), names, 0, false, &ok);
-        if (!ok) return;
-        id = ids[static_cast<size_t>(names.indexOf(chosen))];
-    }
-
-    geoback::LayerInfo info;
-    try { info = m_backend->getLayerInfo(id); }
-    catch (const std::exception& e) { QMessageBox::warning(this, tr("Export"), QString::fromUtf8(e.what())); return; }
-
-    QString filter;
-    const QString start = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
-                          + "/" + QString::fromStdString(info.name) + "_selection";
-    QString path = QFileDialog::getSaveFileName(this, tr("Exporter la sélection"), start,
-                                                tr("Shapefile (*.shp);;GeoTIFF (*.tif *.tiff)"), &filter);
-    if (path.isEmpty()) return;
-
-    const bool tiff = filter.startsWith("GeoTIFF");
-    const QString suffix = QFileInfo(path).suffix().toLower();
-    if (tiff && suffix != "tif" && suffix != "tiff") path += ".tif";
-    if (!tiff && suffix != "shp") path += ".shp";
-
-    std::vector<std::uint32_t> rows;
-    for (int r : selected.at(id)) rows.push_back(static_cast<std::uint32_t>(r));
-
-    QString err;
-    bool ok = false;
-    if (tiff) {
-        // Taille de pixel proposée : ~1000 pixels sur le plus grand côté de la couche
-        const double w = info.extent[2] - info.extent[0], h = info.extent[3] - info.extent[1];
-        double def = std::max(w, h) / 1000.0;
-        if (!(def > 0.0)) def = 1.0;
-        bool okPx = false;
-        const double px = QInputDialog::getDouble(this, tr("Export GeoTIFF"),
-                              tr("Taille du pixel (unité du système de coordonnées de la couche) :"),
-                              def, 1e-9, 1e9, 6, &okPx);
-        if (!okPx) return;
-        ok = SelectionExport::toGeoTiff(info.source, rows, path, px, &err);
-    } else {
-        ok = SelectionExport::toShapefile(info.source, rows, path, &err);
-    }
-
-    if (ok) QMessageBox::information(this, tr("Export de la sélection"),
-                                     tr("%1 élément(s) exporté(s) dans :\n%2").arg(rows.size()).arg(path));
-    else    QMessageBox::warning(this, tr("Export de la sélection"), tr("Échec de l'export : %1").arg(err));
-}
-
 void MapWidget::invertSelection()
 {
     m_selection->invert();
@@ -900,6 +833,9 @@ void MapWidget::invertSelection()
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
+    selectedLayer = geoback::InvalidLayerId;
+    selectedId = -1;
+    
     if (isValid()) {
         makeCurrent();
         for (const GpuLayer& l : m_layers) {
