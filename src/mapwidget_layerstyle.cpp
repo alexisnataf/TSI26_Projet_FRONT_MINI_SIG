@@ -121,10 +121,7 @@ void MapWidget::drawLayerStyled(const GpuLayer& l)
     setColor(fill ? &s.fill : nullptr);
     drawMesh(l.polygons);
 
-    // 2) contour des polygones (sans surbrillance : la sélection colore le remplissage).
-    // Attention : notre VAO maison n'a que l'attribut 0 (position) ; les attributs 1/2
-    // (id d'objet, sélection) restent à leur valeur par défaut (0), d'où uSelectedId/
-    // uIdentifiedId forcés à -1 pendant ce tracé pour ne jamais les faire correspondre.
+    // polygon stroke
     if (stroke && sd.outline.vao && sd.outline.indexCount > 0) {
         glLineWidth(static_cast<float>(s.strokeWidth)); // ignoré si le pilote ne gère que 1 px
         glUniform1i(uSelectedId, -1);
@@ -136,13 +133,12 @@ void MapWidget::drawLayerStyled(const GpuLayer& l)
         glUniform1i(uIdentifiedId, idfId);
     }
 
-    // 3) lignes : couleur du contour si activé, sinon couleur par défaut
+    // defined of the lines stroke
     setColor(stroke ? &s.stroke : nullptr);
     drawMesh(l.lines);
     glLineWidth(1.0f);
 
-    // 4) points
+    // points part
     setColor(fill ? &s.fill : nullptr);
     drawMesh(l.points);
 }
-

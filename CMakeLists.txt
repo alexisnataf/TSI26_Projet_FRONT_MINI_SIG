@@ -62,7 +62,9 @@ add_executable(map_render_check tests/map_render_check.cpp
     src/mapwidget.cpp src/mapwidget.h src/mapwidget_refresh.cpp
     src/mapselection.cpp src/mapselection.h src/crs.cpp src/crs.h
     src/mapwidget_raster.cpp src/rasterlayers.cpp src/rasterlayers.h
-    src/rasterutils.cpp src/rasterutils.h)
+    src/rasterutils.cpp src/rasterutils.h
+    src/mapwidget_layerstyle.cpp
+)
 target_include_directories(map_render_check PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(MSVC)
     target_compile_options(map_render_check PRIVATE /utf-8)
