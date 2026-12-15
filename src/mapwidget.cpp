@@ -250,6 +250,7 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     if (isValid()) {
         makeCurrent();
         m_rasterOverlay.clear();
+        m_hasRaster = false;
         upload(m_layers.back());
         doneCurrent();
     }
@@ -337,6 +338,12 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
     if (zoomToRasterLayer(id)) return;                     // Raster
     const GpuLayer* l = find(id);
     if (!l || !l->data) return;
+
+    if (!l && m_hasRaster) {
+        fitView(m_rasterExtent.left(), m_rasterExtent.top(),
+                m_rasterExtent.right(), m_rasterExtent.bottom(), 1.05);
+        return;
+    }
 
     const double* e = l->data->extent;
     fitView(e[0], e[1], e[2], e[3], 1.05);   // petite marge autour de la couche
@@ -1199,6 +1206,8 @@ void MapWidget::setRasterImage(const RasterImage& r)
     if (!isValid()) return;
     makeCurrent();
     m_rasterOverlay.setImage(r);
+    m_rasterExtent = r.extent;
+    m_hasRaster = true;
     doneCurrent();
     fitView(r.extent.left(), r.extent.top(), r.extent.right(), r.extent.bottom(), 1.05);
 }
@@ -1207,7 +1216,6 @@ void MapWidget::clearRaster()
 {
     if (!isValid()) return;
     makeCurrent();
-    m_rasterOverlay.clear();
     doneCurrent();
     update();
 }

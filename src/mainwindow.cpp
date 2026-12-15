@@ -950,6 +950,9 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
  
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+
+        if (info.kind == geoback::LayerKind::Raster)
+            ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -1169,7 +1172,7 @@ void MainWindow::showFluxDialog()
     geoback::SourceDescriptor src;
     switch (type->currentIndex()) {
     case 0:  src = geoback::SourceDescriptor::wms (u, n, b[0], b[1], b[2], b[3]); break;
-    case 1:  src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3]); break;
+    case 1: src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3], 3072, 2885); break;
     default: src = geoback::SourceDescriptor::wfs (u, n, b[0], b[1], b[2], b[3]); break;
     }
     try {
