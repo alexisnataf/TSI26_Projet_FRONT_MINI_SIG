@@ -53,6 +53,8 @@ public:
     // Sélectionne les éléments qui touchent le rectangle (coordonnées réelles)
     void select(const std::vector<LayerInput>& layers, double x0, double y0, double x1, double y1);
     void clear();
+    void replaceRows(geoback::LayerId id, std::size_t rowCount,
+                     const std::vector<std::size_t>& rows);
     void invert(); // Inverts the selection of the visible layers
     void removeLayer(geoback::LayerId id);
 
@@ -80,4 +82,4 @@ private:
     std::map<geoback::LayerId, std::vector<char>> m_selected;
 };
 
-#endif 
+#endif

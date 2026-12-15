@@ -827,6 +827,15 @@ void MainWindow::setupVecteurZoneTampon() {
 void MainWindow::setupVecteurSelectionRayon() {
     vectSelectionRayon = new BVSelectionRayon(this);
     vectSelectionRayon->hide();
+    connect(vectSelectionRayon, &BVSelectionRayon::selectionRequested, this, [this](double radius) {
+        try {
+            ui->mapwidget->selectWithinRadius(radius);
+            vectSelectionRayon->hide();
+        } catch (const geoback::Error& e) {
+            QMessageBox::warning(vectSelectionRayon, tr("Sélection dans un rayon"),
+                                 QString::fromUtf8(e.what()));
+        }
+    });
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Sélection dans un rayon"){
             vectSelectionRayon->show();

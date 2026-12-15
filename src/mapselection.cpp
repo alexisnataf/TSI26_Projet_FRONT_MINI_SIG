@@ -128,6 +128,21 @@ void MapSelection::clear()
     emit selectionChanged(0);
 }
 
+void MapSelection::replaceRows(geoback::LayerId id, std::size_t rowCount,
+                               const std::vector<std::size_t>& rows)
+{
+    std::vector<char> flags(rowCount, 0);
+    for (const std::size_t row : rows) {
+        if (row < flags.size()) flags[row] = 1;
+    }
+
+    const int count = static_cast<int>(std::count(flags.begin(), flags.end(), char(1)));
+    m_selected.clear();
+    if (count > 0) m_selected.emplace(id, std::move(flags));
+    emit changed();
+    emit selectionChanged(count);
+}
+
 // Inverts the selection of the visible layers : the selected features become unselected and vice versa
 void MapSelection::invert()
 {
