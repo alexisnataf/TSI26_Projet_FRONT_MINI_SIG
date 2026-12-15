@@ -7,6 +7,9 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLWidget>
 #include <QPoint>
+#include <QPointF>
+#include <QString>
+#include <QVector3D>
 #include <QWheelEvent>
 
 #include <memory>
@@ -16,16 +19,22 @@
 
 #include "geoback/layer_manager.h"
 
-#include <QOpenGLWidget>
-#include <QOpenGLShaderProgram>
-#include <QOpenGLFunctions_3_3_Core> 
 #include <proj.h>
+
 class OGRCoordinateTransformation;
 
-// Carte OpenGL : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
-// MainWindow). La carte ne possède pas les données : elle garde seulement les buffers GPU.
+// Rayon lancé dans la scène 3D (sélection au clic), exprimé par rapport au centre de la vue
+struct Ray {
+    QVector3D origin;
+    QVector3D dir;      // normalisé
+};
+
+// Carte OpenGL 3D : affiche TOUTES les couches vectorielles du gestionnaire geoback (partagé avec
+// MainWindow), avec leurs altitudes. La carte ne possède pas les données : elle garde seulement
+// les buffers GPU.
 class MapSelection;
 class RasterLayers;   // dessin des rasters (rasterlayers.h)
+struct LayerStyle;
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
@@ -42,7 +51,6 @@ public:
     // n'est pas accepté (EPSG:2154, 3857, 4326) ou si la reprojection est impossible.
     bool addLayer(geoback::LayerId id, QString* error = nullptr);
     void removeLayer(geoback::LayerId id);
-
     void setLayerVisible(geoback::LayerId id, bool visible);
     void setIdentifyMode(bool enabled);
 
@@ -53,6 +61,7 @@ public:
     // Ordre du panneau : la première couche est au-dessus des autres
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
+    void setLayerStyle(geoback::LayerId id, const LayerStyle& style);
     void refresh();
 
     // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
@@ -93,6 +102,7 @@ public:
     // Lignes de la table sélectionnées
     std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
     void invertSelection();
+    void exportSelection();   // exporte la sélection en shapefile ou GeoTIFF
 
 protected:
     void initializeGL() override;
@@ -106,7 +116,7 @@ protected:
 
 private:
     // Buffers GPU d'un maillage (points, lignes ou polygones d'une couche)
-      struct GpuMesh {
+    struct GpuMesh {
         GLuint  vao = 0, vboPos = 0, vboId = 0, vboSel = 0, ebo = 0;
         GLsizei indexCount = 0;
         GLenum  mode = GL_TRIANGLES;
@@ -127,6 +137,8 @@ private:
     void freeLayer(GpuLayer& layer);
     void freeMesh(GpuMesh& gpu);
     void drawMesh(const GpuMesh& gpu);
+    void freeLayerOutline(geoback::LayerId id);
+    void drawLayerStyled(const GpuLayer& layer);
 
     bool reproj_crs(int id, const char* fromCRS, const char* toCRS);
     // Données d'origine du backend reprojetées dans le SCR toCrs (dans out)
@@ -145,19 +157,23 @@ private:
     bool removeRasterLayer(geoback::LayerId id);
     bool setRasterVisible(geoback::LayerId id, bool visible);
     bool zoomToRasterLayer(geoback::LayerId id);
-    // Pixel -> coordonnées de la carte ; false si le rayon ne touche pas le plan de la carte
+    // Pixel -> coordonnées de la carte (sur le sol, z = 0) ; false si le rayon ne touche pas le plan
     bool screenToWorld(double mx, double my, double& wx, double& wy) const;
+    // Pixel -> rayon 3D, relatif au centre de la vue (pour retrouver l'entité cliquée)
+    Ray screenToRay(double mx, double my) const;
     QMatrix4x4 viewMatrix() const;      // coordonnées relatives au centre -> NDC
     void viewUpdated();                 // redessine et émet viewChanged()
     void setMapCrs(const std::string& wkt);
     bool mapToGeo(double x, double y, double& lat, double& lon) const;
     bool geoToMap(double lat, double lon, double& x, double& y) const;
-    int  polygonAt(const GpuLayer& layer, double wx, double wy) const;
-    int  featureAt(const GpuLayer& layer, double wx, double wy, double tolerance) const;
+    // Entité touchée par le rayon (la plus proche de la caméra) ; -1 si aucune
+    int  polygonAt(const GpuLayer& layer, const Ray& ray) const;
+    // tolerance : en unités de la carte (quelques pixels)
+    int  featureAt(const GpuLayer& layer, const Ray& ray, double tolerance) const;
     // Entité interrogée (mode « Interroger une entité ») : remplissage rouge pâle + contour pointillé
     void setIdentified(geoback::LayerId layer, int featureId);
     void clearIdentified();
-    void buildIdentifiedOutline();      // contour du polygone interrogé (CPU), envoyé au GPU dans paintGL
+    void buildIdentifiedOutline();      // contour 3D de l'entité interrogée (CPU), envoyé au GPU dans paintGL
     void drawIdentifiedOutline();
 
     // Vue : centre et taille en coordonnées réelles (double : le Lambert 93 dépasse la précision d'un float)
@@ -165,6 +181,9 @@ private:
     ViewState view;
     double m_bearing = 0.0;
     double m_tilt = 0.0;
+    // Altitude (en mètres) du sol de la carte : les Z affichés sont comptés à partir d'elle,
+    // sinon la caméra coupe les bâtiments. Fixée par la première couche vectorielle chargée.
+    double m_zRef = 0.0;
 
     // Conversion système de la carte <-> WGS 84 (nulles : la carte est déjà en lon/lat)
     struct CtDeleter { void operator()(OGRCoordinateTransformation* ct) const; };
@@ -179,7 +198,7 @@ private:
     // Entité interrogée et son contour (segments GL_LINES, coordonnées relatives à l'origine de la couche)
     geoback::LayerId   m_identifiedLayer = geoback::InvalidLayerId;
     int                m_identifiedId = -1;
-    std::vector<float> m_outlineVertices;
+    std::vector<float> m_outlineVertices;     // 3 floats (x, y, z) par sommet
     bool               m_outlineDirty = false;
     GpuMesh            m_outline;
 
@@ -197,6 +216,7 @@ private:
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
+    GLint uShade = -1;                  // 1 = ombrage des faces (polygones), 0 = couleur unie
     QOpenGLShaderProgram outlineProg;   // contour pointillé de l'entité interrogée
     GLint uOlOffset = -1, uOlMvp = -1, uOlViewport = -1, uOlColor = -1;
 

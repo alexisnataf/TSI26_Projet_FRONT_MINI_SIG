@@ -45,8 +45,10 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     layout->addWidget(m_body);
 
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
-        emit zoomToLayerRequested(item->data(Qt::UserRole).toString());
-    }); // connecter avec zoom to layer
+        const QString id = item->data(Qt::UserRole).toString();
+        emit zoomToLayerRequested(id);
+        emit layerInfoRequested(id);
+    }); // on double-click : zoom on the layer, then show its information
     connect(toggleBtn, &QPushButton::clicked, this, &LayerPanel::toggleAll);
     connect(m_collapseBtn, &QToolButton::clicked, this, [this] { setCollapsed(!m_collapsed); });
     connect(closeBtn, &QToolButton::clicked, this, &LayerPanel::closeRequested);
@@ -164,4 +166,10 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
         }
     }
     return QWidget::eventFilter(obj, event);
+}
+
+void LayerPanel::setCheck(bool visible,int index){
+
+    m_list->item(index)->setCheckState(visible ? Qt::Checked : Qt::Unchecked );
+
 }
