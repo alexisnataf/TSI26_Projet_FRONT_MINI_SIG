@@ -25,6 +25,7 @@ public:
     // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
     void setCollapsed(bool collapsed);
     bool isCollapsed() const { return m_collapsed; }
+    void setCheck(bool visible,int index); //Changes the visibility check for the layer at the index in the list
 
 signals:
     void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
