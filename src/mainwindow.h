@@ -14,6 +14,7 @@
 class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
+class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
 class QAction;
@@ -67,6 +68,7 @@ private:
     void saveProject(const QString& path);
     void loadProject(const QString& path);
     void openAttributeTable(const QString& id);
+    void openSelectedAttributeTable();  
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
     void onRefreshRequested();
@@ -88,6 +90,7 @@ private:
     void setupVecteurSelectionAttributs();
     void setupVecteurPlusPetitRectangle();
     void setupVecteurRasteurisation();
+    
 
     // Première barre supérieure : Projet, Vue, Couche, Vecteur, Raster, Traitement 3D
     void setupMenuBar();
@@ -103,6 +106,7 @@ private:
     QToolButton *m_toolBoxCollapseBtn = nullptr;
     ResizeGrip *m_toolBoxGrip = nullptr;
     bool m_toolBoxCollapsed = false;
+    SymbologyPanel *m_symbologyPanel = nullptr;
     ImportFilesPanel *m_importPanel = nullptr;
     SaveProjectPanel *m_savePanel = nullptr;
     LoadProjectPanel *m_loadPanel = nullptr;
@@ -126,6 +130,7 @@ private:
     // Données des couches (import, géométries, tables) : gestionnaire du backend geoback
     geoback::LayerManager m_backend;
     // État d'affichage côté interface (visibilité, ordre), même identifiants que le backend
+    //SelectLocalisationWindow *m_selectLoc = nullptr;
     LayerManager m_manager;
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
