@@ -26,12 +26,13 @@ public:
     explicit SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent = nullptr);
 
 signals :
-    void symbologyApply(int layerIndex, bool fillEnabled, const QColor &fillColor, bool borderEnabled, double borderSizeValue);
     void styleApply(geoback::LayerId id, const LayerStyle &style);
 
 private slots:
     void openPanel(const QString &id, const QString &name);
     void applyAndClose();
+    void importSld();
+    void exportSld();
 
 private:
     QGroupBox *layerChoiceGBox;
@@ -43,7 +44,10 @@ private:
     geoback::LayerId m_currentLayerId = geoback::InvalidLayerId;
 
     QButtonGroup *colorfillBGrp;
+
     QToolButton *fillColorButton;
+    QPushButton *importSldButton;
+    QPushButton *exportSldButton;
 
     QList <QColor> paletteColor;
 
