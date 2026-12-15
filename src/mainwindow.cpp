@@ -915,6 +915,7 @@ void MainWindow::saveProject(const QString& path)
     std::vector<Layer> layers = m_manager.getLayers();
     std::vector<std::string> ids;
     std::vector<bool> visible;
+    qDebug()<<ui->mapwidget->viewCrs(); //Récupère le SRC actuel du projet
     for (Layer layer : layers){
         ids.push_back(layer.id);
         visible.push_back(layer.visible);
