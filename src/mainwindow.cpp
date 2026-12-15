@@ -39,6 +39,8 @@
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
+#include "BoxIntersectionShapefileGML.h"
+ 
 #include "layerstyle.h"
 #include "rasterimage.h"
 #include <QAction>
@@ -207,7 +209,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionAttributs();
     setupVecteurPlusPetitRectangle();
     setupVecteurRasteurisation();
- 
+    setupIntersectionShapefileGML();
     setupMenuBar();
 }
  
@@ -303,6 +305,8 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerOrderChanged);
     connect(m_layerPanel, &LayerPanel::layerContextMenuRequested,
             this, &MainWindow::onLayerContextMenu);
+    connect(m_layerPanel, &LayerPanel::layerInfoRequested,
+            this, &MainWindow::showLayerInfo);
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
  
@@ -525,6 +529,49 @@ void MainWindow::openAttributeTable(const QString& id)
         dialog->show();
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
+}
+
+// Shows the basic information of a layer when the user double-clicks it in the layer panel
+void MainWindow::showLayerInfo(const QString& id)
+{
+    bool valid = false;
+    const geoback::LayerId layerId = id.toUInt(&valid);
+    if (!valid) return;
+
+    try {
+        const geoback::LayerInfo info = m_backend.getLayerInfo(layerId);
+
+        QString text = tr("Nom : %1\n").arg(QString::fromStdString(info.name));
+
+        if (info.kind == geoback::LayerKind::Raster) {
+            text += tr("Type : raster\n");
+        } else {
+            QString geometry;
+            switch (info.geometryType) {
+            case geoback::GeometryType::Point: geometry = tr("points"); break;
+            case geoback::GeometryType::Line: geometry = tr("lignes"); break;
+            case geoback::GeometryType::Polygon: geometry = tr("polygones"); break;
+            case geoback::GeometryType::Mixed: geometry = tr("mixte"); break;
+            default: geometry = tr("aucune"); break;
+            }
+
+            QStringList fields;
+            for (const std::string& field : m_backend.getVectorData(layerId).table.fields)
+                fields << QString::fromStdString(field);
+
+            text += tr("Géométrie : %1\nNombre d'entités : %2\nChamps : %3\n")
+                        .arg(geometry, QString::number(info.featureCount), fields.join(", "));
+        }
+
+        QString crs = QString::fromStdString(info.crsWkt).section('"', 1, 1);
+        if (crs.isEmpty()) crs = tr("inconnu");
+
+        text += tr("SCR : %1\nSource : %2").arg(crs, QString::fromStdString(info.source.location));
+
+        QMessageBox::information(this, tr("Informations sur la couche"), text);
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Informations sur la couche"), QString::fromUtf8(e.what()));
     }
 }
  
@@ -1180,5 +1227,25 @@ void MainWindow::showFluxDialog()
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+}
+ 
+void MainWindow::setupIntersectionShapefileGML() {
+    gmlIntersect = new BIntersectionShapefileGML(this);
+    gmlIntersect->hide();
+ 
+    // Import du fichier de sortie
+    connect(gmlIntersect, &BIntersectionShapefileGML::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
+    connect(ui->comboBox_6, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_6->itemText(index) == "Intersection Shapefile GML"){
+            gmlIntersect->show();
+            gmlIntersect->raise();
+            gmlIntersect->activateWindow();
+        }
+        else{
+            gmlIntersect->hide();
+        }
+    });
 }
  

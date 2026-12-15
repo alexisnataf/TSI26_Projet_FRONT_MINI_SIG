@@ -5,6 +5,7 @@
 #include "layerpanel.h"
 #include "layerstyle.h"
 #include "geoback/layer_manager.h"
+#include <QPushButton>
 #include <QWidget>
 #include <QComboBox>
 #include <QGroupBox>
