@@ -16,10 +16,16 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <QRectF>
 
 #include "geoback/layer_manager.h"
 
 #include <proj.h>
+
+#include "rasteroverlay.h"
+
+
+
 
 class OGRCoordinateTransformation;
 
@@ -104,6 +110,12 @@ public:
     void invertSelection();
     void exportSelection();   // exporte la sélection en shapefile ou GeoTIFF
 
+    //Raster
+    void setRasterImage(const RasterImage& r);
+    void clearRaster();
+    void setRasterVisible(bool v);
+
+
 protected:
     void initializeGL() override;
     void paintGL() override;
@@ -121,6 +133,12 @@ private:
         GLsizei indexCount = 0;
         GLenum  mode = GL_TRIANGLES;
     };
+
+    //Raster image
+    RasterOverlay m_rasterOverlay;
+    bool m_rasterVisible = true;
+    QRectF m_rasterExtent;
+    bool m_hasRaster = false;
 
     struct GpuLayer {
         geoback::LayerId id = geoback::InvalidLayerId;
@@ -242,3 +260,4 @@ signals:
     void mouseMapPositionChanged(double x, double y);
     void featureIdentified(geoback::LayerId layerId, int rowIndex);
 };
+

@@ -42,6 +42,7 @@
 #include "BoxIntersectionShapefileGML.h"
  
 #include "layerstyle.h"
+#include "rasterimage.h"
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -422,6 +423,12 @@ void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
     m_manager.setVisible(id.toStdString(), visible);
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
+    try {
+        const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
+            ui->mapwidget->setRasterVisible(visible);
+    } catch (const std::exception&) {}
+
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
     //ui->graphicsView->viewport()->update();
 }
@@ -988,8 +995,11 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
                                QString::fromStdString(info.name), true, /*onTop=*/true);
 
  
-        if (info.kind != geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // raster (les vecteurs sont ajoutés plus haut)
+        if (info.kind == geoback::LayerKind::Vector)
+            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+
+        if (info.kind == geoback::LayerKind::Raster)
+            ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -1208,7 +1218,7 @@ void MainWindow::showFluxDialog()
     geoback::SourceDescriptor src;
     switch (type->currentIndex()) {
     case 0:  src = geoback::SourceDescriptor::wms (u, n, b[0], b[1], b[2], b[3]); break;
-    case 1:  src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3]); break;
+    case 1: src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3], 3072, 2885); break;
     default: src = geoback::SourceDescriptor::wfs (u, n, b[0], b[1], b[2], b[3]); break;
     }
     try {

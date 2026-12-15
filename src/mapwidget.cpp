@@ -247,6 +247,8 @@ void MapWidget::initializeGL()
         qWarning() << "Contour d'interrogation :" << outlineProg.log();
     }
 
+    m_rasterOverlay.init();
+
     // Couches arrivées avant la création du contexte OpenGL (ex. couche de départ)
     for (GpuLayer& l : m_layers)
         if (!l.uploaded) upload(l);
@@ -299,6 +301,8 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     drawOrderPutOnTop(id);
     if (isValid()) {
         makeCurrent();
+        m_rasterOverlay.clear();
+        m_hasRaster = false;
         upload(m_layers.back());
         doneCurrent();
     }
@@ -310,6 +314,12 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
 void MapWidget::removeLayer(geoback::LayerId id)
 {
     if (removeRasterLayer(id)) return; // Raster
+
+    if (!find(id) && m_hasRaster) {      // ce n'est pas un vecteur : c'est le raster
+        clearRaster();
+        return;
+    }
+
     for (auto it = m_layers.begin(); it != m_layers.end(); ++it) {
         if (it->id != id) continue;
         if (isValid()) {
@@ -386,6 +396,12 @@ void MapWidget::zoomToLayer(geoback::LayerId id)
     if (zoomToRasterLayer(id)) return; // Raster
     const GpuLayer* l = find(id);
     if (!l || !l->data) return;
+
+    if (!l && m_hasRaster) {
+        fitView(m_rasterExtent.left(), m_rasterExtent.top(),
+                m_rasterExtent.right(), m_rasterExtent.bottom(), 1.05);
+        return;
+    }
 
     const double* e = l->data->extent;
     fitView(e[0], e[1], e[2], e[3], 1.05); // marge autour de la couche
@@ -529,6 +545,8 @@ void MapWidget::drawMesh(const GpuMesh& g)
 void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (m_rasterVisible)
+        m_rasterOverlay.draw(viewMatrix(), view.cx, view.cy);
 
     const QMatrix4x4 mvp = viewMatrix();
     bool progBound = false;
@@ -1245,3 +1263,29 @@ void MapWidget::drawIdentifiedOutline()
     glBindVertexArray(0);
     outlineProg.release();
 }
+
+void MapWidget::setRasterImage(const RasterImage& r)
+{
+    if (!isValid()) return;
+    makeCurrent();
+    m_rasterOverlay.setImage(r);
+    m_rasterExtent = r.extent;
+    m_hasRaster = true;
+    doneCurrent();
+    fitView(r.extent.left(), r.extent.top(), r.extent.right(), r.extent.bottom(), 1.05);
+}
+
+void MapWidget::clearRaster()
+{
+    if (!isValid()) return;
+    makeCurrent();
+    doneCurrent();
+    update();
+}
+
+void MapWidget::setRasterVisible(bool v)
+{
+    m_rasterVisible = v;
+    update();
+}
+
