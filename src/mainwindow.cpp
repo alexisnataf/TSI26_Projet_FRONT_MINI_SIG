@@ -919,7 +919,9 @@ void MainWindow::saveProject(const QString& path)
     qDebug()<<ui->mapwidget->bearing(); //Récupère la rotation actuelle du projet
     qDebug()<<ui->mapwidget->tilt(); //Récupère l'inclinaison actuelle du projet
     qDebug()<<ui->mapwidget->zoomLevel(); //Récupère le zoom actuel 
-    qDebug()<<ui->mapwidget->center();
+    qDebug()<<ui->mapwidget->center(); //Récupère le centre de la carte actuel, probablement à traiter un peu plus avant de le stocker
+    ///////Probablement plus simple les passe tous dans une sorte de vecteur, soit trouver quelque chose de similaire qui peut stocker plusieurs types
+    ///////soit tout convertir en std::string ou quelque chose comme ça
     for (Layer layer : layers){
         ids.push_back(layer.id);
         visible.push_back(layer.visible);
