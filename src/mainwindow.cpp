@@ -1035,7 +1035,6 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
     ui->mapwidget->removeLayer(id);
-    ui->mapwidget->clearRaster();
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
  

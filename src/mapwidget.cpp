@@ -314,6 +314,12 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
 void MapWidget::removeLayer(geoback::LayerId id)
 {
     if (removeRasterLayer(id)) return; // Raster
+
+    if (!find(id) && m_hasRaster) {      // ce n'est pas un vecteur : c'est le raster
+        clearRaster();
+        return;
+    }
+
     for (auto it = m_layers.begin(); it != m_layers.end(); ++it) {
         if (it->id != id) continue;
         if (isValid()) {

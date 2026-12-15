@@ -32,9 +32,9 @@ void RasterOverlay::init() {
 
 void RasterOverlay::setImage(const RasterImage& r) {
     if (!m_ready) return;
-    m_tex.reset(new QOpenGLTexture(r.image, QOpenGLTexture::DontGenerateMipMaps));
-    m_tex->setMinMagFilters(QOpenGLTexture::Linear, QOpenGLTexture::Linear);
-    m_tex->setWrapMode(QOpenGLTexture::ClampToEdge);
+    m_tex.reset(new QOpenGLTexture(r.image, QOpenGLTexture::GenerateMipMaps));
+    m_tex->setMinificationFilter(QOpenGLTexture::LinearMipMapLinear);
+    m_tex->setMagnificationFilter(QOpenGLTexture::Linear);
     m_extent = r.extent;
 }
 
