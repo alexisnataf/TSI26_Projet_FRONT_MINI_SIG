@@ -20,7 +20,10 @@
 #include <ogr_spatialref.h>
 
 #include "mapselection.h"
+#include "osmbasemap.h"
 #include "rasterlayers.h"
+
+#include <QLabel>
 #include "layerstyle.h"
 
 #include <algorithm>
@@ -175,6 +178,23 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
     m_rasters = std::make_unique<RasterLayers>(this); // Raster
     m_rasters->setTargetCrs(crs::wktFor(m_viewCrs)); // Raster : même SCR que la vue
 
+    // Fond de carte OSM, sous toutes les couches
+    m_baseMap = new OsmBaseMap(this);
+    m_baseMap->setTargetCrs(crs::wktFor(m_viewCrs));
+    m_osmCredit = new QLabel(QStringLiteral("© les contributeurs d'OpenStreetMap"), this);
+    m_osmCredit->setStyleSheet(QStringLiteral(
+        "QLabel { background: rgba(255, 255, 255, 190); color: #333; padding: 1px 4px; font-size: 10px; }"));
+    m_osmCredit->adjustSize();
+
+    // Vue de départ : la France métropolitaine (en Lambert-93), pour voir le fond de carte
+    // avant le premier import (la première couche importée recadre la vue)
+    if (m_viewCrs == QLatin1String("EPSG:2154")) {
+        view.cx = 660000.0;
+        view.cy = 6600000.0;
+        view.h = 1100000.0;
+        view.w = view.h;
+    }
+
     // Sélection par rectangle : voir mapselection.cpp
     m_selection = new MapSelection(this);
     m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
@@ -200,6 +220,7 @@ MapWidget::~MapWidget() {
     if (!isValid()) return; // contexte jamais créé : rien à libérer
     makeCurrent();
     m_rasters->releaseGL(); // Raster
+    m_baseMap->releaseGL(); // fond OSM
     for (GpuLayer& l : m_layers) freeLayer(l);
     freeMesh(m_outline);
     doneCurrent();
@@ -215,6 +236,7 @@ void MapWidget::initializeGL()
     const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     qDebug() << "GL:" << (version ? version : "inconnue");
     m_rasters->initializeGL();                             // Raster
+    m_baseMap->initializeGL();                             // fond OSM
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
@@ -554,6 +576,7 @@ void MapWidget::drawMesh(const GpuMesh& g)
 void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    drawBaseMap(viewMatrix());          // fond OSM : sous tout le reste, n'écrit pas la profondeur
     if (m_rasterVisible)
         m_rasterOverlay.draw(viewMatrix(), view.cx, view.cy);
 
@@ -616,6 +639,7 @@ void MapWidget::paintGL() {
 void MapWidget::resizeGL(int w, int h) {
     if (h <= 0 || view.h <= 0.0) return;
     view.w = view.h * static_cast<double>(w) / static_cast<double>(h);
+    placeOsmCredit();
     emit viewChanged();
 }
 
@@ -1115,6 +1139,7 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
         if (error) *error = rasterError;
         return false;
     }
+    m_baseMap->setTargetCrs(wkt);       // fond OSM : tuiles reprojetées dans le nouveau SCR
 
     // Bascule : nouveau SCR, nouvelles données, renvoi au GPU
     m_viewCrs = epsg;
@@ -1347,4 +1372,54 @@ void MapWidget::set3DMode(bool on)
 
     if (m_identifiedLayer != geoback::InvalidLayerId) buildIdentifiedOutline();
     onSelectionChanged();                    // surbrillance renvoyée dans les nouveaux tampons (+ update)
+}
+
+// ---------------------------------------------------------------- fond de carte OSM
+
+void MapWidget::setBaseMapVisible(bool visible)
+{
+    m_baseMap->setVisible(visible);
+    m_osmCredit->setVisible(visible);
+    update();
+}
+
+bool MapWidget::baseMapVisible() const
+{
+    return m_baseMap->isVisible();
+}
+
+void MapWidget::placeOsmCredit()
+{
+    if (!m_osmCredit) return;
+    m_osmCredit->adjustSize();
+    m_osmCredit->move(width() - m_osmCredit->width() - 2, height() - m_osmCredit->height() - 2);
+}
+
+// Sol visible (points du SCR de la vue) : grille de pixels projetés sur le plan z = 0.
+// Carte inclinée : les points trop lointains (vers l'horizon) sont ramenés à une distance
+// maximale, pour ne pas demander des tuiles jusqu'au bout du monde.
+void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
+{
+    if (!m_baseMap->isVisible() || width() <= 0 || height() <= 0) return;
+
+    const double maxDist = 3.0 * std::max(view.w, view.h);
+    std::vector<std::array<double, 2>> footprint{{view.cx, view.cy}};
+    constexpr int N = 8;
+    for (int j = 0; j <= N; ++j) {
+        for (int i = 0; i <= N; ++i) {
+            double x, y;
+            if (!screenToWorld(width() * i / double(N), height() * j / double(N), x, y)) continue;
+            const double d = std::hypot(x - view.cx, y - view.cy);
+            if (d > maxDist) {
+                x = view.cx + (x - view.cx) * maxDist / d;
+                y = view.cy + (y - view.cy) * maxDist / d;
+            }
+            footprint.push_back({x, y});
+        }
+    }
+
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
+    glDepthMask(GL_TRUE);
 }

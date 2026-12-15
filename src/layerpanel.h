@@ -17,6 +17,9 @@ public:
     // onTop = true : la couche est insérée tout en haut de la liste (au-dessus des autres)
     void addLayer(const QString& id, const QString& name, bool visible = true, bool onTop = false);
     void removeLayer(const QString& id);
+    // Couche de fond (ex. fond de carte OSM) : toujours en bas de la liste, non déplaçable.
+    // Elle n'apparaît pas dans orderChanged ; sa case émet visibilityChanged comme les autres.
+    void addBaseLayer(const QString& id, const QString& name, bool visible = true);
     QString selectedLayerId() const;
 
     // Identifiant de la couche sélectionnée dans la liste ("" si aucune)
@@ -25,7 +28,8 @@ public:
     // Réduire le panneau (ne garde que la barre du haut) ou le rouvrir
     void setCollapsed(bool collapsed);
     bool isCollapsed() const { return m_collapsed; }
-    void setCheck(bool visible,int index); //Changes the visibility check for the layer at the index in the list
+    void setCheck(bool visible,int index);
+    int indexOf(const QString& id) const;   // rang de la couche dans la liste, -1 si absente //Changes the visibility check for the layer at the index in the list
 
 signals:
     void zoomToLayerRequested(const QString& id);  //declaration zoomtolayer
@@ -44,10 +48,12 @@ private:
     void toggleAll();
     void emitOrder();
     void styleItem(QListWidgetItem* item);
+    void keepBaseLayerAtBottom();
 
     QListWidget* m_list;
     QWidget*     m_body;          // contenu masqué quand on réduit
     QToolButton* m_collapseBtn;
     bool         m_collapsed = false;
     bool         m_updating = false;
+    QString      m_baseId;        // couche de fond épinglée en bas ("" si aucune)
 };

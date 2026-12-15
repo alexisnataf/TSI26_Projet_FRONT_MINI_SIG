@@ -40,6 +40,7 @@
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
 #include "BoxIntersectionShapefileGML.h"
+#include "osmbasemap.h"
  
 #include "layerstyle.h"
 #include "rasterimage.h"
@@ -307,6 +308,10 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerContextMenu);
     connect(m_layerPanel, &LayerPanel::layerInfoRequested,
             this, &MainWindow::showLayerInfo);
+
+    // Fond de carte OSM : affiché par défaut, tout en bas du panneau (case = afficher / masquer)
+    m_layerPanel->addBaseLayer(kOsmLayerId, QStringLiteral("Fond OpenStreetMap"),
+                               ui->mapwidget->baseMapVisible());
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
  
@@ -421,6 +426,10 @@ void MainWindow::setToolBoxCollapsed(bool collapsed)
  
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : pas une couche du backend
+        ui->mapwidget->setBaseMapVisible(visible);
+        return;
+    }
     m_manager.setVisible(id.toStdString(), visible);
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
     try {
@@ -446,6 +455,13 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
  
 void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : seulement afficher / masquer
+        QMenu menu(this);
+        const bool visible = ui->mapwidget->baseMapVisible();
+        QAction* toggle = menu.addAction(visible ? "Masquer le fond de carte" : "Afficher le fond de carte");
+        if (menu.exec(globalPos) == toggle) m_layerPanel->setCheck(!visible, m_layerPanel->indexOf(id));
+        return;
+    }
     // Nom de la couche, pour les messages
     QString layerName = id;
     for (const Layer& l : m_manager.getLayers())
@@ -1161,7 +1177,8 @@ void MainWindow::notAvailable(const QString& feature)
  
 QString MainWindow::requireCurrentLayer()
 {
-    const QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    if (id == kOsmLayerId) id.clear();       // le fond de carte n'est pas une couche du projet
     if (id.isEmpty())
         QMessageBox::information(this, "Aucune couche sélectionnée",
                                  "Sélectionnez d'abord une couche dans le panneau des couches.");

@@ -29,7 +29,7 @@ target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
     Core Gui Widgets Positioning Location 
-    OpenGL)
+    OpenGL Network)
 
 
 find_package(GDAL CONFIG REQUIRED)
@@ -45,7 +45,7 @@ target_link_libraries(projet_geomatique PRIVATE
 target_link_libraries(projet_geomatique PRIVATE
     Qt5::Core Qt5::Gui Qt5::Widgets
     Qt5::Positioning Qt5::Location 
-    Qt5::OpenGL)
+    Qt5::OpenGL Qt5::Network)
 
 # Vérification en console du module SCR (src/crs.cpp), sans interface graphique :
 #   ./build/crs_check [fichier.shp]
@@ -67,10 +67,11 @@ add_executable(map_render_check tests/map_render_check.cpp
     src/mapwidget_raster.cpp src/rasterlayers.cpp src/rasterlayers.h
     src/rasterutils.cpp src/rasterutils.h
     src/mapwidget_layerstyle.cpp
+    src/osmbasemap.cpp src/osmbasemap.h
 )
 target_include_directories(map_render_check PRIVATE ${CMAKE_SOURCE_DIR}/src)
 if(MSVC)
     target_compile_options(map_render_check PRIVATE /utf-8)
 endif()
 target_link_libraries(map_render_check PRIVATE geoback GDAL::GDAL PROJ::proj OpenGL::GL
-    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Positioning Qt5::OpenGL)
+    Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Positioning Qt5::OpenGL Qt5::Network)
