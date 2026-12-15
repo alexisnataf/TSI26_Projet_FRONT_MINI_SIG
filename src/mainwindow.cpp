@@ -919,6 +919,7 @@ void MainWindow::saveProject(const QString& path)
     qDebug()<<ui->mapwidget->bearing(); //Récupère la rotation actuelle du projet
     qDebug()<<ui->mapwidget->tilt(); //Récupère l'inclinaison actuelle du projet
     qDebug()<<ui->mapwidget->zoomLevel(); //Récupère le zoom actuel 
+    qDebug()<<ui->mapwidget->center();
     for (Layer layer : layers){
         ids.push_back(layer.id);
         visible.push_back(layer.visible);
