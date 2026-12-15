@@ -1,5 +1,7 @@
 #include "BoxRasterAspect.h"
 
+#include "geoback/layer_manager.h"
+
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
