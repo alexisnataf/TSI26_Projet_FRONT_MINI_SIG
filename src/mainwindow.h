@@ -68,6 +68,7 @@ private:
     void saveProject(const QString& path);
     void loadProject(const QString& path);
     void openAttributeTable(const QString& id);
+    void showLayerInfo(const QString& id);
     void openSelectedAttributeTable();  
     void onBackendLayerAdded(geoback::LayerId id);
     void onBackendLayerRemoved(geoback::LayerId id);
