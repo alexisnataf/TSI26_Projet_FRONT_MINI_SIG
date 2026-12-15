@@ -1,7 +1,7 @@
 #ifndef SYMBOLOGYPANEL_H
 #define SYMBOLOGYPANEL_H
 
-#include "mapwidget.h"
+#include "mapwidget3D.h"
 #include "layerpanel.h"
 #include "geoback/layer_manager.h"
 #include <QWidget>
@@ -15,13 +15,13 @@
 #include <QButtonGroup>
 
 class LayerPanel;
-class MapWidget;
+class MapWidget3D;
 
 class SymbologyPanel : public QWidget {
     Q_OBJECT
 
 public:
-    explicit SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent = nullptr);
+    explicit SymbologyPanel(LayerPanel *layerPanel, MapWidget3D *mapWidget, QWidget* parent = nullptr);
     void layerChoice(const QStringList &names);
 
 signals :
