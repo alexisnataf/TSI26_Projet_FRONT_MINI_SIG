@@ -36,7 +36,7 @@
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
- 
+#include "layerstyle.h"
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -247,6 +247,7 @@ void MainWindow::setupLayerPanel()
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
     m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
+    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget::setLayerStyle);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
