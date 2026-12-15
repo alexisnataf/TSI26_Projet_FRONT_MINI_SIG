@@ -916,6 +916,9 @@ void MainWindow::saveProject(const QString& path)
     std::vector<std::string> ids;
     std::vector<bool> visible;
     qDebug()<<ui->mapwidget->viewCrs(); //Récupère le SRC actuel du projet
+    qDebug()<<ui->mapwidget->bearing(); //Récupère la rotation actuelle du projet
+    qDebug()<<ui->mapwidget->tilt(); //Récupère l'inclinaison actuelle du projet
+    qDebug()<<ui->mapwidget->zoomLevel(); //Récupère le zoom actuel 
     for (Layer layer : layers){
         ids.push_back(layer.id);
         visible.push_back(layer.visible);
