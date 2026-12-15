@@ -7,7 +7,7 @@ class QMainWindow;
 class QAction;
 class QMenu;
 class QPushButton;
-class MapWidget;
+class MapWidget3D;
 
 // Cette classe gère le menu « Vue » de la barre de menus et les boutons de la carte :
 // zoom + et -, zoom sur la couche, vue 2D et vue 3D
@@ -31,7 +31,7 @@ private slots:
     void apply2DView();
 
 private:
-    MapWidget* findMapWidget();
+    MapWidget3D* findMapWidget();
     void changeZoom(int zoomChange);
 
     QMainWindow* m_mainWindow = nullptr;

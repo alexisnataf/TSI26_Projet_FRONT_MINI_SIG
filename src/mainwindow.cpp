@@ -1,7 +1,6 @@
 #include "mainwindow.h"
 #include "crs.h"
 #include "ui_mainwindow.h"
-#include "mapwidget.h"
 #include "mapwidget3D.h"
 #include <QUrl>
 #include <iostream>
@@ -158,7 +157,7 @@ MainWindow::MainWindow(QWidget *parent)
     // Invert the selection
     if (invertBtn) {
         QObject::disconnect(invertBtn, &QToolButton::clicked, nullptr, nullptr);
-        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget::invertSelection);
+        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget3D::invertSelection);
     }
 
     if (navBtn) {
@@ -224,7 +223,7 @@ void MainWindow::setupBottomBar()
     }
     m_bottomBar->attachMap(ui->mapwidget);
     // Position de la souris dans le SCR du projet (mètres, ou lat / lon en EPSG:4326)
-    connect(ui->mapwidget, &MapWidget::mouseMapPositionChanged,
+    connect(ui->mapwidget, &MapWidget3D::mouseMapPositionChanged,
             m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
@@ -288,7 +287,7 @@ void MainWindow::setupLayerPanel()
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
     m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
-    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget::setLayerStyle);
+    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget3D::setLayerStyle);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -1013,7 +1012,6 @@ void MainWindow::setupMenuBar()
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
     import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
-    import->addAction("GML…", this, [this] { browseAndImportLayer(false); });
     import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
     import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
     couche->addAction("Exporter une couche…", this, [this] {
@@ -1119,7 +1117,7 @@ void MainWindow::browseAndImportLayer(bool raster)
         ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
                                        "GeoTIFF (*.tif *.tiff)")
         : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg);;GML (*.gml)");
+                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
     if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
 }
  

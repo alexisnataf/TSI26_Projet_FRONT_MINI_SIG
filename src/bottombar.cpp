@@ -1,6 +1,5 @@
 #include "bottombar.h"
 #include "mapwidget3D.h"
-#include "preparation_couche.h"
 #include "crs.h"
 
 #include <cmath>
@@ -113,7 +112,7 @@ void BottomBar::attachMap(MapWidget3D *map)
     connect(map, &MapWidget3D::viewChanged, this, &BottomBar::onViewChanged);
     // Le bouton SCR affiche toujours le SCR réel de la vue
     updateCrsTexts();
-    connect(map, &prep::viewCrsChanged, this, [this] {
+    connect(map, &MapWidget3D::viewCrsChanged, this, [this] {
         updateCrsTexts();
         updateExtent();
     });

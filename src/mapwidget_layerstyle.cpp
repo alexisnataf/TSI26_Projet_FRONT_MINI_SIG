@@ -1,4 +1,4 @@
-#include "mapwidget.h"
+#include "mapwidget3D.h"
 #include "layerstyle.h"
 #include <cstdint>
 #include <map>
@@ -19,7 +19,7 @@ struct StyleData {
 };
 
 // Clé = widget + identifiant de couche (plusieurs cartes pourraient coexister)
-std::map<std::pair<const MapWidget*, geoback::LayerId>, StyleData> g_styles;
+std::map<std::pair<const MapWidget3D*, geoback::LayerId>, StyleData> g_styles;
 
 // Arêtes de bord d'un maillage de triangles : celles qui n'appartiennent qu'à un seul triangle
 // (contour extérieur + trous). Le backend ne fournit pas le contour des polygones, on le déduit.
@@ -47,7 +47,7 @@ std::vector<std::uint32_t> boundaryEdges(const std::vector<std::uint32_t>& tri)
 }
 
 // Called by the symbology panel
-void MapWidget::setLayerStyle(geoback::LayerId id, const LayerStyle& style)
+void MapWidget3D::setLayerStyle(geoback::LayerId id, const LayerStyle& style)
 {
     g_styles[{this, id}].style = style;
     update();
@@ -55,7 +55,7 @@ void MapWidget::setLayerStyle(geoback::LayerId id, const LayerStyle& style)
 
 // Called by freeLayer() : le contour est lié aux sommets affichés, il doit être refait
 // quand la couche est rechargée sur le GPU (changement de SCR...). Le style, lui, est gardé.
-void MapWidget::freeLayerOutline(geoback::LayerId id)
+void MapWidget3D::freeLayerOutline(geoback::LayerId id)
 {
     auto it = g_styles.find({this, id});
     if (it == g_styles.end()) return;
@@ -71,7 +71,7 @@ void MapWidget::freeLayerOutline(geoback::LayerId id)
 
 // Dessine une couche (appelée par paintGL à la place des trois drawMesh).
 // Sans style choisi : dessin habituel, rien ne change.
-void MapWidget::drawLayerStyled(const GpuLayer& l)
+void MapWidget3D::drawLayerStyled(const GpuLayer& l)
 {
     auto it = g_styles.find({this, l.id});
     if (it == g_styles.end()) {
