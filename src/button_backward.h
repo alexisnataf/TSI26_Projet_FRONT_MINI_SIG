@@ -5,7 +5,7 @@
 #include <QTimer>
 #include <vector>
 
-class MapWidget3D;
+class MapWidget;
 class QToolButton;
 
 
@@ -15,7 +15,7 @@ class BottomReturn : public QObject
 
 public:
     // back / forward : boutons de l'IconBar (peuvent être nullptr).
-    BottomReturn(MapWidget3D *map, QToolButton *back, QToolButton *forward,
+    BottomReturn(MapWidget *map, QToolButton *back, QToolButton *forward,
                  QObject *parent = nullptr);
 
     bool canGoBack() const;
@@ -42,7 +42,7 @@ private:
 
     static constexpr int MaxHistory = 100;
 
-    MapWidget3D   *m_map = nullptr;
+    MapWidget   *m_map = nullptr;
     QToolButton *m_back = nullptr;
     QToolButton *m_forward = nullptr;
 

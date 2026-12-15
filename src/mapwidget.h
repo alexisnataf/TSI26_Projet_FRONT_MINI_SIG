@@ -36,12 +36,12 @@ class MapSelection;
 class RasterLayers;   // dessin des rasters (rasterlayers.h)
 struct LayerStyle;
 
-class MapWidget3D : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
+class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
     Q_OBJECT
 
 public:
-    explicit MapWidget3D(QWidget* parent = nullptr);
-    ~MapWidget3D() override;
+    explicit MapWidget(QWidget* parent = nullptr);
+    ~MapWidget() override;
 
     // Gestionnaire de données partagé (il appartient à MainWindow)
     void setBackend(geoback::LayerManager* backend) { m_backend = backend; }

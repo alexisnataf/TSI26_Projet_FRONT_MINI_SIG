@@ -116,7 +116,7 @@
          </widget>
         </item>
         <item>
-         <widget class="MapWidget3D" name="mapwidget"/>
+         <widget class="MapWidget" name="mapwidget"/>
         </item>
         <item>
          <widget class="QGroupBox" name="groupBox_2">
@@ -268,9 +268,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>MapWidget3D</class>
+   <class>MapWidget</class>
    <extends>QOpenGLWidget</extends>
-   <header>mapwidget3D.h</header>
+   <header>mapwidget.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -1,9 +1,9 @@
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 
 #include <utility>
 #include <vector>
 
-void MapWidget3D::refresh()
+void MapWidget::refresh()
 {
     if (!m_backend) return;
     

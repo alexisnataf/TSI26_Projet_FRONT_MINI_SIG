@@ -8,7 +8,7 @@
 
 #include "symbologypanel.h"
 
-SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget3D *mapWidget, QWidget* parent) : QWidget(parent) {
+SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent) : QWidget(parent) {
 
     setWindowFlags(Qt::Window);
     setWindowTitle("Symbologie des couches");

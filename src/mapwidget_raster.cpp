@@ -5,13 +5,13 @@
 // Chaque fonction renvoie true si elle a traité la couche comme un raster, pour que la fonction
 // vecteur correspondante de MapWidget s'arrête là (voir les lignes "Raster" de mapwidget.cpp).
 
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 
 #include <QDebug>
 
 #include "rasterlayers.h"
 
-bool MapWidget3D::addRasterLayer(geoback::LayerId id)
+bool MapWidget::addRasterLayer(geoback::LayerId id)
 {
     if (!m_backend) return false;
     if (m_rasters->has(id)) return true;
@@ -40,7 +40,7 @@ bool MapWidget3D::addRasterLayer(geoback::LayerId id)
     return true;
 }
 
-bool MapWidget3D::removeRasterLayer(geoback::LayerId id)
+bool MapWidget::removeRasterLayer(geoback::LayerId id)
 {
     if (!m_rasters->remove(id)) return false;
     drawOrderRemove(id);
@@ -48,14 +48,14 @@ bool MapWidget3D::removeRasterLayer(geoback::LayerId id)
     return true;
 }
 
-bool MapWidget3D::setRasterVisible(geoback::LayerId id, bool visible)
+bool MapWidget::setRasterVisible(geoback::LayerId id, bool visible)
 {
     if (!m_rasters->setVisible(id, visible)) return false;
     update();
     return true;
 }
 
-bool MapWidget3D::zoomToRasterLayer(geoback::LayerId id)
+bool MapWidget::zoomToRasterLayer(geoback::LayerId id)
 {
     double e[4];
     if (!m_rasters->extent(id, e)) return false;

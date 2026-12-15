@@ -1,4 +1,4 @@
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 #include "crs.h"
 #include "layer_prep.h"
 
@@ -158,7 +158,7 @@ static constexpr float FOV_DEG = 45.0f;
 static constexpr double ZOOM0_RESOLUTION = 156543.03392804097;
 
 
-MapWidget3D::MapWidget3D(QWidget* parent) : QOpenGLWidget(parent)
+MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
 {
     // Tampon de profondeur -> pur la 3D
     QSurfaceFormat fmt = format();
@@ -184,17 +184,17 @@ MapWidget3D::MapWidget3D(QWidget* parent) : QOpenGLWidget(parent)
             layers.push_back({l.id, l.data, l.visible});
         return layers;
     });
-    connect(m_selection, &MapSelection::changed, this, &MapWidget3D::onSelectionChanged);
-    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget3D::selectionChanged);
+    connect(m_selection, &MapSelection::changed, this, &MapWidget::onSelectionChanged);
+    connect(m_selection, &MapSelection::selectionChanged, this, &MapWidget::selectionChanged);
 }
 
 
-void MapWidget3D::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
+void MapWidget::CtDeleter::operator()(OGRCoordinateTransformation* ct) const
 {
     OGRCoordinateTransformation::DestroyCT(ct);
 }
 
-MapWidget3D::~MapWidget3D() {
+MapWidget::~MapWidget() {
     if (!isValid()) return; // contexte jamais créé : rien à libérer
     makeCurrent();
     m_rasters->releaseGL(); // Raster
@@ -203,7 +203,7 @@ MapWidget3D::~MapWidget3D() {
     doneCurrent();
 }
 
-void MapWidget3D::initializeGL()
+void MapWidget::initializeGL()
 {
     if (!initializeOpenGLFunctions()) {
         qWarning() << "OpenGL 3.3 core indisponible :" << context()->format();
@@ -253,14 +253,14 @@ void MapWidget3D::initializeGL()
 
 // ---------------------------------------------------------------- layers
 
-MapWidget3D::GpuLayer* MapWidget3D::find(geoback::LayerId id)
+MapWidget::GpuLayer* MapWidget::find(geoback::LayerId id)
 {
     for (GpuLayer& l : m_layers)
         if (l.id == id) return &l;
     return nullptr;
 }
 
-bool MapWidget3D::addLayer(geoback::LayerId id, QString* error){
+bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     if (addRasterLayer(id)) return true;                   // Raster
     if (!m_backend) {
         if (error) *error = QStringLiteral("Aucun gestionnaire de couches");
@@ -306,7 +306,7 @@ bool MapWidget3D::addLayer(geoback::LayerId id, QString* error){
     return true;
 }
 
-void MapWidget3D::removeLayer(geoback::LayerId id)
+void MapWidget::removeLayer(geoback::LayerId id)
 {
     if (removeRasterLayer(id)) return; // Raster
     for (auto it = m_layers.begin(); it != m_layers.end(); ++it) {
@@ -326,7 +326,7 @@ void MapWidget3D::removeLayer(geoback::LayerId id)
     }
 }
 
-void MapWidget3D::setLayerVisible(geoback::LayerId id, bool visible)
+void MapWidget::setLayerVisible(geoback::LayerId id, bool visible)
 {
     if (setRasterVisible(id, visible)) return;  // Raster
     if (GpuLayer* l = find(id)) {
@@ -335,7 +335,7 @@ void MapWidget3D::setLayerVisible(geoback::LayerId id, bool visible)
     }
 }
 
-void MapWidget3D::setIdentifyMode(bool enabled)
+void MapWidget::setIdentifyMode(bool enabled)
 {
     m_identifyMode = enabled;
     // mode clic ou main 
@@ -344,18 +344,18 @@ void MapWidget3D::setIdentifyMode(bool enabled)
     if (!enabled) clearIdentified();
 }
 
-void MapWidget3D::drawOrderPutOnTop(geoback::LayerId id)
+void MapWidget::drawOrderPutOnTop(geoback::LayerId id)
 {
     drawOrderRemove(id);
     m_drawOrder.push_back(id);
 }
 
-void MapWidget3D::drawOrderRemove(geoback::LayerId id)
+void MapWidget::drawOrderRemove(geoback::LayerId id)
 {
     m_drawOrder.erase(std::remove(m_drawOrder.begin(), m_drawOrder.end(), id), m_drawOrder.end());
 }
 
-void MapWidget3D::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
+void MapWidget::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
 {
     m_rasters->setOrder(idsTopToBottom); // Raster
 
@@ -380,7 +380,7 @@ void MapWidget3D::setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBot
     }
 }
 
-void MapWidget3D::zoomToLayer(geoback::LayerId id)
+void MapWidget::zoomToLayer(geoback::LayerId id)
 {
     if (zoomToRasterLayer(id)) return; // Raster
     const GpuLayer* l = find(id);
@@ -390,7 +390,7 @@ void MapWidget3D::zoomToLayer(geoback::LayerId id)
     fitView(e[0], e[1], e[2], e[3], 1.05); // marge autour de la couche
 }
 
-void MapWidget3D::fitView(double minX, double minY, double maxX, double maxY, double margin)
+void MapWidget::fitView(double minX, double minY, double maxX, double maxY, double margin)
 {
     double w = maxX - minX;
     double h = maxY - minY;
@@ -407,7 +407,7 @@ void MapWidget3D::fitView(double minX, double minY, double maxX, double maxY, do
     viewUpdated();
 }
 
-bool MapWidget3D::layersExtent(double& minX, double& minY, double& maxX, double& maxY) const
+bool MapWidget::layersExtent(double& minX, double& minY, double& maxX, double& maxY) const
 {
     minX = minY = HUGE_VAL;
     maxX = maxY = -HUGE_VAL;
@@ -424,12 +424,12 @@ bool MapWidget3D::layersExtent(double& minX, double& minY, double& maxX, double&
     return minX <= maxX && minY <= maxY;
 }
 
-bool MapWidget3D::screenToMap(const QPointF& pixel, double& x, double& y) const
+bool MapWidget::screenToMap(const QPointF& pixel, double& x, double& y) const
 {
     return screenToWorld(pixel.x(), pixel.y(), x, y);
 }
 
-void MapWidget3D::setCenterMap(double x, double y)
+void MapWidget::setCenterMap(double x, double y)
 {
     if (!std::isfinite(x) || !std::isfinite(y)) return;
     view.cx = x;
@@ -439,7 +439,7 @@ void MapWidget3D::setCenterMap(double x, double y)
 
 // ---------------------------------------------------------------- GPU
 
-void MapWidget3D::upload(GpuLayer& l)
+void MapWidget::upload(GpuLayer& l)
 {
     if (!l.data) return;
 
@@ -449,7 +449,7 @@ void MapWidget3D::upload(GpuLayer& l)
     l.uploaded = true;
 }
 
-void MapWidget3D::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
+void MapWidget::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
 {
     if (m.empty() || m.vertices.empty()) return;
 
@@ -493,7 +493,7 @@ void MapWidget3D::uploadMesh(GpuMesh& g, const geoback::Mesh& m, GLenum mode)
     g.mode = mode;
 }
 
-void MapWidget3D::freeLayer(GpuLayer& l)
+void MapWidget::freeLayer(GpuLayer& l)
 {
     freeMesh(l.polygons);
     freeMesh(l.lines);
@@ -501,7 +501,7 @@ void MapWidget3D::freeLayer(GpuLayer& l)
     l.uploaded = false;
 }
 
-void MapWidget3D::freeMesh(GpuMesh& g)
+void MapWidget::freeMesh(GpuMesh& g)
 {
     if (g.vao) {
         glDeleteBuffers(1, &g.vboPos);
@@ -513,7 +513,7 @@ void MapWidget3D::freeMesh(GpuMesh& g)
     g = GpuMesh();
 }
 
-void MapWidget3D::drawMesh(const GpuMesh& g)
+void MapWidget::drawMesh(const GpuMesh& g)
 {
     if (!g.vao || g.indexCount == 0) return;
     glBindVertexArray(g.vao);
@@ -523,7 +523,7 @@ void MapWidget3D::drawMesh(const GpuMesh& g)
 // ---------------------------------------------------------------- dessin
 
 // Appel à chaque update
-void MapWidget3D::paintGL() {
+void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -582,7 +582,7 @@ void MapWidget3D::paintGL() {
     drawIdentifiedOutline(); // par-dessus toutes les couches
 }
 
-void MapWidget3D::resizeGL(int w, int h) {
+void MapWidget::resizeGL(int w, int h) {
     if (h <= 0 || view.h <= 0.0) return;
     view.w = view.h * static_cast<double>(w) / static_cast<double>(h);
     emit viewChanged();
@@ -590,7 +590,7 @@ void MapWidget3D::resizeGL(int w, int h) {
 
 // ---------------------------------------------------------------- souris
 
-void MapWidget3D::mousePressEvent(QMouseEvent* e) {
+void MapWidget::mousePressEvent(QMouseEvent* e) {
     // Clic gauche (ou molette, pour déplacer la carte en mode sélection)
     if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         pressPos = e->localPos();
@@ -600,7 +600,7 @@ void MapWidget3D::mousePressEvent(QMouseEvent* e) {
     m_selection->onMousePress(e); // mode sélection : début du rectangle
 }
 
-void MapWidget3D::mouseReleaseEvent(QMouseEvent* e) {
+void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
     if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
@@ -654,7 +654,7 @@ void MapWidget3D::mouseReleaseEvent(QMouseEvent* e) {
     }
 }
 
-void MapWidget3D::mouseMoveEvent(QMouseEvent* e) {
+void MapWidget::mouseMoveEvent(QMouseEvent* e) {
     const QPointF pos = e->localPos();
 
     // Déplacement de la carte quand clic gauche + déplacé : le point saisi reste sous la souris
@@ -679,7 +679,7 @@ void MapWidget3D::mouseMoveEvent(QMouseEvent* e) {
     if (screenToWorld(pos.x(), pos.y(), mx, my)) emit mouseMapPositionChanged(mx, my);
 }
 
-void MapWidget3D::wheelEvent(QWheelEvent* e) {
+void MapWidget::wheelEvent(QWheelEvent* e) {
     const double factor = std::pow(0.9985, static_cast<double>(e->angleDelta().y()));
     view.w *= factor;
     view.h *= factor;
@@ -688,7 +688,7 @@ void MapWidget3D::wheelEvent(QWheelEvent* e) {
 
 // ---------------------------------------------------------------- vue
 
-QMatrix4x4 MapWidget3D::viewMatrix() const
+QMatrix4x4 MapWidget::viewMatrix() const
 {
     // Coordonnées relatives au centre de la vue -> NDC :
     // rotation (bearing), échelle (vue -> [-1, 1]), inclinaison, puis perspective.
@@ -704,7 +704,7 @@ QMatrix4x4 MapWidget3D::viewMatrix() const
     return m;
 }
 
-bool MapWidget3D::screenToWorld(double mx, double my, double& wx, double& wy) const {
+bool MapWidget::screenToWorld(double mx, double my, double& wx, double& wy) const {
     // Pixel écran -> coordonnées réelles : on lance un rayon et on l'intersecte avec le plan z = 0
     // (le sol de la carte)
     if (width() <= 0 || height() <= 0) return false;
@@ -732,7 +732,7 @@ bool MapWidget3D::screenToWorld(double mx, double my, double& wx, double& wy) co
 }
 
 // Rayon passant par un pixel, exprimé par rapport au centre de la vue (comme les sommets dessinés)
-Ray MapWidget3D::screenToRay(double mx, double my) const {
+Ray MapWidget::screenToRay(double mx, double my) const {
     if (width() <= 0 || height() <= 0) return {QVector3D(), QVector3D()};
     const float ndcX = static_cast<float>(2.0 * mx / width() - 1.0);
     const float ndcY = static_cast<float>(1.0 - 2.0 * my / height());
@@ -762,13 +762,13 @@ Ray MapWidget3D::screenToRay(double mx, double my) const {
     return r;
 }
 
-void MapWidget3D::viewUpdated()
+void MapWidget::viewUpdated()
 {
     update();
     emit viewChanged();
 }
 
-void MapWidget3D::setBearing(double degrees)
+void MapWidget::setBearing(double degrees)
 {
     degrees = std::fmod(degrees, 360.0);
     if (degrees < 0.0) degrees += 360.0;
@@ -777,7 +777,7 @@ void MapWidget3D::setBearing(double degrees)
     viewUpdated();
 }
 
-void MapWidget3D::setTilt(double degrees)
+void MapWidget::setTilt(double degrees)
 {
     degrees = std::clamp(degrees, MinTilt, MaxTilt);
     if (degrees == m_tilt) return;
@@ -785,14 +785,14 @@ void MapWidget3D::setTilt(double degrees)
     viewUpdated();
 }
 
-double MapWidget3D::zoomLevel() const
+double MapWidget::zoomLevel() const
 {
     if (width() <= 0 || view.w <= 0.0) return MinZoomLevel;
     const double metersPerPixel = view.w / width() * m_metersPerUnit;
     return std::clamp(std::log2(ZOOM0_RESOLUTION / metersPerPixel), MinZoomLevel, MaxZoomLevel);
 }
 
-void MapWidget3D::setZoomLevel(double level)
+void MapWidget::setZoomLevel(double level)
 {
     if (width() <= 0 || height() <= 0) return;
     level = std::clamp(level, MinZoomLevel, MaxZoomLevel);
@@ -803,14 +803,14 @@ void MapWidget3D::setZoomLevel(double level)
     viewUpdated();
 }
 
-QGeoCoordinate MapWidget3D::center() const
+QGeoCoordinate MapWidget::center() const
 {
     double lat, lon;
     if (!mapToGeo(view.cx, view.cy, lat, lon)) return {};
     return QGeoCoordinate(lat, lon);
 }
 
-void MapWidget3D::setCenter(const QGeoCoordinate& c)
+void MapWidget::setCenter(const QGeoCoordinate& c)
 {
     double x, y;
     if (!c.isValid() || !geoToMap(c.latitude(), c.longitude(), x, y)) return;
@@ -819,7 +819,7 @@ void MapWidget3D::setCenter(const QGeoCoordinate& c)
     viewUpdated();
 }
 
-QGeoCoordinate MapWidget3D::toCoordinate(const QPointF& pixel) const
+QGeoCoordinate MapWidget::toCoordinate(const QPointF& pixel) const
 {
     double x, y, lat, lon;
     if (!screenToWorld(pixel.x(), pixel.y(), x, y) || !mapToGeo(x, y, lat, lon)) return {};
@@ -828,7 +828,7 @@ QGeoCoordinate MapWidget3D::toCoordinate(const QPointF& pixel) const
 
 // ---------------------------------------------------------------- système de coordonnées
 
-void MapWidget3D::setMapCrs(const std::string& wkt)
+void MapWidget::setMapCrs(const std::string& wkt)
 {
     m_toWgs84.reset();
     m_fromWgs84.reset();
@@ -850,7 +850,7 @@ void MapWidget3D::setMapCrs(const std::string& wkt)
     m_fromWgs84.reset(OGRCreateCoordinateTransformation(&wgs84, &src));
 }
 
-bool MapWidget3D::mapToGeo(double x, double y, double& lat, double& lon) const
+bool MapWidget::mapToGeo(double x, double y, double& lat, double& lon) const
 {
     if (m_toWgs84 && !m_toWgs84->Transform(1, &x, &y)) return false;
     lon = x;
@@ -858,7 +858,7 @@ bool MapWidget3D::mapToGeo(double x, double y, double& lat, double& lon) const
     return lat >= -90.0 && lat <= 90.0;
 }
 
-bool MapWidget3D::geoToMap(double lat, double lon, double& x, double& y) const
+bool MapWidget::geoToMap(double lat, double lon, double& x, double& y) const
 {
     x = lon;
     y = lat;
@@ -869,7 +869,7 @@ bool MapWidget3D::geoToMap(double lat, double lon, double& x, double& y) const
 // Le rayon est exprimé par rapport au centre de la vue : les sommets le sont aussi.
 
 // Polygone (triangle) touché par le rayon : le plus proche de la caméra
-int MapWidget3D::polygonAt(const GpuLayer& l, const Ray& ray) const {
+int MapWidget::polygonAt(const GpuLayer& l, const Ray& ray) const {
     if (!l.data) return -1;
     const auto& verts   = l.data->polygons.vertices;
     const auto& indices = l.data->polygons.indices;
@@ -900,7 +900,7 @@ int MapWidget3D::polygonAt(const GpuLayer& l, const Ray& ray) const {
 }
 
 // tolerance : en unités de la carte (calculée à partir de quelques pixels)
-int MapWidget3D::featureAt(const GpuLayer& l, const Ray& ray, double tolerance) const {
+int MapWidget::featureAt(const GpuLayer& l, const Ray& ray, double tolerance) const {
     if (!l.data) return -1;
 
     const float ox = static_cast<float>(l.data->origin[0] - view.cx);
@@ -950,36 +950,36 @@ int MapWidget3D::featureAt(const GpuLayer& l, const Ray& ray, double tolerance) 
 }
 
 // ---------------------------------------------------------------- sélection par localisation
-// La logique est dans MapSelection ; MapWidget3D ne fait que relayer et mettre à jour le GPU.
+// La logique est dans MapSelection ; MapWidget ne fait que relayer et mettre à jour le GPU.
 
-void MapWidget3D::setSelectionMode(bool on)
+void MapWidget::setSelectionMode(bool on)
 {
     m_selection->setActive(on);
     setCursor(on || m_identifyMode ? Qt::CrossCursor : Qt::OpenHandCursor);
 }
 
-bool MapWidget3D::selectionMode() const
+bool MapWidget::selectionMode() const
 {
     return m_selection->isActive();
 }
 
-void MapWidget3D::clearSelection()
+void MapWidget::clearSelection()
 {
     m_selection->clear();
 }
 
-std::map<geoback::LayerId, std::vector<int>> MapWidget3D::selectedRows() const
+std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
 {
     return m_selection->selectedRows();
 }
 
-void MapWidget3D::invertSelection()
+void MapWidget::invertSelection()
 {
     m_selection->invert();
 }
 
 // La sélection a changé : on met à jour la surbrillance
-void MapWidget3D::onSelectionChanged()
+void MapWidget::onSelectionChanged()
 {
     if (isValid()) {
         makeCurrent();
@@ -995,7 +995,7 @@ void MapWidget3D::onSelectionChanged()
 }
 
 // Copie la sélection (un octet par sommet) vers le GPU
-void MapWidget3D::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, const geoback::Mesh& m)
+void MapWidget::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, const geoback::Mesh& m)
 {
     if (!g.vao || !g.vboSel) return;
     const std::vector<std::uint8_t> flags = m_selection->vertexFlags(l.id, m);
@@ -1007,7 +1007,7 @@ void MapWidget3D::refreshSelectionBuffer(const GpuLayer& l, const GpuMesh& g, co
 
 // Reprojection des sommets du fichier
 // Reprojette les données affichées de la couche id (la logique est dans crs.cpp)
-bool MapWidget3D::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
+bool MapWidget::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
     auto it = m_projected.find(id);
     if (it == m_projected.end()) return false;
     QString error;
@@ -1019,7 +1019,7 @@ bool MapWidget3D::reproj_crs(int id, const char* fromCRS, const char* toCRS) {
     return true;
 }
 
-bool MapWidget3D::projectLayerData(geoback::LayerId id, const QString& toCrs,
+bool MapWidget::projectLayerData(geoback::LayerId id, const QString& toCrs,
                                    geoback::VectorData& out, QString* error) const
 {
     try {
@@ -1037,7 +1037,7 @@ bool MapWidget3D::projectLayerData(geoback::LayerId id, const QString& toCrs,
     return crs::reprojectVectorData(out, source, toCrs, error);
 }
 
-bool MapWidget3D::setViewCrs(const QString& epsg, QString* error)
+bool MapWidget::setViewCrs(const QString& epsg, QString* error)
 {
     if (epsg == m_viewCrs) return true;
     const std::string wkt = crs::wktFor(epsg);
@@ -1125,7 +1125,7 @@ bool MapWidget3D::setViewCrs(const QString& epsg, QString* error)
 
 // ---------------------------------------------------------------- entité interrogée
 
-void MapWidget3D::setIdentified(geoback::LayerId layer, int featureId)
+void MapWidget::setIdentified(geoback::LayerId layer, int featureId)
 {
     m_identifiedLayer = layer;
     m_identifiedId = featureId;
@@ -1133,7 +1133,7 @@ void MapWidget3D::setIdentified(geoback::LayerId layer, int featureId)
     update();
 }
 
-void MapWidget3D::clearIdentified()
+void MapWidget::clearIdentified()
 {
     if (m_identifiedLayer == geoback::InvalidLayerId && m_outlineVertices.empty()) return;
     m_identifiedLayer = geoback::InvalidLayerId;
@@ -1147,7 +1147,7 @@ void MapWidget3D::clearIdentified()
 //  - des arêtes qui n'appartiennent qu'à un seul triangle (bord d'un polygone plat),
 //  - des arêtes vives entre deux faces d'orientation différente (arêtes d'un bâtiment).
 // Les arêtes internes d'une face plane (diagonales des triangles) ne sont pas dessinées.
-void MapWidget3D::buildIdentifiedOutline()
+void MapWidget::buildIdentifiedOutline()
 {
     m_outlineVertices.clear();
     m_outlineDirty = true;
@@ -1200,7 +1200,7 @@ void MapWidget3D::buildIdentifiedOutline()
     }
 }
 
-void MapWidget3D::drawIdentifiedOutline()
+void MapWidget::drawIdentifiedOutline()
 {
     // on recrée le tampon du contour s'il a changé
     if (m_outlineDirty) {

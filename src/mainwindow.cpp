@@ -1,7 +1,7 @@
 #include "mainwindow.h"
 #include "crs.h"
 #include "ui_mainwindow.h"
-#include "mapwidget3D.h"
+#include "mapwidget.h"
 #include <QUrl>
 #include <iostream>
 #include <map>
@@ -74,7 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->horizontalLayout_2->insertWidget(0, iconBar, 1);
  
     // Sélection par localisation : le nombre d'éléments sélectionnés s'affiche dans la barre d'état
-    connect(ui->mapwidget, &MapWidget3D::selectionChanged, this, [this](int count) {
+    connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
         statusBar()->showMessage(tr("%1 élément(s) sélectionné(s) — clic droit sur la carte pour exporter").arg(count));
     });
     setupLayerPanel();
@@ -108,7 +108,7 @@ MainWindow::MainWindow(QWidget *parent)
         if (b->toolTip() == "Interroger une entité") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
             b->setCheckable(true);
-            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget3D::setIdentifyMode);
+            connect(b, &QToolButton::toggled, ui->mapwidget, &MapWidget::setIdentifyMode);
         }
         // Implementing the ToolBox icon
         else if (b->toolTip() == "Toolbox") {
@@ -133,7 +133,7 @@ MainWindow::MainWindow(QWidget *parent)
             connect(b, &QToolButton::clicked, this, &MainWindow::openSelectedAttributeTable);
         }
     }
-    connect(ui->mapwidget, &MapWidget3D::featureIdentified,
+    connect(ui->mapwidget, &MapWidget::featureIdentified,
             this, &MainWindow::showFeatureAttributes);
  
     // Outils de la carte : un seul actif à la fois. « Navigation » (hand.svg) est le mode
@@ -151,13 +151,13 @@ MainWindow::MainWindow(QWidget *parent)
     if (selectBtn) {
         QObject::disconnect(selectBtn, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
         selectBtn->setCheckable(true);
-        connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget3D::setSelectionMode);
+        connect(selectBtn, &QToolButton::toggled, ui->mapwidget, &MapWidget::setSelectionMode);
     }
 
     // Invert the selection
     if (invertBtn) {
         QObject::disconnect(invertBtn, &QToolButton::clicked, nullptr, nullptr);
-        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget3D::invertSelection);
+        connect(invertBtn, &QToolButton::clicked, ui->mapwidget, &MapWidget::invertSelection);
     }
 
     if (navBtn) {
@@ -223,7 +223,7 @@ void MainWindow::setupBottomBar()
     }
     m_bottomBar->attachMap(ui->mapwidget);
     // Position de la souris dans le SCR du projet (mètres, ou lat / lon en EPSG:4326)
-    connect(ui->mapwidget, &MapWidget3D::mouseMapPositionChanged,
+    connect(ui->mapwidget, &MapWidget::mouseMapPositionChanged,
             m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
@@ -287,7 +287,7 @@ void MainWindow::setupLayerPanel()
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
     m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
-    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget3D::setLayerStyle);
+    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget::setLayerStyle);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte

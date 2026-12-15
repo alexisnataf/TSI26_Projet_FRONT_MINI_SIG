@@ -3,7 +3,7 @@
 
 #include <QWidget>
 
-class MapWidget3D;
+class MapWidget;
 class QDoubleSpinBox;
 class QLineEdit;
 class QPushButton;
@@ -19,7 +19,7 @@ public:
 
     // A appeler une fois le QML chargé. Tant qu'aucune carte n'est attachée,
     // les champs restent désactivés.
-    void attachMap(MapWidget3D *map);
+    void attachMap(MapWidget *map);
 
 public slots:
     // Position de la souris sur la carte (émise par map.qml).
@@ -46,7 +46,7 @@ private:
     bool geographic() const;        // SCR du projet en degrés (EPSG:4326)
     QString formatPosition(double x, double y, int decimalsMeters, int decimalsDegrees) const;
 
-    MapWidget3D      *m_map = nullptr;
+    MapWidget      *m_map = nullptr;
     // Inclinaison active par défaut ; le futur mode 3D pourra la piloter via set3DMode().
     bool            m_3dMode = true;
 
