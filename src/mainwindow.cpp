@@ -431,8 +431,7 @@ void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
         const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
         if (m_fluxRefresher->has(lid)) {                 // flux : rechargé s'il réapparaît
             m_fluxRefresher->setLayerVisible(lid, visible);
-        } else if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
-            ui->mapwidget->setRasterVisible(visible);
+        }
     } catch (const std::exception&) {}
 
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
@@ -1040,7 +1039,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
 
  
         if (info.kind == geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+            ui->mapwidget->addLayer(id);                    // les rasters sont ajoutés plus bas
 
         const bool rasterFlux = info.source.type == geoback::SourceType::Wms ||
                                 info.source.type == geoback::SourceType::Wmts;
@@ -1050,7 +1049,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
             m_fluxRefresher->addLayer(id, info.source.type == geoback::SourceType::Wmts,
                                       info.source.location, info.source.layerName);
         } else if (info.kind == geoback::LayerKind::Raster) {
-            ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
+            ui->mapwidget->addLayer(id);                    // raster : une entrée par couche (RasterLayers)
         }
 
         // Flux : nom lisible du GetCapabilities plutôt que l'identifiant technique
