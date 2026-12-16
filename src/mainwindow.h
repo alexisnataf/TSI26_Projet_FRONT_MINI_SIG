@@ -14,6 +14,7 @@
 class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
+class AttributeTablePanel;
 class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
@@ -105,6 +106,7 @@ private:
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    AttributeTablePanel *m_attrPanel = nullptr;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
     QToolButton *m_toolBoxCollapseBtn = nullptr;
     ResizeGrip *m_toolBoxGrip = nullptr;

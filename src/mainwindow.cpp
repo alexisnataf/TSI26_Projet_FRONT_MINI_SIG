@@ -32,7 +32,7 @@
 #include "viewmenu.h"
 #include <QShortcut>
 #include "iconbar.h"
-#include "attribute_table_dialog.h"
+#include "attribute_table_panel.h"
 #include <QQuickItem>
 #include "zoomtolayer.h"
 #include "symbologypanel.h"
@@ -73,6 +73,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
+    m_attrPanel = new AttributeTablePanel(ui->mapwidget);   // monte depuis le bas de la carte
     // Deuxième barre supérieure (icônes), juste sous la barre de menus,
     // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
@@ -551,9 +552,8 @@ void MainWindow::openAttributeTable(const QString& id)
                                      tr("Cette action est réservée aux couches vectorielles."));
             return;
         }
-        auto* dialog = new AttributeTableDialog(QString::fromStdString(layer.name),
-                                                m_backend.getVectorData(layerId).table, this);
-        dialog->show();
+        m_attrPanel->showTable(id, QString::fromStdString(layer.name),
+                               m_backend.getVectorData(layerId).table);
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
     }
@@ -650,11 +650,10 @@ void MainWindow::openSelectedAttributeTable()
                     selection.rows.push_back(full.rows[static_cast<std::size_t>(row)]);
             if (selection.rows.empty()) continue;
 
-            auto* dialog = new AttributeTableDialog(
-                QString::fromStdString(layer.name)
-                    + tr(" (sélection : %1)").arg(selection.rows.size()),
-                selection, this);
-            dialog->show();
+            m_attrPanel->showTable(QString::number(layerId) + QStringLiteral("/sel"),
+                                   QString::fromStdString(layer.name)
+                                       + tr(" (sélection : %1)").arg(selection.rows.size()),
+                                   selection);
             opened = true;
         }
         if (!opened)
@@ -1070,6 +1069,7 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     const std::string sid = std::to_string(id);
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
+    m_attrPanel->closeLayerTables(QString::fromStdString(sid));   // "12" et "12/sel"
     ui->mapwidget->removeLayer(id);
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
