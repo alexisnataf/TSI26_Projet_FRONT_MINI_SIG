@@ -1374,6 +1374,14 @@ void MapWidget::setExtrusion(geoback::LayerId id, const Extrusion& extrusion)
     m_extrusionChoice[id] = extrusion;
 }
 
+bool MapWidget::extrusion(geoback::LayerId id, Extrusion* extrusion) const
+{
+    auto it = m_extrusionChoice.find(id);
+    if (it == m_extrusionChoice.end()) return false;
+    *extrusion = it->second;
+    return true;
+}
+
 bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d, int* column) const
 {
     *column = -1;

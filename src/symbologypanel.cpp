@@ -11,7 +11,8 @@
 #include "sld.h"
 
 
-SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent) : QWidget(parent) {
+SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWidget* parent)
+    : QWidget(parent), m_mapWidget(mapWidget) {
 
     setWindowFlags(Qt::Window);
     setWindowTitle("Symbologie des couches");
@@ -106,6 +107,15 @@ void SymbologyPanel::openPanel(const QString &id, const QString &name){
         return;
     }
     layerNameLabel->setText(name);
+
+    // Le panneau montre le style actuel de la couche (choisi, collé ou importé d'un SLD) ;
+    // sans style choisi : couleur proposée par défaut et contour noir
+    LayerStyle s;
+    const bool styled = m_mapWidget && m_mapWidget->layerStyle(m_currentLayerId, &s);
+    currentFillColor = styled && s.fillEnabled ? s.fill : QColor("#D6F4FB");
+    fillColorButton->setStyleSheet(
+        QString("background-color: %1; border: 1px solid gray;").arg(currentFillColor.name()));
+    borderGBox->setChecked(styled ? s.strokeEnabled : true);
     show();
     raise();
     activateWindow();

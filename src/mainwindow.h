@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "layerstyle.h"
 #include "mapwidget.h"
 #include <optional>
 #include "layerformats.h"
@@ -101,6 +102,8 @@ private:
     void setupMenuBar();
     void showTool(QWidget* w);
     void notAvailable(const QString& feature);
+    void duplicateLayer(const QString& id);
+    QString layerDisplayName(const QString& id) const;   // nom du panneau (éventuellement renommé)         // réimporte la source de la couche : <nom>_duplicate
     QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
     void browseAndImportLayers();                        // tous les formats acceptés
     void browseAndImportLayer(layerformats::Kind kind);  // une catégorie (menu Couche)
@@ -110,7 +113,7 @@ private:
     LayerPanel *m_layerPanel = nullptr;
     AttributeTablePanel *m_attrPanel = nullptr;
     FluxRefresher *m_fluxRefresher = nullptr;     // rechargement des flux WMS / WMTS quand la vue change
-    QString m_pendingFluxTitle;                   // titre (GetCapabilities) du flux en cours d'import
+    QString m_pendingLayerName;                   // nom à donner à la couche en cours d'import (flux, copie)
     // Hauteur choisie dans le panneau 2.5D pour le GeoJSON en cours d'import (cf. importLayerFile)
     std::optional<MapWidget::Extrusion> m_pendingExtrusion;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
@@ -146,7 +149,9 @@ private:
     ExportWindow *expw = nullptr;
     LayerZoomController *m_zoomController = nullptr;
     BottomReturn *m_viewHistory = nullptr;
-    QString m_styleClipboard;                       // couche dont le style a été copié
+    // Style copié (« Copier le style ») : vide = style par défaut ; m_hasStyleClipboard faux = rien de copié
+    std::optional<LayerStyle> m_styleClipboard;
+    bool m_hasStyleClipboard = false;
     QAction *m_pasteStyleAction = nullptr;
 };
 
