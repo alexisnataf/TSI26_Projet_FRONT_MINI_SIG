@@ -973,6 +973,7 @@ void MainWindow::loadProject(const QString& path)
 
     std::vector<bool> visibles;
     visibles = m_backend.load(p);
+    std::reverse(visibles.begin(),visibles.end());
     std::vector<Layer> layers;
     Layer layer;
     layers = m_manager.getLayers();
