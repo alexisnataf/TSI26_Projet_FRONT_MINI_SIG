@@ -65,7 +65,7 @@ inline std::vector<std::uint32_t> rowsOf(const Selection& selected, geoback::Lay
 // Dossier où sont rangés les fichiers des nouvelles couches et proposé pour les copies
 inline QString exportDir()
 {
-    const QByteArray env = qgetenv("MINI_SIG_EXPORT_DIR"); // attention à bien avoir fait mkdir -p ~/MiniSIG
+    const QByteArray env = qgetenv("MINI_SIG_EXPORT_DIR"); // attention à bien avoir fait                 -mkdir -p ~/MiniSIG
     QString dir = env.isEmpty()
         ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/MiniSIG_selections"
         : QString::fromLocal8Bit(env);
