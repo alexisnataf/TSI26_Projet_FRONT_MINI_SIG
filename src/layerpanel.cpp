@@ -88,6 +88,18 @@ void LayerPanel::removeLayer(const QString& id)
     }
 }
 
+void LayerPanel::renameLayer(const QString& id, const QString& name)
+{
+    for (int i = 0; i < m_list->count(); ++i) {
+        if (m_list->item(i)->data(Qt::UserRole).toString() == id) {
+            m_updating = true;
+            m_list->item(i)->setText(name);
+            m_updating = false;
+            return;
+        }
+    }
+}
+
 QString LayerPanel::selectedLayerId() const
 {
     const auto selected = m_list->selectedItems();

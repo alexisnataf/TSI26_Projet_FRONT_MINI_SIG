@@ -15,7 +15,6 @@
 #include <cmath>
 
 #include <cpl_string.h>
-#include <gdal_alg.h>
 #include <gdal_priv.h>
 #include <ogrsf_frmts.h>
 
@@ -127,74 +126,6 @@ inline bool toShapefile(const geoback::SourceDescriptor& source, const std::vect
     return true;
 }
 
-inline bool toGeoTiff(const geoback::SourceDescriptor& source, const std::vector<std::uint32_t>& rows,
-               const QString& outPath, double pixelSize, QString* error)
-{
-    if (!(pixelSize > 0.0)) { setError(error, QObject::tr("La taille de pixel doit être positive.")); return false; }
+}  
 
-    // 1) la sélection est d'abord écrite dans un shapefile temporaire
-    QTemporaryDir tmp;
-    if (!tmp.isValid()) { setError(error, QObject::tr("Dossier temporaire indisponible.")); return false; }
-    const QString tmpShp = QDir(tmp.path()).filePath("selection.shp");
-    if (!toShapefile(source, rows, tmpShp, error)) return false;
-
-    GDALDatasetUniquePtr vec(GDALDataset::Open(tmpShp.toStdString().c_str(), GDAL_OF_VECTOR | GDAL_OF_READONLY));
-    OGRLayer* layer = vec ? vec->GetLayer(0) : nullptr;
-    if (!layer) { setError(error, QObject::tr("Lecture de la sélection impossible.")); return false; }
-
-    OGREnvelope env;
-    if (layer->GetExtent(&env, TRUE) != OGRERR_NONE) {
-        setError(error, QObject::tr("Emprise de la sélection introuvable."));
-        return false;
-    }
-
-    // 2) grille couvrant l'emprise de la sélection (au moins 1 pixel)
-    const double w = env.MaxX - env.MinX, h = env.MaxY - env.MinY;
-    const double cols = std::max(1.0, std::ceil(w / pixelSize));
-    const double rowsPx = std::max(1.0, std::ceil(h / pixelSize));
-    constexpr double kMaxSide = 30000.0;
-    if (cols > kMaxSide || rowsPx > kMaxSide) {
-        setError(error, QObject::tr("Image trop grande (%1 × %2 pixels) : augmente la taille de pixel.")
-                            .arg(cols).arg(rowsPx));
-        return false;
-    }
-
-    GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("GTiff");
-    if (!driver) { setError(error, QObject::tr("Pilote GDAL « GTiff » indisponible")); return false; }
-    const std::string out = outPath.toStdString();
-    if (QFileInfo::exists(outPath)) driver->Delete(out.c_str());
-
-    char** co = CSLSetNameValue(nullptr, "COMPRESS", "LZW");
-    GDALDatasetUniquePtr ras(driver->Create(out.c_str(), static_cast<int>(cols), static_cast<int>(rowsPx),
-                                            1, GDT_Byte, co));
-    CSLDestroy(co);
-    if (!ras) { setError(error, QObject::tr("Création du GeoTIFF impossible : %1").arg(outPath)); return false; }
-
-    double gt[6] = {env.MinX, pixelSize, 0.0, env.MaxY, 0.0, -pixelSize};
-    ras->SetGeoTransform(gt);
-    if (const OGRSpatialReference* srs = layer->GetSpatialRef()) {
-        char* wkt = nullptr;
-        srs->exportToWkt(&wkt);
-        if (wkt) { ras->SetProjection(wkt); CPLFree(wkt); }
-    }
-    GDALRasterBand* band = ras->GetRasterBand(1);
-    band->SetNoDataValue(0.0);
-    band->Fill(0.0);
-
-    // 3) rasterisation : 1 sur tous les pixels touchés (visible aussi pour points et lignes)
-    int bands[1] = {1};
-    double burn[1] = {1.0};
-    OGRLayerH layers[1] = {OGRLayer::ToHandle(layer)};
-    char** ro = CSLSetNameValue(nullptr, "ALL_TOUCHED", "TRUE");
-    const CPLErr err = GDALRasterizeLayers(GDALDataset::ToHandle(ras.get()), 1, bands, 1, layers,
-                                           nullptr, nullptr, burn, ro, nullptr, nullptr);
-    CSLDestroy(ro);
-    if (err != CE_None) { setError(error, QObject::tr("Rasterisation impossible.")); return false; }
-
-    ras->FlushCache();
-    return true;
-}
-
-}  // namespace SelectionExport
-
-#endif // SELECTIONEXPORT_H
+#endif 

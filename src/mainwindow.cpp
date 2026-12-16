@@ -52,6 +52,7 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QTimer>
 #include <QButtonGroup>
 #include <QMenuBar>
@@ -461,6 +462,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QMenu menu(this);
     QAction* actSymbology  = menu.addAction("Symbologie");
     QAction* actZoom       = menu.addAction("Zoomer sur la couche");
+    QAction* actRename     = menu.addAction("Renommer la couche…");
     QAction* actAttrTable  = menu.addAction("Ouvrir la table attributaire");
     QAction* actProjection = menu.addAction("Changer la projection");
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
@@ -491,6 +493,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     }
     else if (chosen == actZoom) {
         emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
+    }
+    else if (chosen == actRename) {
+        bool ok = false;
+        const QString newName = QInputDialog::getText(this, "Renommer la couche", "Nouveau nom :",
+                                                      QLineEdit::Normal, layerName, &ok).trimmed();
+        if (ok && !newName.isEmpty()) {
+            m_manager.renameLayer(id.toStdString(), newName.toStdString());
+            m_layerPanel->renameLayer(id, newName);
+        }
     }
 
     else if (chosen == actSymbology) {

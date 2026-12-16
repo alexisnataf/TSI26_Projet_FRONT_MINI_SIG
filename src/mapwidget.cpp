@@ -19,6 +19,13 @@
 #include <ogr_spatialref.h>
 
 #include "mapselection.h"
+#include "selectionmenu.h"
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QInputDialog>
+#include <QMenu>
+#include <QMessageBox>
+#include <QStandardPaths>
 #include "rasterlayers.h"
 #include "layerstyle.h"
 
@@ -623,6 +630,12 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
+    // Clic droit : menu d'export de la sélection
+    if (e->button() == Qt::RightButton) {
+        SelectionMenu::show(this, m_backend, m_selection->selectedRows(), e->globalPos());
+        return;
+    }
+    
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
     if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
@@ -663,6 +676,9 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
             }
             return;
         }
+        if (!m_selection->selectedRows().empty())
+            m_selection->clear();
+
 
         // Sélection normale de l'objet cliqué, en commençant par la couche du dessus
         selectedLayer = geoback::InvalidLayerId;
@@ -1003,6 +1019,9 @@ void MapWidget::invertSelection()
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
+    selectedLayer = geoback::InvalidLayerId;
+    selectedId = -1;
+    
     if (isValid()) {
         makeCurrent();
         for (const GpuLayer& l : m_layers) {
