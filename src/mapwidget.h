@@ -40,6 +40,8 @@ struct Ray {
 // les buffers GPU.
 class MapSelection;
 class RasterLayers;   // dessin des rasters (rasterlayers.h)
+class OsmBaseMap;     // fond de carte OpenStreetMap (osmbasemap.h)
+class QLabel;
 struct LayerStyle;
 
 class MapWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core {
@@ -114,6 +116,15 @@ public:
     void setRasterImage(const RasterImage& r);
     void clearRaster();
     void setRasterVisible(bool v);
+
+    // Vue 3D : les couches GeoJSON dont les polygones ont un Z ou une colonne « hauteur »
+    // sont extrudées (cf. prep::extruder). En 2D, elles restent à plat.
+    void set3DMode(bool on);
+    bool is3DMode() const { return m_mode3D; }
+
+    // Fond de carte OpenStreetMap, sous toutes les couches (affiché par défaut)
+    void setBaseMapVisible(bool visible);
+    bool baseMapVisible() const;
 
 
 protected:
@@ -231,6 +242,12 @@ private:
     // Rasters : toute la logique est dans RasterLayers (rasterlayers.cpp)
     std::unique_ptr<RasterLayers> m_rasters;
 
+    // Fond de carte OSM (osmbasemap.cpp) et sa mention de source, en bas à droite
+    OsmBaseMap* m_baseMap = nullptr;
+    QLabel* m_osmCredit = nullptr;
+    void drawBaseMap(const QMatrix4x4& mvp);
+    void placeOsmCredit();
+
     // OpenGL
     QOpenGLShaderProgram prog;
     GLint uOffset = -1, uMvp = -1, uSelectedId = -1, uIdentifiedId = -1, uColor = -1;
@@ -241,6 +258,13 @@ private:
     geoback::LayerManager* m_backend = nullptr;
     std::vector<GpuLayer>  m_layers;   // du dessous vers le dessus (la dernière est dessinée en dernier)
     std::map<int, geoback::VectorData> m_projected;
+    // Couches GeoJSON avec Z ou colonne « hauteur » : version extrudée (utilisée en vue 3D à la place de m_projected)
+    std::map<int, geoback::VectorData> m_extruded;
+    bool m_mode3D = false;
+    // Vrai si la couche est un GeoJSON dont les polygones portent un Z ou une colonne « hauteur »
+    bool isExtrudable(geoback::LayerId id, const geoback::VectorData& d) const;
+    // Données à afficher selon le mode (extrudées en 3D si elles existent)
+    const geoback::VectorData* displayedData(geoback::LayerId id) const;
     // Ordre de dessin de TOUTES les couches (vecteurs et rasters), du dessous vers le dessus.
     // C'est l'ordre du panneau : un raster placé au-dessus d'un vecteur le recouvre, et inversement.
     std::vector<geoback::LayerId> m_drawOrder;
