@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "layerformats.h"
 #include "export.h"
 #include <QMainWindow>
 #include <QPoint>
@@ -8,7 +9,6 @@
 #include <QStringList>
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
-#include "filesimport.h"
 #include "projectsave.h"
 #include "projectload.h"
 class LayerZoomController;
@@ -19,7 +19,6 @@ class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
 class QAction;
-class ImportFilesPanel;
 class SaveProjectPanel;
 class LoadProjectPanel;
 class BRCalculator;
@@ -64,7 +63,6 @@ private:
     void setupLayerPanel();
     void setupToolBox();
     void setToolBoxCollapsed(bool collapsed);
-    void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
     void setupSaveProject();
     void setupLoadProject();
@@ -101,7 +99,8 @@ private:
     void showTool(QWidget* w);
     void notAvailable(const QString& feature);
     QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
-    void browseAndImportLayer(bool raster);
+    void browseAndImportLayers();                        // tous les formats acceptés
+    void browseAndImportLayer(layerformats::Kind kind);  // une catégorie (menu Couche)
     void showFluxDialog();
 
     Ui::MainWindow *ui;
@@ -112,7 +111,6 @@ private:
     ResizeGrip *m_toolBoxGrip = nullptr;
     bool m_toolBoxCollapsed = false;
     SymbologyPanel *m_symbologyPanel = nullptr;
-    ImportFilesPanel *m_importPanel = nullptr;
     SaveProjectPanel *m_savePanel = nullptr;
     LoadProjectPanel *m_loadPanel = nullptr;
     BRCalculator *rastcalc = nullptr;

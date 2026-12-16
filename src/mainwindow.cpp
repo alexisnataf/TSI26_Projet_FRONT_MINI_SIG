@@ -7,7 +7,6 @@
 #include <map>
 #include <set>
 #include "layerpanel.h"
-#include "filesimport.h"
 #include "projectsave.h"
 #include "export.h"
 #include "resizegrip.h"
@@ -60,6 +59,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QPushButton>
@@ -88,20 +88,15 @@ MainWindow::MainWindow(QWidget *parent)
         openAttributeTable(m_layerPanel->selectedLayerId());
     });
     setupToolBox();
-    setupImportFiles();     
     setupSaveProject();
     setupLoadProject();
     setupBottomBar();
  
-    // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
+    // Icône "Importer une couche" (add_layer.svg) -> explorateur de fichiers, tous formats acceptés
     for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
         if (b->toolTip() == "Importer une couche") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
-            connect(b, &QToolButton::clicked, this, [this] {
-                m_importPanel->show();
-                m_importPanel->raise();
-                m_importPanel->activateWindow();
-            });
+            connect(b, &QToolButton::clicked, this, &MainWindow::browseAndImportLayers);
         }
         if (b->toolTip() == "Enregistrer le projet") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
@@ -233,17 +228,6 @@ void MainWindow::setupBottomBar()
             m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
-void MainWindow::setupImportFiles(){
-    m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->hide();
- 
-    // Import du fichier
-    connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
-            this, &MainWindow::importLayerFile);
- 
-    qDebug()<<"Fichier importé";
-}
-
 void MainWindow::setupSaveProject(){
     m_savePanel = new SaveProjectPanel(this);
     m_savePanel->hide();
@@ -1104,8 +1088,9 @@ void MainWindow::setupMenuBar()
     // --- Couche ---
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
-    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
-    import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
+    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(layerformats::Kind::Vector); });
+    import->addAction("3D (GML, CityGML)…", this, [this] { browseAndImportLayer(layerformats::Kind::City3D); });
+    import->addAction("Raster…",  this, [this] { browseAndImportLayer(layerformats::Kind::Raster); });
     import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
     couche->addAction("Exporter une couche…", this, [this] {
         const QString id = requireCurrentLayer();
@@ -1205,15 +1190,33 @@ QString MainWindow::requireCurrentLayer()
     return id;
 }
  
-void MainWindow::browseAndImportLayer(bool raster)
+namespace {
+// Dossier du dernier import : l'explorateur s'y rouvre (toutes les façons d'importer)
+QString g_lastImportDir;
+
+QStringList pickLayerFiles(QWidget* parent, const QString& title, const QString& filter)
 {
-    const QString path = raster
-        ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
-                                       "GeoTIFF (*.tif *.tiff)")
-        : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg *.geojson *.json);;Shapefile (*.shp);;"
-                                       "GeoPackage (*.gpkg);;GeoJSON (*.geojson *.json)");
-    if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
+    const QStringList paths = QFileDialog::getOpenFileNames(parent, title, g_lastImportDir, filter);
+    if (!paths.isEmpty()) g_lastImportDir = QFileInfo(paths.front()).absolutePath();
+    return paths;
+}
+}  // namespace
+
+// Icône « Importer une couche » : tous les formats acceptés, le type est déduit de l'extension
+void MainWindow::browseAndImportLayers()
+{
+    for (const QString& path : pickLayerFiles(this, "Importer une couche", layerformats::allFilter()))
+        importLayerFile(path, layerformats::isRaster(path));   // -> backend -> panneau + carte
+}
+
+// Menu Couche > Importer une couche > Vecteur / 3D / Raster
+void MainWindow::browseAndImportLayer(layerformats::Kind kind)
+{
+    const QString title = kind == layerformats::Kind::Raster ? "Importer une couche raster"
+                        : kind == layerformats::Kind::City3D ? "Importer une couche 3D (GML, CityGML)"
+                                                             : "Importer une couche vecteur";
+    for (const QString& path : pickLayerFiles(this, title, layerformats::filter(kind)))
+        importLayerFile(path, kind == layerformats::Kind::Raster);
 }
  
 void MainWindow::showFluxDialog()
