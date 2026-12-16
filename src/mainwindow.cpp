@@ -7,7 +7,6 @@
 #include <map>
 #include <set>
 #include "layerpanel.h"
-#include "filesimport.h"
 #include "projectsave.h"
 #include "export.h"
 #include "resizegrip.h"
@@ -32,7 +31,8 @@
 #include "viewmenu.h"
 #include <QShortcut>
 #include "iconbar.h"
-#include "attribute_table_dialog.h"
+#include "attribute_table_panel.h"
+#include "geojsonextrusiondialog.h"
 #include <QQuickItem>
 #include "zoomtolayer.h"
 #include "symbologypanel.h"
@@ -60,6 +60,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QPushButton>
@@ -73,6 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
+    m_attrPanel = new AttributeTablePanel(ui->mapwidget);   // monte depuis le bas de la carte
     // Deuxième barre supérieure (icônes), juste sous la barre de menus,
     // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
@@ -87,20 +89,15 @@ MainWindow::MainWindow(QWidget *parent)
         openAttributeTable(m_layerPanel->selectedLayerId());
     });
     setupToolBox();
-    setupImportFiles();     
     setupSaveProject();
     setupLoadProject();
     setupBottomBar();
  
-    // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
+    // Icône "Importer une couche" (add_layer.svg) -> explorateur de fichiers, tous formats acceptés
     for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
         if (b->toolTip() == "Importer une couche") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
-            connect(b, &QToolButton::clicked, this, [this] {
-                m_importPanel->show();
-                m_importPanel->raise();
-                m_importPanel->activateWindow();
-            });
+            connect(b, &QToolButton::clicked, this, &MainWindow::browseAndImportLayers);
         }
         if (b->toolTip() == "Enregistrer le projet") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
@@ -232,17 +229,6 @@ void MainWindow::setupBottomBar()
             m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
-void MainWindow::setupImportFiles(){
-    m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->hide();
- 
-    // Import du fichier
-    connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
-            this, &MainWindow::importLayerFile);
- 
-    qDebug()<<"Fichier importé";
-}
-
 void MainWindow::setupSaveProject(){
     m_savePanel = new SaveProjectPanel(this);
     m_savePanel->hide();
@@ -551,9 +537,8 @@ void MainWindow::openAttributeTable(const QString& id)
                                      tr("Cette action est réservée aux couches vectorielles."));
             return;
         }
-        auto* dialog = new AttributeTableDialog(QString::fromStdString(layer.name),
-                                                m_backend.getVectorData(layerId).table, this);
-        dialog->show();
+        m_attrPanel->showTable(id, QString::fromStdString(layer.name),
+                               m_backend.getVectorData(layerId).table);
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
     }
@@ -650,11 +635,10 @@ void MainWindow::openSelectedAttributeTable()
                     selection.rows.push_back(full.rows[static_cast<std::size_t>(row)]);
             if (selection.rows.empty()) continue;
 
-            auto* dialog = new AttributeTableDialog(
-                QString::fromStdString(layer.name)
-                    + tr(" (sélection : %1)").arg(selection.rows.size()),
-                selection, this);
-            dialog->show();
+            m_attrPanel->showTable(QString::number(layerId) + QStringLiteral("/sel"),
+                                   QString::fromStdString(layer.name)
+                                       + tr(" (sélection : %1)").arg(selection.rows.size()),
+                                   selection);
             opened = true;
         }
         if (!opened)
@@ -942,13 +926,25 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
             return;
         }
     }
+    // GeoJSON : on demande s'il porte une information 2.5D (Z ou champ de hauteur)
+    m_pendingExtrusion.reset();
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (!raster && (ext == QLatin1String("geojson") || ext == QLatin1String("json"))) {
+        MapWidget::Extrusion extrusion;
+        switch (geojsonextrusion::ask(this, path, &extrusion)) {
+        case geojsonextrusion::Result::Cancelled:     return;      // import abandonné
+        case geojsonextrusion::Result::Chosen:        m_pendingExtrusion = extrusion; break;
+        case geojsonextrusion::Result::NotApplicable: break;
+        }
+    }
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
-                                     : geoback::SourceDescriptor::file(p));
+                                     : geoback::SourceDescriptor::file(p));   // -> onBackendLayerAdded
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+    m_pendingExtrusion.reset();
 }
 
 void MainWindow::saveProject(const QString& path)
@@ -1009,6 +1005,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         if (info.kind == geoback::LayerKind::Vector) {
             QString error;
             const bool known = !crs::identifySupportedCrs(info.crsWkt).isEmpty();
+            if (m_pendingExtrusion) ui->mapwidget->setExtrusion(id, *m_pendingExtrusion);
             if (!known || !ui->mapwidget->addLayer(id, &error)) {
                 const QString name = QString::fromStdString(info.name);
                 QMessageBox::warning(this, known ? "Couche non affichable" : "SCR non reconnu",
@@ -1071,6 +1068,7 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     const std::string sid = std::to_string(id);
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
+    m_attrPanel->closeLayerTables(QString::fromStdString(sid));   // "12" et "12/sel"
     ui->mapwidget->removeLayer(id);
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
@@ -1105,8 +1103,9 @@ void MainWindow::setupMenuBar()
     // --- Couche ---
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
-    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
-    import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
+    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(layerformats::Kind::Vector); });
+    import->addAction("3D (GML, CityGML)…", this, [this] { browseAndImportLayer(layerformats::Kind::City3D); });
+    import->addAction("Raster…",  this, [this] { browseAndImportLayer(layerformats::Kind::Raster); });
     import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
     couche->addAction("Exporter une couche…", this, [this] {
         const QString id = requireCurrentLayer();
@@ -1206,15 +1205,33 @@ QString MainWindow::requireCurrentLayer()
     return id;
 }
  
-void MainWindow::browseAndImportLayer(bool raster)
+namespace {
+// Dossier du dernier import : l'explorateur s'y rouvre (toutes les façons d'importer)
+QString g_lastImportDir;
+
+QStringList pickLayerFiles(QWidget* parent, const QString& title, const QString& filter)
 {
-    const QString path = raster
-        ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
-                                       "GeoTIFF (*.tif *.tiff)")
-        : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg *.geojson *.json);;Shapefile (*.shp);;"
-                                       "GeoPackage (*.gpkg);;GeoJSON (*.geojson *.json)");
-    if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
+    const QStringList paths = QFileDialog::getOpenFileNames(parent, title, g_lastImportDir, filter);
+    if (!paths.isEmpty()) g_lastImportDir = QFileInfo(paths.front()).absolutePath();
+    return paths;
+}
+}  // namespace
+
+// Icône « Importer une couche » : tous les formats acceptés, le type est déduit de l'extension
+void MainWindow::browseAndImportLayers()
+{
+    for (const QString& path : pickLayerFiles(this, "Importer une couche", layerformats::allFilter()))
+        importLayerFile(path, layerformats::isRaster(path));   // -> backend -> panneau + carte
+}
+
+// Menu Couche > Importer une couche > Vecteur / 3D / Raster
+void MainWindow::browseAndImportLayer(layerformats::Kind kind)
+{
+    const QString title = kind == layerformats::Kind::Raster ? "Importer une couche raster"
+                        : kind == layerformats::Kind::City3D ? "Importer une couche 3D (GML, CityGML)"
+                                                             : "Importer une couche vecteur";
+    for (const QString& path : pickLayerFiles(this, title, layerformats::filter(kind)))
+        importLayerFile(path, kind == layerformats::Kind::Raster);
 }
  
 void MainWindow::showFluxDialog()

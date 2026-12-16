@@ -16,7 +16,19 @@ struct StyleData {
     LayerStyle style;
     Outline outline;
     bool built = false;
+    bool userStyle = false;   // false : style par défaut (contour noir 1 px des polygones seulement)
 };
+
+// Style d'une couche qui vient d'être ajoutée : couleur de la couche, contour noir 1 px
+LayerStyle defaultStyle()
+{
+    LayerStyle s;
+    s.fillEnabled   = false;
+    s.strokeEnabled = true;
+    s.stroke        = Qt::black;
+    s.strokeWidth   = 1.0;
+    return s;
+}
 
 // Clé = widget + identifiant de couche (plusieurs cartes pourraient coexister)
 std::map<std::pair<const MapWidget*, geoback::LayerId>, StyleData> g_styles;
@@ -49,7 +61,9 @@ std::vector<std::uint32_t> boundaryEdges(const std::vector<std::uint32_t>& tri)
 // Called by the symbology panel
 void MapWidget::setLayerStyle(geoback::LayerId id, const LayerStyle& style)
 {
-    g_styles[{this, id}].style = style;
+    StyleData& sd = g_styles[{this, id}];
+    sd.style = style;
+    sd.userStyle = true;
     update();
 }
 
@@ -70,16 +84,14 @@ void MapWidget::freeLayerOutline(geoback::LayerId id)
 }
 
 // Dessine une couche (appelée par paintGL à la place des trois drawMesh).
-// Sans style choisi : dessin habituel, rien ne change.
+// Sans style choisi : couleur de la couche et contour noir 1 px autour des polygones.
 void MapWidget::drawLayerStyled(const GpuLayer& l)
 {
     auto it = g_styles.find({this, l.id});
     if (it == g_styles.end()) {
-        glUniform3f(uColor, l.color[0], l.color[1], l.color[2]);
-        drawMesh(l.polygons);
-        drawMesh(l.lines);
-        drawMesh(l.points);
-        return;
+        StyleData sd;
+        sd.style = defaultStyle();
+        it = g_styles.emplace(std::make_pair(this, l.id), sd).first;
     }
 
     StyleData& sd = it->second;
@@ -133,8 +145,8 @@ void MapWidget::drawLayerStyled(const GpuLayer& l)
         glUniform1i(uIdentifiedId, idfId);
     }
 
-    // defined of the lines stroke
-    setColor(stroke ? &s.stroke : nullptr);
+    // defined of the lines stroke (le contour par défaut ne recolore pas les couches de lignes)
+    setColor(stroke && sd.userStyle ? &s.stroke : nullptr);
     drawMesh(l.lines);
     glLineWidth(1.0f);
 
