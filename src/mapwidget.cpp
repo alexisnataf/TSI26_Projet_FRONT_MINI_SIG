@@ -732,7 +732,18 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
     const bool rectangleInProgress = m_selection->onMouseMove(e);   // rectangle de sélection en cours
     const bool dragLeft   = (e->buttons() & Qt::LeftButton) && !m_identifyMode && !m_selection->isActive();
     const bool dragMiddle = (e->buttons() & Qt::MiddleButton);                 // molette : déplacement aussi en mode sélection
-    if (!rectangleInProgress && (dragLeft || dragMiddle)) {
+    // Ctrl + glisser (clic gauche en mode Navigation, ou molette) : orientation de la vue, comme Google Maps
+    // et QGIS. Horizontal = rotation, vertical = inclinaison (la barre du bas se met à jour toute seule).
+    constexpr double kDegreesPerPixel = 0.3;
+    const bool cameraDrag = (e->modifiers() & Qt::ControlModifier) && (dragLeft || dragMiddle) && !rectangleInProgress;
+    
+    //la caméra en mode 3D pour le ctrl+clic
+    if (cameraDrag) {
+        const QPointF d = pos - lastPos;
+        setBearing(m_bearing + d.x() * kDegreesPerPixel);    
+        setTilt(m_tilt - d.y() * kDegreesPerPixel);          
+    }
+    if (!cameraDrag && !rectangleInProgress && (dragLeft || dragMiddle)) {
         double x0, y0, x1, y1;
         if (screenToWorld(lastPos.x(), lastPos.y(), x0, y0) &&
             screenToWorld(pos.x(), pos.y(), x1, y1)) {
