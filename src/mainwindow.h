@@ -17,6 +17,7 @@ class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
 class AttributeTablePanel;
+class FluxRefresher;
 class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
@@ -108,6 +109,8 @@ private:
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
     AttributeTablePanel *m_attrPanel = nullptr;
+    FluxRefresher *m_fluxRefresher = nullptr;     // rechargement des flux WMS / WMTS quand la vue change
+    QString m_pendingFluxTitle;                   // titre (GetCapabilities) du flux en cours d'import
     // Hauteur choisie dans le panneau 2.5D pour le GeoJSON en cours d'import (cf. importLayerFile)
     std::optional<MapWidget::Extrusion> m_pendingExtrusion;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)

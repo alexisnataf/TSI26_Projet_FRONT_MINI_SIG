@@ -33,6 +33,8 @@
 #include "iconbar.h"
 #include "attribute_table_panel.h"
 #include "geojsonextrusiondialog.h"
+#include "fluximportdialog.h"
+#include "fluxrefresher.h"
 #include <QQuickItem>
 #include "zoomtolayer.h"
 #include "symbologypanel.h"
@@ -60,6 +62,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QApplication>
+#include <cmath>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
@@ -75,6 +79,10 @@ MainWindow::MainWindow(QWidget *parent)
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
     m_attrPanel = new AttributeTablePanel(ui->mapwidget);   // monte depuis le bas de la carte
+    m_fluxRefresher = new FluxRefresher(ui->mapwidget, this);
+    connect(m_fluxRefresher, &FluxRefresher::refreshFailed, this, [this](const QString& message) {
+        statusBar()->showMessage(message, 8000);
+    });
     // Deuxième barre supérieure (icônes), juste sous la barre de menus,
     // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
@@ -421,7 +429,9 @@ void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
     try {
         const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
-        if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
+        if (m_fluxRefresher->has(lid)) {                 // flux : rechargé s'il réapparaît
+            m_fluxRefresher->setLayerVisible(lid, visible);
+        } else if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
             ui->mapwidget->setRasterVisible(visible);
     } catch (const std::exception&) {}
 
@@ -1032,8 +1042,22 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         if (info.kind == geoback::LayerKind::Vector)
             ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
 
-        if (info.kind == geoback::LayerKind::Raster)
+        const bool rasterFlux = info.source.type == geoback::SourceType::Wms ||
+                                info.source.type == geoback::SourceType::Wmts;
+        if (rasterFlux) {
+            // Flux WMS / WMTS : couche raster de la carte (ordre, visibilité), rechargée quand la vue change
+            ui->mapwidget->addLayer(id);
+            m_fluxRefresher->addLayer(id, info.source.type == geoback::SourceType::Wmts,
+                                      info.source.location, info.source.layerName);
+        } else if (info.kind == geoback::LayerKind::Raster) {
             ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
+        }
+
+        // Flux : nom lisible du GetCapabilities plutôt que l'identifiant technique
+        if (!m_pendingFluxTitle.isEmpty()) {
+            m_manager.renameLayer(sid, m_pendingFluxTitle.toStdString());
+            m_layerPanel->renameLayer(QString::fromStdString(sid), m_pendingFluxTitle);
+        }
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -1070,6 +1094,7 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     m_layerPanel->removeLayer(QString::fromStdString(sid));
     m_attrPanel->closeLayerTables(QString::fromStdString(sid));   // "12" et "12/sel"
     ui->mapwidget->removeLayer(id);
+    m_fluxRefresher->removeLayer(id);        // après la carte, qui référence encore son image
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
  
@@ -1078,8 +1103,6 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
 // Première barre supérieure (cf. documentation/Interaction de l'interface.md)
 // ---------------------------------------------------------------------------
  
-// Emprise demandée aux flux (Lambert-93) : France métropolitaine
-static const double kFluxBBoxL93[4] = {100000.0, 6040000.0, 1250000.0, 7120000.0};
  
 void MainWindow::setupMenuBar()
 {
@@ -1236,54 +1259,46 @@ void MainWindow::browseAndImportLayer(layerformats::Kind kind)
  
 void MainWindow::showFluxDialog()
 {
-    QDialog dlg(this);
-    dlg.setWindowTitle("Importer un flux");
- 
-    auto* type = new QComboBox(&dlg);
-    type->addItems({"WMS", "WMTS", "WFS"});
-    auto* name = new QLineEdit(&dlg);
-    name->setPlaceholderText("Nom de la couche sur le serveur");
-    auto* url = new QLineEdit(&dlg);
-    url->setPlaceholderText("https://…");
- 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
-    buttons->button(QDialogButtonBox::Ok)->setText("Importer");
-    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
- 
-    // Tous les champs sont obligatoires
-    auto updateOk = [=] {
-        buttons->button(QDialogButtonBox::Ok)->setEnabled(
-            !name->text().trimmed().isEmpty() && !url->text().trimmed().isEmpty());
-    };
-    connect(name, &QLineEdit::textChanged, &dlg, updateOk);
-    connect(url,  &QLineEdit::textChanged, &dlg, updateOk);
-    updateOk();
- 
-    auto* form = new QFormLayout(&dlg);
-    form->addRow("Type de flux :", type);
-    form->addRow("Nom de la couche :", name);
-    form->addRow("URL du flux :", url);
-    form->addRow(buttons);
- 
+    FluxImportDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
- 
-    const std::string u = url->text().trimmed().toStdString();
-    const std::string n = name->text().trimmed().toStdString();
-    const double* b = kFluxBBoxL93;
-    geoback::SourceDescriptor src;
-    switch (type->currentIndex()) {
-    case 0:  src = geoback::SourceDescriptor::wms (u, n, b[0], b[1], b[2], b[3]); break;
-    case 1: src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3], 3072, 2885); break;
-    default: src = geoback::SourceDescriptor::wfs (u, n, b[0], b[1], b[2], b[3]); break;
+
+    // Emprise : la partie visible de la carte, en Lambert-93
+    fluxfetch::Request view;
+    if (!m_fluxRefresher->viewRequest(&view)) {
+        QMessageBox::warning(this, "Import impossible", "La partie visible de la carte n'a pas pu être calculée.");
+        return;
     }
-    try {
-        m_backend.importLayer(src);   // la couche arrive dans le panneau via le listener
-    } catch (const geoback::Error& e) {
-        QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
+    const double* b = view.bbox;
+    // WMS / WMTS : petite image à l'import (rapide), l'image nette arrive ensuite (FluxRefresher)
+    const int w = 256;
+    const int h = std::max(16, static_cast<int>(std::lround(w * (b[3] - b[1]) / (b[2] - b[0]))));
+    const std::string service = dlg.serviceUrl().toString().toStdString();
+    const std::string capabilities = dlg.capabilitiesUrl().toString().toStdString();
+
+    QStringList failures;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    for (const flux::Layer& layer : dlg.selectedLayers()) {
+        const std::string name = layer.name.toStdString();
+        geoback::SourceDescriptor src;
+        switch (dlg.type()) {
+        case flux::Type::Wms:  src = geoback::SourceDescriptor::wms (service, name, b[0], b[1], b[2], b[3], w, h); break;
+        case flux::Type::Wmts: src = geoback::SourceDescriptor::wmts(capabilities, name, b[0], b[1], b[2], b[3], w, h); break;
+        case flux::Type::Wfs:  src = geoback::SourceDescriptor::wfs (service, name, b[0], b[1], b[2], b[3]); break;
+        }
+        m_pendingFluxTitle = layer.title.isEmpty() ? layer.name : layer.title;
+        try {
+            m_backend.importLayer(src);   // -> onBackendLayerAdded (panneau + carte)
+        } catch (const geoback::Error& e) {
+            failures << QString("%1 : %2").arg(m_pendingFluxTitle, QString::fromStdString(e.what()));
+        }
+        m_pendingFluxTitle.clear();
     }
+    QApplication::restoreOverrideCursor();
+
+    if (!failures.isEmpty())
+        QMessageBox::warning(this, "Import impossible", failures.join("\n\n"));
 }
- 
+
 void MainWindow::setupIntersectionShapefileGML() {
     gmlIntersect = new BIntersectionShapefileGML(this);
     gmlIntersect->hide();

@@ -180,6 +180,29 @@ bool RasterLayers::remove(geoback::LayerId id)
     return false;
 }
 
+bool RasterLayers::replaceData(geoback::LayerId id, const geoback::RasterData& data)
+{
+    Entry* e = find(id);
+    if (!e) return false;
+
+    Entry next = *e;                             // emprise calculée à part : l'ancienne reste si échec
+    next.data = &data;
+    next.vao = next.vbo = next.tex = 0;
+    next.uploaded = false;
+    if (!prepare(next, m_targetWkt)) return false;
+
+    if (contextReady()) {
+        m_owner->makeCurrent();
+        freeEntry(*e);
+        *e = next;
+        upload(*e);
+        m_owner->doneCurrent();
+    } else {
+        *e = next;                               // envoyé au GPU à l'initialisation du contexte
+    }
+    return true;
+}
+
 bool RasterLayers::setVisible(geoback::LayerId id, bool visible)
 {
     Entry* e = find(id);

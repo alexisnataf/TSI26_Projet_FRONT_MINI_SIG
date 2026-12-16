@@ -12,6 +12,7 @@
 #include <QVector3D>
 #include <QWheelEvent>
 
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -129,6 +130,14 @@ public:
     };
     void setExtrusion(geoback::LayerId id, const Extrusion& extrusion);   // avant addLayer
     bool is3DMode() const { return m_mode3D; }
+
+    // Partie visible de la carte : emprise [minX, minY, maxX, maxY] dans le SCR de la vue et taille
+    // de la carte en pixels physiques. En vue inclinée, bornée à 3 fois la taille de la vue.
+    bool visibleExtent(double out[4], QSize* pixels = nullptr) const;
+
+    // Remplace l'image d'une couche raster affichée (flux rechargé). `data` doit rester valide
+    // jusqu'au prochain remplacement ou à la suppression de la couche.
+    bool replaceRasterData(geoback::LayerId id, const geoback::RasterData& data);
 
     // Fond de carte OpenStreetMap, sous toutes les couches (affiché par défaut)
     void setBaseMapVisible(bool visible);
@@ -254,6 +263,8 @@ private:
     OsmBaseMap* m_baseMap = nullptr;
     QLabel* m_osmCredit = nullptr;
     void drawBaseMap(const QMatrix4x4& mvp);
+    // Points du sol visibles (grille de l'écran), bornés à 3 fois la taille de la vue
+    std::vector<std::array<double, 2>> visibleFootprint() const;
     void placeOsmCredit();
 
     // OpenGL

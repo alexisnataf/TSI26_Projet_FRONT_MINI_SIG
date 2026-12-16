@@ -48,6 +48,13 @@ bool MapWidget::removeRasterLayer(geoback::LayerId id)
     return true;
 }
 
+bool MapWidget::replaceRasterData(geoback::LayerId id, const geoback::RasterData& data)
+{
+    if (!m_rasters->replaceData(id, data)) return false;
+    update();
+    return true;
+}
+
 bool MapWidget::setRasterVisible(geoback::LayerId id, bool visible)
 {
     if (!m_rasters->setVisible(id, visible)) return false;
