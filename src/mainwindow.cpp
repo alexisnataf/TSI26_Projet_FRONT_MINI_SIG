@@ -1139,19 +1139,33 @@ void MainWindow::setupMenuBar()
         if (!id.isEmpty()) duplicateLayer(id);
     });
     couche->addSeparator();
+    // Même panneau de symbologie que « Symbologie » dans le clic droit sur une couche
     couche->addAction("Gestion de style…", this, [this] {
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Gestion de style");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) emit m_layerPanel->symbologyChosen(id, layerDisplayName(id));
     });
+    // Copie du style au moment du clic : le collage marche même si la couche source a changé
     couche->addAction("Copier le style", this, [this] {
         const QString id = requireCurrentLayer();
         if (id.isEmpty()) return;
-        m_styleClipboard = id;
+        LayerStyle style;
+        if (ui->mapwidget->layerStyle(static_cast<geoback::LayerId>(id.toUInt()), &style))
+            m_styleClipboard = style;
+        else
+            m_styleClipboard.reset();                // style par défaut
+        m_hasStyleClipboard = true;
         m_pasteStyleAction->setEnabled(true);
+        statusBar()->showMessage(QString("Style de « %1 » copié").arg(layerDisplayName(id)), 5000);
     });
-    // Sans style dans le presse-papier, « Coller le style » ne fait rien (grisé)
+    // Sans style dans le presse-papier, « Coller le style » est grisé
     m_pasteStyleAction = couche->addAction("Coller le style", this, [this] {
-        if (m_styleClipboard.isEmpty() || requireCurrentLayer().isEmpty()) return;
-        notAvailable("Coller le style");
+        if (!m_hasStyleClipboard) return;
+        const QString id = requireCurrentLayer();
+        if (id.isEmpty()) return;
+        const geoback::LayerId target = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_styleClipboard) ui->mapwidget->setLayerStyle(target, *m_styleClipboard);
+        else ui->mapwidget->resetLayerStyle(target);
+        statusBar()->showMessage(QString("Style collé sur « %1 »").arg(layerDisplayName(id)), 5000);
     });
     m_pasteStyleAction->setEnabled(false);
     couche->addSeparator();
@@ -1257,6 +1271,17 @@ void MainWindow::browseAndImportLayer(layerformats::Kind kind)
         importLayerFile(path, kind == layerformats::Kind::Raster);
 }
  
+QString MainWindow::layerDisplayName(const QString& id) const
+{
+    for (const Layer& l : m_manager.getLayers())
+        if (l.id == id.toStdString()) return QString::fromStdString(l.name);
+    try {
+        return QString::fromStdString(m_backend.getLayerInfo(static_cast<geoback::LayerId>(id.toUInt())).name);
+    } catch (const std::exception&) {
+        return id;
+    }
+}
+
 // Le backend ne sait pas copier une couche : on réimporte sa source (fichier, GeoTIFF, flux)
 // sous le nom <nom>_duplicate, puis on lui redonne le style et le choix d'extrusion de l'originale.
 void MainWindow::duplicateLayer(const QString& id)
@@ -1270,10 +1295,7 @@ void MainWindow::duplicateLayer(const QString& id)
         return;
     }
 
-    // Nom affiché (celui du panneau, éventuellement renommé), sinon celui du backend
-    QString name = QString::fromStdString(info.name);
-    for (const Layer& l : m_manager.getLayers())
-        if (l.id == id.toStdString()) name = QString::fromStdString(l.name);
+    const QString name = layerDisplayName(id);
 
     MapWidget::Extrusion extrusion;
     if (ui->mapwidget->extrusion(source, &extrusion)) m_pendingExtrusion = extrusion;

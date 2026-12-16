@@ -42,6 +42,7 @@ private:
     QLabel *layerNameLabel;
     QLabel *borderWidthLabel;
     geoback::LayerId m_currentLayerId = geoback::InvalidLayerId;
+    MapWidget *m_mapWidget = nullptr;          // pour relire le style actuel de la couche
 
     QButtonGroup *colorfillBGrp;
 

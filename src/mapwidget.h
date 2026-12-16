@@ -73,6 +73,7 @@ public:
     void setLayerStyle(geoback::LayerId id, const LayerStyle& style);
     // Style choisi par l'utilisateur pour la couche ; false si elle a le style par défaut
     bool layerStyle(geoback::LayerId id, LayerStyle* style) const;
+    void resetLayerStyle(geoback::LayerId id);   // retour au style par défaut (contour noir 1 px)
     void refresh();
 
     // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
