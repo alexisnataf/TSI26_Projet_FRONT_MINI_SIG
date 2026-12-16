@@ -32,6 +32,7 @@
 #include <QShortcut>
 #include "iconbar.h"
 #include "attribute_table_panel.h"
+#include "geojsonextrusiondialog.h"
 #include <QQuickItem>
 #include "zoomtolayer.h"
 #include "symbologypanel.h"
@@ -925,13 +926,25 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
             return;
         }
     }
+    // GeoJSON : on demande s'il porte une information 2.5D (Z ou champ de hauteur)
+    m_pendingExtrusion.reset();
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (!raster && (ext == QLatin1String("geojson") || ext == QLatin1String("json"))) {
+        MapWidget::Extrusion extrusion;
+        switch (geojsonextrusion::ask(this, path, &extrusion)) {
+        case geojsonextrusion::Result::Cancelled:     return;      // import abandonné
+        case geojsonextrusion::Result::Chosen:        m_pendingExtrusion = extrusion; break;
+        case geojsonextrusion::Result::NotApplicable: break;
+        }
+    }
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
-                                     : geoback::SourceDescriptor::file(p));
+                                     : geoback::SourceDescriptor::file(p));   // -> onBackendLayerAdded
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+    m_pendingExtrusion.reset();
 }
 
 void MainWindow::saveProject(const QString& path)
@@ -991,6 +1004,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         if (info.kind == geoback::LayerKind::Vector) {
             QString error;
             const bool known = !crs::identifySupportedCrs(info.crsWkt).isEmpty();
+            if (m_pendingExtrusion) ui->mapwidget->setExtrusion(id, *m_pendingExtrusion);
             if (!known || !ui->mapwidget->addLayer(id, &error)) {
                 const QString name = QString::fromStdString(info.name);
                 QMessageBox::warning(this, known ? "Couche non affichable" : "SCR non reconnu",

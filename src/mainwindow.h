@@ -1,6 +1,8 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "mapwidget.h"
+#include <optional>
 #include "layerformats.h"
 #include "export.h"
 #include <QMainWindow>
@@ -105,7 +107,9 @@ private:
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
-    AttributeTablePanel *m_attrPanel = nullptr;   // tables attributaires, superposées en bas de la carte
+    AttributeTablePanel *m_attrPanel = nullptr;
+    // Hauteur choisie dans le panneau 2.5D pour le GeoJSON en cours d'import (cf. importLayerFile)
+    std::optional<MapWidget::Extrusion> m_pendingExtrusion;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
     QToolButton *m_toolBoxCollapseBtn = nullptr;
     ResizeGrip *m_toolBoxGrip = nullptr;

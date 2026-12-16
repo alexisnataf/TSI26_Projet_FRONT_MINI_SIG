@@ -120,6 +120,14 @@ public:
     // Vue 3D : les couches GeoJSON dont les polygones ont un Z ou une colonne « hauteur »
     // sont extrudées (cf. prep::extruder). En 2D, elles restent à plat.
     void set3DMode(bool on);
+
+    // Hauteur d'une couche GeoJSON, choisie à l'import (panneau 2.5D).
+    // Sans choix (ex. projet rechargé), Z ou colonne « hauteur » / « height » sont détectés.
+    struct Extrusion {
+        enum Mode { None, Z, Field } mode = None;
+        QString field;                     // mode Field : nom du champ qui donne la hauteur
+    };
+    void setExtrusion(geoback::LayerId id, const Extrusion& extrusion);   // avant addLayer
     bool is3DMode() const { return m_mode3D; }
 
     // Fond de carte OpenStreetMap, sous toutes les couches (affiché par défaut)
@@ -261,8 +269,11 @@ private:
     // Couches GeoJSON avec Z ou colonne « hauteur » : version extrudée (utilisée en vue 3D à la place de m_projected)
     std::map<int, geoback::VectorData> m_extruded;
     bool m_mode3D = false;
-    // Vrai si la couche est un GeoJSON dont les polygones portent un Z ou une colonne « hauteur »
-    bool isExtrudable(geoback::LayerId id, const geoback::VectorData& d) const;
+    // Choix de l'utilisateur à l'import, et colonne de hauteur retenue (-1 : Z des sommets)
+    std::map<int, Extrusion> m_extrusionChoice;
+    std::map<int, int>       m_extrusionColumn;
+    // Vrai si la couche GeoJSON est à extruder ; *column : colonne de hauteur (-1 : Z des sommets)
+    bool isExtrudable(geoback::LayerId id, const geoback::VectorData& d, int* column) const;
     // Données à afficher selon le mode (extrudées en 3D si elles existent)
     const geoback::VectorData* displayedData(geoback::LayerId id) const;
     // Ordre de dessin de TOUTES les couches (vecteurs et rasters), du dessous vers le dessus.

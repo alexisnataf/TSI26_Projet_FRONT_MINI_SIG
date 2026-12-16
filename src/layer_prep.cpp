@@ -164,7 +164,7 @@ int colonneHauteur(const geoback::AttributeTable& t)
     return colonne(t, {"hauteur", "height"});
 }
 
-geoback::VectorData extruder(const geoback::VectorData& d, double facteur)
+geoback::VectorData extruder(const geoback::VectorData& d, double facteur, int colHauteur)
 {
     geoback::VectorData out = d;            // table, origine, emprise, points et lignes
     const geoback::Mesh& in = d.polygons;
@@ -173,7 +173,7 @@ geoback::VectorData extruder(const geoback::VectorData& d, double facteur)
 
     // Haut et bas de chaque objet, dans l'unité de la carte (NaN : pas d'attribut)
     const std::size_t n = d.table.rows.size();
-    const int colH = colonneHauteur(d.table);
+    const int colH = colHauteur == kColonneHauteurAuto ? colonneHauteur(d.table) : colHauteur;
     const int colB = colonne(d.table, {"base", "min_height", "hauteur_base"});
     std::vector<float> haut(n), bas(n);
     for (std::size_t i = 0; i < n; ++i) {
