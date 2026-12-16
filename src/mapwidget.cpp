@@ -735,8 +735,7 @@ void MapWidget::mouseMoveEvent(QMouseEvent* e) {
     // Ctrl + glisser (clic gauche en mode Navigation, ou molette) : orientation de la vue, comme Google Maps
     // et QGIS. Horizontal = rotation, vertical = inclinaison (la barre du bas se met à jour toute seule).
     constexpr double kDegreesPerPixel = 0.3;
-    const bool cameraDrag = (e->modifiers() & Qt::ControlModifier) && (dragLeft || dragMiddle) && !rectangleInProgress;
-    
+    const bool cameraDrag = m_mode3D && (e->modifiers() & Qt::ControlModifier) && (dragLeft || dragMiddle) && !rectangleInProgress;    
     //la caméra en mode 3D pour le ctrl+clic
     if (cameraDrag) {
         const QPointF d = pos - lastPos;
