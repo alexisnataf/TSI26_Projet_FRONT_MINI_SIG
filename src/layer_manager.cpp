@@ -50,3 +50,13 @@ bool LayerManager::setVisible(const std::string& id, bool visible) {
     }
     return false;
 }
+
+bool LayerManager::renameLayer(const std::string& id, const std::string& name) {
+    for (Layer& l : layers) {
+        if (l.id == id) {
+            l.name = name;
+            return true;
+        }
+    }
+    return false;
+}

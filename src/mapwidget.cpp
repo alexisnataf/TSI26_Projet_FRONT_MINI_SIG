@@ -21,6 +21,12 @@
 
 #include "mapselection.h"
 #include "osmbasemap.h"
+#include "selectionmenu.h"
+#include <QFileDialog>
+#include <QInputDialog>
+#include <QMenu>
+#include <QMessageBox>
+#include <QStandardPaths>
 #include "rasterlayers.h"
 
 #include <QLabel>
@@ -656,6 +662,12 @@ void MapWidget::mousePressEvent(QMouseEvent* e) {
 }
 
 void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
+    // Clic droit : menu d'export de la sélection
+    if (e->button() == Qt::RightButton) {
+        SelectionMenu::show(this, m_backend, m_selection->selectedRows(), e->globalPos());
+        return;
+    }
+    
     // Interrogation et sélection ne doivent réagir qu'à un clic, jamais à un déplacement.
     if (e->button() != Qt::LeftButton) return;
     if (m_selection->onMouseRelease(e)) return;                 // fin du rectangle de sélection
@@ -668,22 +680,22 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
         if (!screenToWorld(pos.x(), pos.y(), wx, wy)) return;
         const Ray ray = screenToRay(pos.x(), pos.y());   // 3D : on tire un rayon dans la scène
 
-        if (m_identifyMode) {
-            // Tolérance de 7 pixels convertie en unités de la carte
-            double tolerance = 0.0;
-            constexpr double hitTolerancePixels = 7.0;
-            const QPointF samples[] = {
-                pos + QPointF(hitTolerancePixels, 0.0),
-                pos - QPointF(hitTolerancePixels, 0.0),
-                pos + QPointF(0.0, hitTolerancePixels),
-                pos - QPointF(0.0, hitTolerancePixels)
-            };
-            for (const QPointF& sample : samples) {
-                double sx, sy;
-                if (screenToWorld(sample.x(), sample.y(), sx, sy))
-                    tolerance = std::max(tolerance, std::hypot(sx - wx, sy - wy));
-            }
+        // Tolérance de 7 pixels pour cliquer sur un point ou une ligne.
+        double tolerance = 0.0;
+        constexpr double hitTolerancePixels = 7.0;
+        const QPointF samples[] = {
+            pos + QPointF(hitTolerancePixels, 0.0),
+            pos - QPointF(hitTolerancePixels, 0.0),
+            pos + QPointF(0.0, hitTolerancePixels),
+            pos - QPointF(0.0, hitTolerancePixels)
+        };
+        for (const QPointF& sample : samples) {
+            double sx, sy;
+            if (screenToWorld(sample.x(), sample.y(), sx, sy))
+                tolerance = std::max(tolerance, std::hypot(sx - wx, sy - wy));
+        }
 
+        if (m_identifyMode) {
             clearIdentified();
             for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
                 if (!it->visible) continue;
@@ -696,13 +708,16 @@ void MapWidget::mouseReleaseEvent(QMouseEvent* e) {
             }
             return;
         }
+        if (!m_selection->selectedRows().empty())
+            m_selection->clear();
+
 
         // Sélection normale de l'objet cliqué, en commençant par la couche du dessus
         selectedLayer = geoback::InvalidLayerId;
         selectedId = -1;
         for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
             if (!it->visible) continue;
-            const int f = polygonAt(*it, ray);
+            const int f = featureAt(*it, ray, tolerance);
             if (f >= 0) { selectedLayer = it->id; selectedId = f; break; }
         }
         update();
@@ -1028,6 +1043,18 @@ std::map<geoback::LayerId, std::vector<int>> MapWidget::selectedRows() const
     return m_selection->selectedRows();
 }
 
+void MapWidget::selectWithinRadius(double radiusMetres)
+{
+    const GpuLayer* layer = find(selectedLayer);
+    if (!m_backend || !layer || !layer->visible || selectedId < 0) {
+        throw geoback::Error("Cliquez d’abord sur une entité de référence dans une couche visible.");
+    }
+
+    const auto rows = m_backend->selectWithinRadius(
+        selectedLayer, static_cast<std::size_t>(selectedId), radiusMetres);
+    m_selection->replaceRows(selectedLayer, layer->data->table.rows.size(), rows);
+}
+
 void MapWidget::invertSelection()
 {
     m_selection->invert();
@@ -1036,6 +1063,9 @@ void MapWidget::invertSelection()
 // La sélection a changé : on met à jour la surbrillance
 void MapWidget::onSelectionChanged()
 {
+    selectedLayer = geoback::InvalidLayerId;
+    selectedId = -1;
+    
     if (isValid()) {
         makeCurrent();
         for (const GpuLayer& l : m_layers) {

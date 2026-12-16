@@ -20,6 +20,7 @@ public:
     // Couche de fond (ex. fond de carte OSM) : toujours en bas de la liste, non déplaçable.
     // Elle n'apparaît pas dans orderChanged ; sa case émet visibilityChanged comme les autres.
     void addBaseLayer(const QString& id, const QString& name, bool visible = true);
+    void renameLayer(const QString& id, const QString& name);   // change le nom affiché
     QString selectedLayerId() const;
 
     // Identifiant de la couche sélectionnée dans la liste ("" si aucune)

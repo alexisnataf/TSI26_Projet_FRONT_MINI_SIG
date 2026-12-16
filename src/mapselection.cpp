@@ -2,9 +2,11 @@
 
 #include <QMouseEvent>
 #include <QRubberBand>
+#include <QSignalBlocker>
 #include <QWidget>
 
 #include <algorithm>
+#include <cmath>
 
 // ---------------------------------------------------------------- géométrie
 // Tests d'intersection avec un rectangle, en coordonnées locales de la couche.
@@ -98,9 +100,12 @@ bool MapSelection::onMouseRelease(QMouseEvent* e)
     m_dragging = false;
     m_rubber->hide();
 
+    // Ctrl enfoncé : la nouvelle sélection (clic ou rectangle) s'ajoute à la précédente
+    const bool additive = (e->modifiers() & Qt::ControlModifier) != 0;
+
     const QPoint d = e->pos() - m_origin;
     if (d.x() * d.x() + d.y() * d.y() < kClickThresholdSq) {
-        clear();                                   // simple clic : on efface la sélection
+        selectAt(e->pos(), additive);              // simple clic : sélectionne l'objet cliqué (ou efface)
         return true;
     }
     if (!m_screenToWorld || !m_layers) return true;
@@ -117,7 +122,7 @@ bool MapSelection::onMouseRelease(QMouseEvent* e)
         if (i == 0) { x0 = x1 = wx; y0 = y1 = wy; }
         else { x0 = std::min(x0, wx); x1 = std::max(x1, wx); y0 = std::min(y0, wy); y1 = std::max(y1, wy); }
     }
-    select(m_layers(), x0, y0, x1, y1);
+    select(m_layers(), x0, y0, x1, y1, additive);
     return true;
 }
 
@@ -126,6 +131,21 @@ void MapSelection::clear()
     m_selected.clear();
     emit changed();
     emit selectionChanged(0);
+}
+
+void MapSelection::replaceRows(geoback::LayerId id, std::size_t rowCount,
+                               const std::vector<std::size_t>& rows)
+{
+    std::vector<char> flags(rowCount, 0);
+    for (const std::size_t row : rows) {
+        if (row < flags.size()) flags[row] = 1;
+    }
+
+    const int count = static_cast<int>(std::count(flags.begin(), flags.end(), char(1)));
+    m_selected.clear();
+    if (count > 0) m_selected.emplace(id, std::move(flags));
+    emit changed();
+    emit selectionChanged(count);
 }
 
 // Inverts the selection of the visible layers : the selected features become unselected and vice versa
@@ -155,8 +175,9 @@ void MapSelection::removeLayer(geoback::LayerId id)
 }
 
 void MapSelection::select(const std::vector<LayerInput>& layers,
-                          double x0, double y0, double x1, double y1)
+                          double x0, double y0, double x1, double y1, bool additive)
 {
+    const std::map<geoback::LayerId, std::vector<char>> previous = additive ? m_selected : decltype(m_selected){};
     m_selected.clear();
     int total = 0;
 
@@ -202,6 +223,78 @@ void MapSelection::select(const std::vector<LayerInput>& layers,
             m_selected[in.id] = std::move(flags);
         }
     }
+
+    if (additive) total = merge(previous);
+    emit changed();
+    emit selectionChanged(total);
+}
+
+// Ajoute une ancienne sélection à la sélection courante (OU, couche par couche) ; renvoie le total
+int MapSelection::merge(const std::map<geoback::LayerId, std::vector<char>>& previous)
+{
+    for (const auto& kv : previous) {
+        auto it = m_selected.find(kv.first);
+        if (it == m_selected.end()) {
+            m_selected[kv.first] = kv.second;
+        } else if (it->second.size() == kv.second.size()) {
+            for (size_t i = 0; i < kv.second.size(); ++i)
+                if (kv.second[i]) it->second[i] = 1;
+        }
+    }
+    int total = 0;
+    for (const auto& kv : m_selected)
+        total += static_cast<int>(std::count(kv.second.begin(), kv.second.end(), char(1)));
+    return total;
+}
+
+// Simple clic : sélectionne l'objet sous le curseur (un seul, celui de la couche du dessus).
+// Rien sous le curseur : la sélection est effacée (sauf avec Ctrl, où elle est conservée).
+void MapSelection::selectAt(const QPoint& p, bool additive)
+{
+    double wx = 0, wy = 0;
+    if (!m_screenToWorld || !m_layers || !m_screenToWorld(p.x(), p.y(), wx, wy)) {
+        if (!additive) clear();
+        return;
+    }
+
+    // Tolérance d'environ 5 pixels, convertie en unités terrain (utile pour points et lignes)
+    double tol = 0.0;
+    const QPoint offsets[4] = {{5, 0}, {-5, 0}, {0, 5}, {0, -5}};
+    for (const QPoint& o : offsets) {
+        double sx, sy;
+        if (m_screenToWorld(p.x() + o.x(), p.y() + o.y(), sx, sy))
+            tol = std::max(tol, std::hypot(sx - wx, sy - wy));
+    }
+
+    const std::map<geoback::LayerId, std::vector<char>> previous = m_selected;
+    bool found = false;
+    {
+        QSignalBlocker blocker(this);                   // un seul signal à la fin
+        const std::vector<LayerInput> layers = m_layers();
+        for (auto it = layers.rbegin(); it != layers.rend(); ++it) {   // couche du dessus d'abord
+            if (!it->data || !it->visible) continue;
+            select({*it}, wx - tol, wy - tol, wx + tol, wy + tol);
+            auto sel = m_selected.find(it->id);
+            if (sel == m_selected.end()) continue;
+
+            // Plusieurs objets sous le clic (voisins, superposés) : on garde le dernier dessiné
+            std::vector<char>& flags = sel->second;
+            bool kept = false;
+            for (size_t i = flags.size(); i-- > 0; ) {
+                if (flags[i] && !kept) kept = true;
+                else flags[i] = 0;
+            }
+            found = true;
+            break;
+        }
+        if (!found) m_selected.clear();
+    }
+
+    if (!found && additive) m_selected = previous;      // Ctrl + clic dans le vide : rien ne change
+    int total = 0;
+    if (additive && found) total = merge(previous);
+    else for (const auto& kv : m_selected)
+        total += static_cast<int>(std::count(kv.second.begin(), kv.second.end(), char(1)));
 
     emit changed();
     emit selectionChanged(total);

@@ -107,10 +107,10 @@ public:
     void setSelectionMode(bool on);
     bool selectionMode() const;
     void clearSelection();
+    void selectWithinRadius(double radiusMetres);
     // Lignes de la table sélectionnées
     std::map<geoback::LayerId, std::vector<int>> selectedRows() const;
     void invertSelection();
-    void exportSelection();   // exporte la sélection en shapefile ou GeoTIFF
 
     //Raster
     void setRasterImage(const RasterImage& r);

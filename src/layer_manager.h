@@ -11,6 +11,7 @@ public:
     bool removeLayer(const std::string& id);
     bool moveLayer(const std::string& id, size_t newIndex);
     bool setVisible(const std::string& id, bool visible);
+    bool renameLayer(const std::string& id, const std::string& name);
 
 private:
     std::vector<Layer> layers;
