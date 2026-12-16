@@ -1,46 +1,14 @@
-#ifndef BOXVECTEURSELECTIONRAYON_H
-#define BOXVECTEURSELECTIONRAYON_H
+#pragma once
 
-#include <QMainWindow>
-#include <QString>
-#include <QLineEdit>
-#include <QIntValidator>
-#include <QRadioButton>
-#include <QPushButton>
-#include <QComboBox>
-#include <QLineEdit>
+#include <QDialog>
 
-
-class QGroupBox;
-class QLineEdit;
-class QToolButton;
-class QDialogButtonBox;
-
-
-bool BVSRexportShapefile(const QString &path);
-
-class BVSelectionRayon : public QMainWindow
+class BVSelectionRayon : public QDialog
 {
+    Q_OBJECT
+
 public:
-    explicit BVSelectionRayon(QWidget *parent = nullptr);
+    explicit BVSelectionRayon(QWidget* parent = nullptr);
 
-private:
-    void browse();
-    void doExport();
-    void browseVecteurFiles();
-
-    QLineEdit *m_lineEditDirectory;
-    QToolButton *m_toolButtonBrowse;
-    QGroupBox *m_groupShp;
-    QLineEdit *m_lineEditShp;
-    QGroupBox *m_groupVecteur;
-    QLineEdit *m_lineEditVecteur;
-    QDialogButtonBox *m_buttonBox;
-    QString Vecteurfile;
-    QRadioButton *radioVecteur;
-    QLineEdit *editVecteur;
+signals:
+    void selectionRequested(double radiusMetres);
 };
-
-
-#endif // BOXVECTEURSelectionRayon_H
-

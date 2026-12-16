@@ -13,8 +13,13 @@ class QDialogButtonBox;
 
 bool exportLayerShapefile(geoback::LayerManager &manager, geoback::LayerId id,
                           const QString &path, QString *error = nullptr);
-bool exportRaster(const QString &path);
-bool exportGml(const QString &path);
+
+bool exportRaster(geoback::LayerManager &manager, geoback::LayerId id,
+                  const QString &path, QString *error = nullptr);
+
+bool exportGml(geoback::LayerManager &manager, geoback::LayerId id,
+               const QString &path, QString *error = nullptr);
+
 
 class ExportWindow : public QMainWindow
 {

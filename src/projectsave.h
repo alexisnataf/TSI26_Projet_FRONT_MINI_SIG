@@ -1,5 +1,5 @@
-#ifndef FILESIMPORT_H
-#define FILESIMPORT_H
+#ifndef PROJECTSAVE_H
+#define PROJECTSAVE_H
 
 #include <QWidget>
 #include <QLineEdit>
@@ -7,17 +7,17 @@
 #include <QPushButton>
 #include <QToolButton>
 
-class ImportFilesPanel : public QWidget {
+class SaveProjectPanel : public QWidget {
     Q_OBJECT
 
 public:
-    explicit ImportFilesPanel(QWidget *parent = nullptr);
+    explicit SaveProjectPanel(QWidget *parent = nullptr);
 
 private slots:
     void browseVectorFiles();
-    void browseRasterFiles();
+    //void browseRasterFiles();
     void importButton();
-    void browseGmlFiles();
+    //void browseGmlFiles();
 
 private:
     QGroupBox *vectorGrpBox;
@@ -42,4 +42,4 @@ signals:
 
 };
 
-#endif
+#endif // FILESIMPORT_H

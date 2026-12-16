@@ -1,5 +1,5 @@
-#ifndef BOXVECTEURINTERSECTION_H
-#define BOXVECTEURINTERSECTION_H
+#ifndef BOX_VECTEUR_INTERSECTION_H
+#define BOX_VECTEUR_INTERSECTION_H
 
 #include <QMainWindow>
 #include <QString>
@@ -47,6 +47,6 @@ signals:
     void layerFileSelected(const QString& path, bool raster);
 };
 
-#endif // BOXVECTEURIntersection_H
+#endif // BOX_VECTEUR_INTERSECTION_H
 
 

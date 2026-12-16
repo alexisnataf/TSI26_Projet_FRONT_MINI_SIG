@@ -2,6 +2,7 @@
 
 #include <QAbstractItemModel>
 #include <QEvent>
+#include <QFont>
 #include <QHBoxLayout>
 #include <QListWidget>
 #include <QMouseEvent>
@@ -46,8 +47,10 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     layout->addWidget(m_body);
 
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
-        emit zoomToLayerRequested(item->data(Qt::UserRole).toString());
-    }); // connecter avec zoom to layer
+        const QString id = item->data(Qt::UserRole).toString();
+        emit zoomToLayerRequested(id);
+        emit layerInfoRequested(id);
+    }); // on double-click : zoom on the layer, then show its information
     connect(toggleBtn, &QPushButton::clicked, this, &LayerPanel::toggleAll);
     connect(m_collapseBtn, &QToolButton::clicked, this, [this] { setCollapsed(!m_collapsed); });
     connect(closeBtn, &QToolButton::clicked, this, &LayerPanel::closeRequested);
@@ -59,7 +62,11 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
                                item->checkState() == Qt::Checked);
     });
 
-    connect(m_list->model(), &QAbstractItemModel::rowsMoved, this, [this] { emitOrder(); });
+    connect(m_list->model(), &QAbstractItemModel::rowsMoved, this, [this] {
+        // Une couche glissée sous le fond : le fond redescend (après la fin du glisser-déposer)
+        QTimer::singleShot(0, this, [this] { keepBaseLayerAtBottom(); });
+        emitOrder();
+    });
 }
 
 void LayerPanel::addLayer(const QString& id, const QString& name, bool visible, bool onTop)
@@ -67,6 +74,8 @@ void LayerPanel::addLayer(const QString& id, const QString& name, bool visible, 
     m_updating = true;
     auto* item = new QListWidgetItem(name);
     if (onTop) m_list->insertItem(0, item);   // nouvelle couche = au-dessus des autres
+    else if (!m_baseId.isEmpty() && m_list->count() > 0)
+        m_list->insertItem(m_list->count() - 1, item);   // juste au-dessus du fond de carte
     else       m_list->addItem(item);
     item->setData(Qt::UserRole, id);
     item->setFlags((item->flags() | Qt::ItemIsUserCheckable) & ~Qt::ItemIsDropEnabled);
@@ -81,6 +90,49 @@ void LayerPanel::removeLayer(const QString& id)
         if (m_list->item(i)->data(Qt::UserRole).toString() == id) {
             m_updating = true;
             delete m_list->takeItem(i);
+            m_updating = false;
+            return;
+        }
+    }
+}
+
+void LayerPanel::addBaseLayer(const QString& id, const QString& name, bool visible)
+{
+    m_updating = true;
+    m_baseId = id;
+    auto* item = new QListWidgetItem(name);
+    m_list->addItem(item);                      // tout en bas
+    item->setData(Qt::UserRole, id);
+    item->setToolTip(QStringLiteral("Fond de carte : cocher / décocher pour l'afficher ou le masquer"));
+    item->setFlags((item->flags() | Qt::ItemIsUserCheckable)
+                   & ~Qt::ItemIsDropEnabled & ~Qt::ItemIsDragEnabled);
+    QFont f = item->font();
+    f.setItalic(true);
+    item->setFont(f);
+    item->setCheckState(visible ? Qt::Checked : Qt::Unchecked);
+    styleItem(item);
+    m_updating = false;
+}
+
+void LayerPanel::keepBaseLayerAtBottom()
+{
+    if (m_baseId.isEmpty()) return;
+    const int last = m_list->count() - 1;
+    for (int i = 0; i < last; ++i) {
+        if (m_list->item(i)->data(Qt::UserRole).toString() != m_baseId) continue;
+        m_updating = true;
+        m_list->addItem(m_list->takeItem(i));
+        m_updating = false;
+        return;
+    }
+}
+
+void LayerPanel::renameLayer(const QString& id, const QString& name)
+{
+    for (int i = 0; i < m_list->count(); ++i) {
+        if (m_list->item(i)->data(Qt::UserRole).toString() == id) {
+            m_updating = true;
+            m_list->item(i)->setText(name);
             m_updating = false;
             return;
         }
@@ -132,8 +184,10 @@ void LayerPanel::toggleAll()
 void LayerPanel::emitOrder()
 {
     QStringList ids;
-    for (int i = 0; i < m_list->count(); ++i)
-        ids.append(m_list->item(i)->data(Qt::UserRole).toString());
+    for (int i = 0; i < m_list->count(); ++i) {
+        const QString id = m_list->item(i)->data(Qt::UserRole).toString();
+        if (id != m_baseId) ids.append(id);      // le fond n'est pas une couche du projet
+    }
     emit orderChanged(ids);
 }
 
@@ -173,4 +227,17 @@ bool LayerPanel::eventFilter(QObject* obj, QEvent* event)
         }
     }
     return QWidget::eventFilter(obj, event);
+}
+
+void LayerPanel::setCheck(bool visible,int index){
+
+    m_list->item(index)->setCheckState(visible ? Qt::Checked : Qt::Unchecked );
+
+}
+
+int LayerPanel::indexOf(const QString& id) const
+{
+    for (int i = 0; i < m_list->count(); ++i)
+        if (m_list->item(i)->data(Qt::UserRole).toString() == id) return i;
+    return -1;
 }

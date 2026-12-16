@@ -71,7 +71,13 @@ void addEmptyLayerHint(QMainWindow* window)
     layout->setContentsMargins(12, 12, 12, 12);
     layout->addWidget(hint);
 
-    auto update = [list, hint] { hint->setVisible(list->count() == 0); };
+    // Le fond de carte (ligne non déplaçable, cf. LayerPanel::addBaseLayer) ne compte pas
+    auto update = [list, hint] {
+        bool empty = true;
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->flags() & Qt::ItemIsDragEnabled) empty = false;
+        hint->setVisible(empty);
+    };
     QObject::connect(list->model(), &QAbstractItemModel::rowsInserted, hint, update);
     QObject::connect(list->model(), &QAbstractItemModel::rowsRemoved, hint, update);
     QObject::connect(list->model(), &QAbstractItemModel::modelReset, hint, update);

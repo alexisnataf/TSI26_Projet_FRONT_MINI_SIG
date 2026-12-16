@@ -4,8 +4,10 @@
 #include "mapwidget.h"
 #include <QUrl>
 #include <iostream>
+#include <map>
+#include <set>
 #include "layerpanel.h"
-#include "filesimport.h"
+#include "projectsave.h"
 #include "export.h"
 #include "resizegrip.h"
 #include "BoxRasterCalculator.h"
@@ -29,14 +31,21 @@
 #include "viewmenu.h"
 #include <QShortcut>
 #include "iconbar.h"
-#include "attribute_table_dialog.h"
+#include "attribute_table_panel.h"
+#include "geojsonextrusiondialog.h"
+#include "fluximportdialog.h"
+#include "fluxrefresher.h"
 #include <QQuickItem>
 #include "zoomtolayer.h"
 #include "symbologypanel.h"
 #include "button_backward.h"
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
+#include "BoxIntersectionShapefileGML.h"
+#include "osmbasemap.h"
  
+#include "layerstyle.h"
+#include "rasterimage.h"
 #include <QAction>
 #include <QComboBox>
 #include <QGroupBox>
@@ -46,16 +55,21 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QTimer>
 #include <QButtonGroup>
 #include <QMenuBar>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QApplication>
+#include <cmath>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QDebug>
+#include <algorithm>
  
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -64,6 +78,11 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->mapwidget->setBackend(&m_backend);   // la carte lit les couches du gestionnaire geoback
     ui->mapwidget->setMinimumSize(500, 500);
+    m_attrPanel = new AttributeTablePanel(ui->mapwidget);   // monte depuis le bas de la carte
+    m_fluxRefresher = new FluxRefresher(ui->mapwidget, this);
+    connect(m_fluxRefresher, &FluxRefresher::refreshFailed, this, [this](const QString& message) {
+        statusBar()->showMessage(message, 8000);
+    });
     // Deuxième barre supérieure (icônes), juste sous la barre de menus,
     // sur la même ligne que les boutons 2D / 3D (qui restent à droite)
     auto *iconBar = new IconBar(this);
@@ -71,24 +90,29 @@ MainWindow::MainWindow(QWidget *parent)
  
     // Sélection par localisation : le nombre d'éléments sélectionnés s'affiche dans la barre d'état
     connect(ui->mapwidget, &MapWidget::selectionChanged, this, [this](int count) {
-        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s)").arg(count));
+        statusBar()->showMessage(tr("%1 élément(s) sélectionné(s) — clic droit sur la carte pour exporter").arg(count));
     });
     setupLayerPanel();
     connect(iconBar, &IconBar::attributeTableRequested, this, [this] {
         openAttributeTable(m_layerPanel->selectedLayerId());
     });
     setupToolBox();
-    setupImportFiles();     
+    setupSaveProject();
+    setupLoadProject();
     setupBottomBar();
  
-    // Icône "Importer une couche" (add_layer.svg) -> fenêtre d'import
+    // Icône "Importer une couche" (add_layer.svg) -> explorateur de fichiers, tous formats acceptés
     for (QToolButton *b : iconBar->findChildren<QToolButton*>()) {
         if (b->toolTip() == "Importer une couche") {
             QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, &MainWindow::browseAndImportLayers);
+        }
+        if (b->toolTip() == "Enregistrer le projet") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
             connect(b, &QToolButton::clicked, this, [this] {
-                m_importPanel->show();
-                m_importPanel->raise();
-                m_importPanel->activateWindow();
+                m_savePanel->show();
+                m_savePanel->raise();
+                m_savePanel->activateWindow();
             });
         }
         if (b->toolTip() == "Interroger une entité") {
@@ -113,6 +137,10 @@ MainWindow::MainWindow(QWidget *parent)
                 ui->groupBox_2->raise();
                 setToolBoxCollapsed(false);
             });
+        }
+        if (b->toolTip() == "Table d'attributs des entités sélectionnées") {
+            QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);  // enlève "non implémenté"
+            connect(b, &QToolButton::clicked, this, &MainWindow::openSelectedAttributeTable);
         }
     }
     connect(ui->mapwidget, &MapWidget::featureIdentified,
@@ -188,7 +216,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupVecteurSelectionAttributs();
     setupVecteurPlusPetitRectangle();
     setupVecteurRasteurisation();
- 
+    setupIntersectionShapefileGML();
     setupMenuBar();
 }
  
@@ -209,15 +237,26 @@ void MainWindow::setupBottomBar()
             m_bottomBar, &BottomBar::onMouseMapPosition);
 }
  
-void MainWindow::setupImportFiles(){
-    m_importPanel = new ImportFilesPanel(this);
-    m_importPanel->hide();
- 
-    // Import du fichier
-    connect(m_importPanel, &ImportFilesPanel::layerFileSelected,
-            this, &MainWindow::importLayerFile);
- 
-    qDebug()<<"Fichier importé";
+void MainWindow::setupSaveProject(){
+    m_savePanel = new SaveProjectPanel(this);
+    m_savePanel->hide();
+
+    // Sauvegarde du fichier
+    connect(m_savePanel, &SaveProjectPanel::layerFileSelected,
+            this, &MainWindow::saveProject);
+
+    qDebug()<<"Projet sauvegardé";
+}
+
+void MainWindow::setupLoadProject(){
+    m_loadPanel = new LoadProjectPanel(this);
+    m_loadPanel->hide();
+
+    // Sauvegarde du fichier
+    connect(m_loadPanel, &LoadProjectPanel::layerFileSelected,
+            this, &MainWindow::loadProject);
+
+    qDebug()<<"Projet chargé";
 }
  
 MainWindow::~MainWindow()
@@ -247,6 +286,7 @@ void MainWindow::setupLayerPanel()
     // La BottomBar se met à jour toute seule via MapWidget::viewChanged().
     m_zoomController = new LayerZoomController(m_layerPanel, ui->mapwidget, this);
     m_symbologyPanel = new SymbologyPanel(m_layerPanel, ui->mapwidget, this);
+    connect(m_symbologyPanel, &SymbologyPanel::styleApply, ui->mapwidget, &MapWidget::setLayerStyle);
 
     // Le backend prévient quand une couche est ajoutée ou supprimée : c'est la seule source
     // des couches affichées dans le panneau de gauche et sur la carte
@@ -261,6 +301,12 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerOrderChanged);
     connect(m_layerPanel, &LayerPanel::layerContextMenuRequested,
             this, &MainWindow::onLayerContextMenu);
+    connect(m_layerPanel, &LayerPanel::layerInfoRequested,
+            this, &MainWindow::showLayerInfo);
+
+    // Fond de carte OSM : affiché par défaut, tout en bas du panneau (case = afficher / masquer)
+    m_layerPanel->addBaseLayer(kOsmLayerId, QStringLiteral("Fond OpenStreetMap"),
+                               ui->mapwidget->baseMapVisible());
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
  
@@ -376,8 +422,19 @@ void MainWindow::setToolBoxCollapsed(bool collapsed)
  
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : pas une couche du backend
+        ui->mapwidget->setBaseMapVisible(visible);
+        return;
+    }
     m_manager.setVisible(id.toStdString(), visible);
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
+    try {
+        const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_fluxRefresher->has(lid)) {                 // flux : rechargé s'il réapparaît
+            m_fluxRefresher->setLayerVisible(lid, visible);
+        }
+    } catch (const std::exception&) {}
+
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
     //ui->graphicsView->viewport()->update();
 }
@@ -395,6 +452,13 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
  
 void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : seulement afficher / masquer
+        QMenu menu(this);
+        const bool visible = ui->mapwidget->baseMapVisible();
+        QAction* toggle = menu.addAction(visible ? "Masquer le fond de carte" : "Afficher le fond de carte");
+        if (menu.exec(globalPos) == toggle) m_layerPanel->setCheck(!visible, m_layerPanel->indexOf(id));
+        return;
+    }
     // Nom de la couche, pour les messages
     QString layerName = id;
     for (const Layer& l : m_manager.getLayers())
@@ -410,6 +474,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QMenu menu(this);
     QAction* actSymbology  = menu.addAction("Symbologie");
     QAction* actZoom       = menu.addAction("Zoomer sur la couche");
+    QAction* actRename     = menu.addAction("Renommer la couche…");
     QAction* actAttrTable  = menu.addAction("Ouvrir la table attributaire");
     QAction* actProjection = menu.addAction("Changer la projection");
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
@@ -440,6 +505,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     }
     else if (chosen == actZoom) {
         emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
+    }
+    else if (chosen == actRename) {
+        bool ok = false;
+        const QString newName = QInputDialog::getText(this, "Renommer la couche", "Nouveau nom :",
+                                                      QLineEdit::Normal, layerName, &ok).trimmed();
+        if (ok && !newName.isEmpty()) {
+            m_manager.renameLayer(id.toStdString(), newName.toStdString());
+            m_layerPanel->renameLayer(id, newName);
+        }
     }
 
     else if (chosen == actSymbology) {
@@ -473,11 +547,53 @@ void MainWindow::openAttributeTable(const QString& id)
                                      tr("Cette action est réservée aux couches vectorielles."));
             return;
         }
-        auto* dialog = new AttributeTableDialog(QString::fromStdString(layer.name),
-                                                m_backend.getVectorData(layerId).table, this);
-        dialog->show();
+        m_attrPanel->showTable(id, QString::fromStdString(layer.name),
+                               m_backend.getVectorData(layerId).table);
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
+}
+
+// Shows the basic information of a layer when the user double-clicks it in the layer panel
+void MainWindow::showLayerInfo(const QString& id)
+{
+    bool valid = false;
+    const geoback::LayerId layerId = id.toUInt(&valid);
+    if (!valid) return;
+
+    try {
+        const geoback::LayerInfo info = m_backend.getLayerInfo(layerId);
+
+        QString text = tr("Nom : %1\n").arg(QString::fromStdString(info.name));
+
+        if (info.kind == geoback::LayerKind::Raster) {
+            text += tr("Type : raster\n");
+        } else {
+            QString geometry;
+            switch (info.geometryType) {
+            case geoback::GeometryType::Point: geometry = tr("points"); break;
+            case geoback::GeometryType::Line: geometry = tr("lignes"); break;
+            case geoback::GeometryType::Polygon: geometry = tr("polygones"); break;
+            case geoback::GeometryType::Mixed: geometry = tr("mixte"); break;
+            default: geometry = tr("aucune"); break;
+            }
+
+            QStringList fields;
+            for (const std::string& field : m_backend.getVectorData(layerId).table.fields)
+                fields << QString::fromStdString(field);
+
+            text += tr("Géométrie : %1\nNombre d'entités : %2\nChamps : %3\n")
+                        .arg(geometry, QString::number(info.featureCount), fields.join(", "));
+        }
+
+        QString crs = QString::fromStdString(info.crsWkt).section('"', 1, 1);
+        if (crs.isEmpty()) crs = tr("inconnu");
+
+        text += tr("SCR : %1\nSource : %2").arg(crs, QString::fromStdString(info.source.location));
+
+        QMessageBox::information(this, tr("Informations sur la couche"), text);
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Informations sur la couche"), QString::fromUtf8(e.what()));
     }
 }
  
@@ -497,7 +613,52 @@ void MainWindow::setupRasterCalculator(){
         }
     });
 }
- 
+
+void MainWindow::openSelectedAttributeTable()
+{
+    try {
+        // lignes du rectangle de sélection + entité cliquée pour que les deux s'affichent dans la table d'entités
+        std::map<geoback::LayerId, std::set<int>> merged;
+        for (const auto& [id, rows] : ui->mapwidget->selectedRows())
+            merged[id].insert(rows.begin(), rows.end());
+
+        const geoback::LayerId clickedLayer = ui->mapwidget->selectedLayerId();
+        const int clickedRow = ui->mapwidget->selectedFeatureId();
+        if (clickedLayer != geoback::InvalidLayerId && clickedRow >= 0)
+            merged[clickedLayer].insert(clickedRow);
+
+        if (merged.empty()) {
+            QMessageBox::information(this, tr("Table attributaire"),
+                tr("Aucune entité sélectionnée. Cliquez sur une entité ou utilisez l'outil de sélection."));
+            return;
+        }
+
+        bool opened = false;
+        for (const auto& [layerId, rows] : merged) {
+            const geoback::LayerInfo layer = m_backend.getLayerInfo(layerId);
+            const geoback::AttributeTable& full = m_backend.getVectorData(layerId).table;
+
+            geoback::AttributeTable selection;
+            selection.fields = full.fields;
+            for (int row : rows)
+                if (row >= 0 && static_cast<std::size_t>(row) < full.rows.size())
+                    selection.rows.push_back(full.rows[static_cast<std::size_t>(row)]);
+            if (selection.rows.empty()) continue;
+
+            m_attrPanel->showTable(QString::number(layerId) + QStringLiteral("/sel"),
+                                   QString::fromStdString(layer.name)
+                                       + tr(" (sélection : %1)").arg(selection.rows.size()),
+                                   selection);
+            opened = true;
+        }
+        if (!opened)
+            QMessageBox::information(this, tr("Table attributaire"),
+                                     tr("Aucun attribut disponible pour la sélection."));
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, tr("Table attributaire"), QString::fromUtf8(e.what()));
+    }
+}
+
 void MainWindow::setupRasterSlope() {
     rastslope = new BRSlope(this);
     rastslope->hide();
@@ -687,6 +848,15 @@ void MainWindow::setupVecteurZoneTampon() {
 void MainWindow::setupVecteurSelectionRayon() {
     vectSelectionRayon = new BVSelectionRayon(this);
     vectSelectionRayon->hide();
+    connect(vectSelectionRayon, &BVSelectionRayon::selectionRequested, this, [this](double radius) {
+        try {
+            ui->mapwidget->selectWithinRadius(radius);
+            vectSelectionRayon->hide();
+        } catch (const geoback::Error& e) {
+            QMessageBox::warning(vectSelectionRayon, tr("Sélection dans un rayon"),
+                                 QString::fromUtf8(e.what()));
+        }
+    });
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Sélection dans un rayon"){
             vectSelectionRayon->show();
@@ -766,13 +936,63 @@ void MainWindow::importLayerFile(const QString& path, bool raster)
             return;
         }
     }
+    // GeoJSON : on demande s'il porte une information 2.5D (Z ou champ de hauteur)
+    m_pendingExtrusion.reset();
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (!raster && (ext == QLatin1String("geojson") || ext == QLatin1String("json"))) {
+        MapWidget::Extrusion extrusion;
+        switch (geojsonextrusion::ask(this, path, &extrusion)) {
+        case geojsonextrusion::Result::Cancelled:     return;      // import abandonné
+        case geojsonextrusion::Result::Chosen:        m_pendingExtrusion = extrusion; break;
+        case geojsonextrusion::Result::NotApplicable: break;
+        }
+    }
     try {
         const std::string p = path.toStdString();
         m_backend.importLayer(raster ? geoback::SourceDescriptor::GeoTiffFile(p)
-                                     : geoback::SourceDescriptor::file(p));
+                                     : geoback::SourceDescriptor::file(p));   // -> onBackendLayerAdded
     } catch (const geoback::Error& e) {
         QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
     }
+    m_pendingExtrusion.reset();
+}
+
+void MainWindow::saveProject(const QString& path)
+{
+    qDebug() << "saveProject appelé:" << path <<"\n";
+    const std::string p=path.toStdString();
+    std::vector<Layer> layers = m_manager.getLayers();
+    std::vector<std::string> ids;
+    std::vector<bool> visible;
+    for (Layer layer : layers){
+        ids.push_back(layer.id);
+        visible.push_back(layer.visible);
+    }
+    //Inversion des vecteurs pour que les choses soient dans le bon ordre à l'import
+    std::reverse(ids.begin(),ids.end()); 
+    std::reverse(visible.begin(),visible.end());
+    m_backend.save(p,ids,visible);
+    
+}
+
+void MainWindow::loadProject(const QString& path)
+{
+    qDebug() << "loadProject appelé:" << path <<"\n";
+    
+    const std::string p=path.toStdString();
+
+    std::vector<bool> visibles;
+    visibles = m_backend.load(p);
+    std::reverse(visibles.begin(),visibles.end());
+    std::vector<Layer> layers;
+    Layer layer;
+    layers = m_manager.getLayers();
+    for (int i=0;i<int(layers.size());i++){
+        layer = layers[i];
+        onLayerVisibilityChanged(QString::fromStdString(layer.id), visibles[i]);
+        m_layerPanel->setCheck(visibles[i],i);
+    }
+    
 }
  
 // Bouton Actualiser ou F5 (recharge les couches de la carte depuis le backend)
@@ -795,6 +1015,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
         if (info.kind == geoback::LayerKind::Vector) {
             QString error;
             const bool known = !crs::identifySupportedCrs(info.crsWkt).isEmpty();
+            if (m_pendingExtrusion) ui->mapwidget->setExtrusion(id, *m_pendingExtrusion);
             if (!known || !ui->mapwidget->addLayer(id, &error)) {
                 const QString name = QString::fromStdString(info.name);
                 QMessageBox::warning(this, known ? "Couche non affichable" : "SCR non reconnu",
@@ -818,8 +1039,25 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
                                QString::fromStdString(info.name), true, /*onTop=*/true);
 
  
-        if (info.kind != geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // raster (les vecteurs sont ajoutés plus haut)
+        if (info.kind == geoback::LayerKind::Vector)
+            ui->mapwidget->addLayer(id);                    // les rasters sont ajoutés plus bas
+
+        const bool rasterFlux = info.source.type == geoback::SourceType::Wms ||
+                                info.source.type == geoback::SourceType::Wmts;
+        if (rasterFlux) {
+            // Flux WMS / WMTS : couche raster de la carte (ordre, visibilité), rechargée quand la vue change
+            ui->mapwidget->addLayer(id);
+            m_fluxRefresher->addLayer(id, info.source.type == geoback::SourceType::Wmts,
+                                      info.source.location, info.source.layerName);
+        } else if (info.kind == geoback::LayerKind::Raster) {
+            ui->mapwidget->addLayer(id);                    // raster : une entrée par couche (RasterLayers)
+        }
+
+        // Flux : nom lisible du GetCapabilities ; copie : <nom>_duplicate
+        if (!m_pendingLayerName.isEmpty()) {
+            m_manager.renameLayer(sid, m_pendingLayerName.toStdString());
+            m_layerPanel->renameLayer(QString::fromStdString(sid), m_pendingLayerName);
+        }
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
     } catch (const std::exception& e) {
@@ -854,7 +1092,9 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
     const std::string sid = std::to_string(id);
     m_manager.removeLayer(sid);
     m_layerPanel->removeLayer(QString::fromStdString(sid));
+    m_attrPanel->closeLayerTables(QString::fromStdString(sid));   // "12" et "12/sel"
     ui->mapwidget->removeLayer(id);
+    m_fluxRefresher->removeLayer(id);        // après la carte, qui référence encore son image
     if (expw && expw->isVisible()) expw->refreshLayers();
 }
  
@@ -863,15 +1103,18 @@ void MainWindow::onBackendLayerRemoved(geoback::LayerId id)
 // Première barre supérieure (cf. documentation/Interaction de l'interface.md)
 // ---------------------------------------------------------------------------
  
-// Emprise demandée aux flux (Lambert-93) : France métropolitaine
-static const double kFluxBBoxL93[4] = {100000.0, 6040000.0, 1250000.0, 7120000.0};
  
 void MainWindow::setupMenuBar()
 {
     QMenuBar* bar = menuBar();
  
     // --- Projet ---
-    new ProjectMenu(this, bar->addMenu("Projet"));
+    QMenu* projet = bar->addMenu("Projet");
+    auto* projectMenu = new ProjectMenu(this, projet);
+    connect(projectMenu, &ProjectMenu::saveFile,
+            this, [this] {showTool(m_savePanel);});
+    connect(projectMenu, &ProjectMenu::loadFile,
+            this, [this] {showTool(m_loadPanel);});    
  
     // --- Vue --- (zoom, zoom sur la couche, 3D : gérés par ViewMenu)
     QMenu* vue = bar->addMenu("Vue");
@@ -883,31 +1126,46 @@ void MainWindow::setupMenuBar()
     // --- Couche ---
     QMenu* couche = bar->addMenu("Couche");
     QMenu* import = couche->addMenu("Importer une couche");
-    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(false); });
-    import->addAction("Raster…",  this, [this] { browseAndImportLayer(true); });
+    import->addAction("Vecteur…", this, [this] { browseAndImportLayer(layerformats::Kind::Vector); });
+    import->addAction("3D (GML, CityGML)…", this, [this] { browseAndImportLayer(layerformats::Kind::City3D); });
+    import->addAction("Raster…",  this, [this] { browseAndImportLayer(layerformats::Kind::Raster); });
     import->addAction("Flux…",    this, &MainWindow::showFluxDialog);
     couche->addAction("Exporter une couche…", this, [this] {
         const QString id = requireCurrentLayer();
         if (!id.isEmpty()) expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));
     });
     couche->addAction("Dupliquer une couche", this, [this] {
-        // Le backend ne sait pas encore copier une couche (nom prévu : <nom>_duplicate)
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Dupliquer une couche");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) duplicateLayer(id);
     });
     couche->addSeparator();
+    // Même panneau de symbologie que « Symbologie » dans le clic droit sur une couche
     couche->addAction("Gestion de style…", this, [this] {
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Gestion de style");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) emit m_layerPanel->symbologyChosen(id, layerDisplayName(id));
     });
+    // Copie du style au moment du clic : le collage marche même si la couche source a changé
     couche->addAction("Copier le style", this, [this] {
         const QString id = requireCurrentLayer();
         if (id.isEmpty()) return;
-        m_styleClipboard = id;
+        LayerStyle style;
+        if (ui->mapwidget->layerStyle(static_cast<geoback::LayerId>(id.toUInt()), &style))
+            m_styleClipboard = style;
+        else
+            m_styleClipboard.reset();                // style par défaut
+        m_hasStyleClipboard = true;
         m_pasteStyleAction->setEnabled(true);
+        statusBar()->showMessage(QString("Style de « %1 » copié").arg(layerDisplayName(id)), 5000);
     });
-    // Sans style dans le presse-papier, « Coller le style » ne fait rien (grisé)
+    // Sans style dans le presse-papier, « Coller le style » est grisé
     m_pasteStyleAction = couche->addAction("Coller le style", this, [this] {
-        if (m_styleClipboard.isEmpty() || requireCurrentLayer().isEmpty()) return;
-        notAvailable("Coller le style");
+        if (!m_hasStyleClipboard) return;
+        const QString id = requireCurrentLayer();
+        if (id.isEmpty()) return;
+        const geoback::LayerId target = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_styleClipboard) ui->mapwidget->setLayerStyle(target, *m_styleClipboard);
+        else ui->mapwidget->resetLayerStyle(target);
+        statusBar()->showMessage(QString("Style collé sur « %1 »").arg(layerDisplayName(id)), 5000);
     });
     m_pasteStyleAction->setEnabled(false);
     couche->addSeparator();
@@ -976,70 +1234,151 @@ void MainWindow::notAvailable(const QString& feature)
  
 QString MainWindow::requireCurrentLayer()
 {
-    const QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    if (id == kOsmLayerId) id.clear();       // le fond de carte n'est pas une couche du projet
     if (id.isEmpty())
         QMessageBox::information(this, "Aucune couche sélectionnée",
                                  "Sélectionnez d'abord une couche dans le panneau des couches.");
     return id;
 }
  
-void MainWindow::browseAndImportLayer(bool raster)
+namespace {
+// Dossier du dernier import : l'explorateur s'y rouvre (toutes les façons d'importer)
+QString g_lastImportDir;
+
+QStringList pickLayerFiles(QWidget* parent, const QString& title, const QString& filter)
 {
-    const QString path = raster
-        ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
-                                       "GeoTIFF (*.tif *.tiff)")
-        : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
-    if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
+    const QStringList paths = QFileDialog::getOpenFileNames(parent, title, g_lastImportDir, filter);
+    if (!paths.isEmpty()) g_lastImportDir = QFileInfo(paths.front()).absolutePath();
+    return paths;
+}
+}  // namespace
+
+// Icône « Importer une couche » : tous les formats acceptés, le type est déduit de l'extension
+void MainWindow::browseAndImportLayers()
+{
+    for (const QString& path : pickLayerFiles(this, "Importer une couche", layerformats::allFilter()))
+        importLayerFile(path, layerformats::isRaster(path));   // -> backend -> panneau + carte
+}
+
+// Menu Couche > Importer une couche > Vecteur / 3D / Raster
+void MainWindow::browseAndImportLayer(layerformats::Kind kind)
+{
+    const QString title = kind == layerformats::Kind::Raster ? "Importer une couche raster"
+                        : kind == layerformats::Kind::City3D ? "Importer une couche 3D (GML, CityGML)"
+                                                             : "Importer une couche vecteur";
+    for (const QString& path : pickLayerFiles(this, title, layerformats::filter(kind)))
+        importLayerFile(path, kind == layerformats::Kind::Raster);
 }
  
+QString MainWindow::layerDisplayName(const QString& id) const
+{
+    for (const Layer& l : m_manager.getLayers())
+        if (l.id == id.toStdString()) return QString::fromStdString(l.name);
+    try {
+        return QString::fromStdString(m_backend.getLayerInfo(static_cast<geoback::LayerId>(id.toUInt())).name);
+    } catch (const std::exception&) {
+        return id;
+    }
+}
+
+// Le backend ne sait pas copier une couche : on réimporte sa source (fichier, GeoTIFF, flux)
+// sous le nom <nom>_duplicate, puis on lui redonne le style et le choix d'extrusion de l'originale.
+void MainWindow::duplicateLayer(const QString& id)
+{
+    const geoback::LayerId source = static_cast<geoback::LayerId>(id.toUInt());
+    geoback::LayerInfo info;
+    try {
+        info = m_backend.getLayerInfo(source);
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, "Dupliquer une couche", QString::fromStdString(e.what()));
+        return;
+    }
+
+    const QString name = layerDisplayName(id);
+
+    MapWidget::Extrusion extrusion;
+    if (ui->mapwidget->extrusion(source, &extrusion)) m_pendingExtrusion = extrusion;
+    m_pendingLayerName = name + "_duplicate";
+
+    // Le backend émet Added pendant importLayer : on repère la nouvelle couche à son identifiant
+    geoback::LayerId copy = geoback::InvalidLayerId;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    try {
+        copy = m_backend.importLayer(info.source);   // -> onBackendLayerAdded (panneau + carte)
+    } catch (const geoback::Error& e) {
+        QApplication::restoreOverrideCursor();
+        QMessageBox::warning(this, "Dupliquer une couche",
+                             QString("Impossible de dupliquer « %1 » :\n%2").arg(name, QString::fromStdString(e.what())));
+    }
+    if (QApplication::overrideCursor()) QApplication::restoreOverrideCursor();
+    m_pendingLayerName.clear();
+    m_pendingExtrusion.reset();
+    if (copy == geoback::InvalidLayerId) return;
+
+    LayerStyle style;
+    if (ui->mapwidget->layerStyle(source, &style)) ui->mapwidget->setLayerStyle(copy, style);
+}
+
 void MainWindow::showFluxDialog()
 {
-    QDialog dlg(this);
-    dlg.setWindowTitle("Importer un flux");
- 
-    auto* type = new QComboBox(&dlg);
-    type->addItems({"WMS", "WMTS", "WFS"});
-    auto* name = new QLineEdit(&dlg);
-    name->setPlaceholderText("Nom de la couche sur le serveur");
-    auto* url = new QLineEdit(&dlg);
-    url->setPlaceholderText("https://…");
- 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
-    buttons->button(QDialogButtonBox::Ok)->setText("Importer");
-    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
- 
-    // Tous les champs sont obligatoires
-    auto updateOk = [=] {
-        buttons->button(QDialogButtonBox::Ok)->setEnabled(
-            !name->text().trimmed().isEmpty() && !url->text().trimmed().isEmpty());
-    };
-    connect(name, &QLineEdit::textChanged, &dlg, updateOk);
-    connect(url,  &QLineEdit::textChanged, &dlg, updateOk);
-    updateOk();
- 
-    auto* form = new QFormLayout(&dlg);
-    form->addRow("Type de flux :", type);
-    form->addRow("Nom de la couche :", name);
-    form->addRow("URL du flux :", url);
-    form->addRow(buttons);
- 
+    FluxImportDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
+
+    // Emprise : la partie visible de la carte, en Lambert-93
+    fluxfetch::Request view;
+    if (!m_fluxRefresher->viewRequest(&view)) {
+        QMessageBox::warning(this, "Import impossible", "La partie visible de la carte n'a pas pu être calculée.");
+        return;
+    }
+    const double* b = view.bbox;
+    // WMS / WMTS : petite image à l'import (rapide), l'image nette arrive ensuite (FluxRefresher)
+    const int w = 256;
+    const int h = std::max(16, static_cast<int>(std::lround(w * (b[3] - b[1]) / (b[2] - b[0]))));
+    const std::string service = dlg.serviceUrl().toString().toStdString();
+    const std::string capabilities = dlg.capabilitiesUrl().toString().toStdString();
+
+    QStringList failures;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    for (const flux::Layer& layer : dlg.selectedLayers()) {
+        const std::string name = layer.name.toStdString();
+        geoback::SourceDescriptor src;
+        switch (dlg.type()) {
+        case flux::Type::Wms:  src = geoback::SourceDescriptor::wms (service, name, b[0], b[1], b[2], b[3], w, h); break;
+        case flux::Type::Wmts: src = geoback::SourceDescriptor::wmts(capabilities, name, b[0], b[1], b[2], b[3], w, h); break;
+        case flux::Type::Wfs:  src = geoback::SourceDescriptor::wfs (service, name, b[0], b[1], b[2], b[3]); break;
+        }
+        m_pendingLayerName = layer.title.isEmpty() ? layer.name : layer.title;
+        try {
+            m_backend.importLayer(src);   // -> onBackendLayerAdded (panneau + carte)
+        } catch (const geoback::Error& e) {
+            failures << QString("%1 : %2").arg(m_pendingLayerName, QString::fromStdString(e.what()));
+        }
+        m_pendingLayerName.clear();
+    }
+    QApplication::restoreOverrideCursor();
+
+    if (!failures.isEmpty())
+        QMessageBox::warning(this, "Import impossible", failures.join("\n\n"));
+}
+
+void MainWindow::setupIntersectionShapefileGML() {
+    gmlIntersect = new BIntersectionShapefileGML(this);
+    gmlIntersect->hide();
  
-    const std::string u = url->text().trimmed().toStdString();
-    const std::string n = name->text().trimmed().toStdString();
-    const double* b = kFluxBBoxL93;
-    geoback::SourceDescriptor src;
-    switch (type->currentIndex()) {
-    case 0:  src = geoback::SourceDescriptor::wms (u, n, b[0], b[1], b[2], b[3]); break;
-    case 1:  src = geoback::SourceDescriptor::wmts(u, n, b[0], b[1], b[2], b[3]); break;
-    default: src = geoback::SourceDescriptor::wfs (u, n, b[0], b[1], b[2], b[3]); break;
-    }
-    try {
-        m_backend.importLayer(src);   // la couche arrive dans le panneau via le listener
-    } catch (const geoback::Error& e) {
-        QMessageBox::warning(this, "Import impossible", QString::fromStdString(e.what()));
-    }
+    // Import du fichier de sortie
+    connect(gmlIntersect, &BIntersectionShapefileGML::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+            
+    connect(ui->comboBox_6, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
+        if (ui->comboBox_6->itemText(index) == "Intersection Shapefile GML"){
+            gmlIntersect->show();
+            gmlIntersect->raise();
+            gmlIntersect->activateWindow();
+        }
+        else{
+            gmlIntersect->hide();
+        }
+    });
 }
  

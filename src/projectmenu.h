@@ -16,6 +16,10 @@ public:
     ProjectMenu(QMainWindow* window, QMenu* menu);
     void setDirty(bool dirty) { m_dirty = dirty; }
 
+signals:
+    void saveFile();
+    void loadFile();
+
 public slots:
     void newProject();
     void openProject();
