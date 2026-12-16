@@ -3,6 +3,7 @@
 #include "layer_prep.h"
 
 #include <QDebug>
+#include <QFileInfo>
 #include <QOpenGLShader>
 #include <QOpenGLShaderProgram>
 #include <QSurfaceFormat>
@@ -19,14 +20,16 @@
 #include <ogr_spatialref.h>
 
 #include "mapselection.h"
+#include "osmbasemap.h"
 #include "selectionmenu.h"
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QInputDialog>
 #include <QMenu>
 #include <QMessageBox>
 #include <QStandardPaths>
 #include "rasterlayers.h"
+
+#include <QLabel>
 #include "layerstyle.h"
 
 #include <algorithm>
@@ -181,6 +184,23 @@ MapWidget::MapWidget(QWidget* parent) : QOpenGLWidget(parent)
     m_rasters = std::make_unique<RasterLayers>(this); // Raster
     m_rasters->setTargetCrs(crs::wktFor(m_viewCrs)); // Raster : même SCR que la vue
 
+    // Fond de carte OSM, sous toutes les couches
+    m_baseMap = new OsmBaseMap(this);
+    m_baseMap->setTargetCrs(crs::wktFor(m_viewCrs));
+    m_osmCredit = new QLabel(QStringLiteral("© les contributeurs d'OpenStreetMap"), this);
+    m_osmCredit->setStyleSheet(QStringLiteral(
+        "QLabel { background: rgba(255, 255, 255, 190); color: #333; padding: 1px 4px; font-size: 10px; }"));
+    m_osmCredit->adjustSize();
+
+    // Vue de départ : la France métropolitaine (en Lambert-93), pour voir le fond de carte
+    // avant le premier import (la première couche importée recadre la vue)
+    if (m_viewCrs == QLatin1String("EPSG:2154")) {
+        view.cx = 660000.0;
+        view.cy = 6600000.0;
+        view.h = 1100000.0;
+        view.w = view.h;
+    }
+
     // Sélection par rectangle : voir mapselection.cpp
     m_selection = new MapSelection(this);
     m_selection->setScreenToWorld([this](double mx, double my, double& wx, double& wy) {
@@ -206,6 +226,7 @@ MapWidget::~MapWidget() {
     if (!isValid()) return; // contexte jamais créé : rien à libérer
     makeCurrent();
     m_rasters->releaseGL(); // Raster
+    m_baseMap->releaseGL(); // fond OSM
     for (GpuLayer& l : m_layers) freeLayer(l);
     freeMesh(m_outline);
     doneCurrent();
@@ -221,6 +242,7 @@ void MapWidget::initializeGL()
     const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     qDebug() << "GL:" << (version ? version : "inconnue");
     m_rasters->initializeGL();                             // Raster
+    m_baseMap->initializeGL();                             // fond OSM
 
     if (!prog.addShaderFromSourceCode(QOpenGLShader::Vertex, vs_src)) {
         qWarning() << "VS ERROR:" << prog.log();
@@ -289,12 +311,18 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     }
 
     // 3D : les Z passent en relatif au sol de la carte, dans l'unité de la carte
-    // (sans cela la caméra coupe les bâtiments, et en degrés ils seraient écrasés)
-    if (m_layers.empty()) m_zRef = prep::altitudeMin(projected);
-    prep::rebaserZ(projected, m_zRef, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
+    // (sans cela la caméra coupe les bâtiments, et en degrés ils seraient écrasés).
+    // GeoJSON extrudable (Z ou colonne « hauteur ») : les hauteurs sont comptées depuis
+    // le sol (z = 0), elles ne sont pas rebasées et ne fixent pas le sol de la carte.
+    const bool extrudable = isExtrudable(id, projected);
+    if (m_layers.empty() && !extrudable) m_zRef = prep::altitudeMin(projected);
+    prep::rebaserZ(projected, extrudable ? 0.0 : m_zRef,
+                   1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
 
+    if (extrudable)
+        m_extruded[id] = prep::extruder(projected, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
     m_projected[id] = std::move(projected);
-    layer.data = &m_projected[id];
+    layer.data = displayedData(id);
 
     // couleur
     static const float palette[][3] = {
@@ -335,6 +363,8 @@ void MapWidget::removeLayer(geoback::LayerId id)
             doneCurrent();
         }
         m_layers.erase(it);
+        m_projected.erase(id);
+        m_extruded.erase(id);
         drawOrderRemove(id);
         m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
@@ -552,6 +582,7 @@ void MapWidget::drawMesh(const GpuMesh& g)
 void MapWidget::paintGL() {
     glClearColor(0.1f, 0.1f, 0.15f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    drawBaseMap(viewMatrix());          // fond OSM : sous tout le reste, n'écrit pas la profondeur
     if (m_rasterVisible)
         m_rasterOverlay.draw(viewMatrix(), view.cx, view.cy);
 
@@ -614,6 +645,7 @@ void MapWidget::paintGL() {
 void MapWidget::resizeGL(int w, int h) {
     if (h <= 0 || view.h <= 0.0) return;
     view.w = view.h * static_cast<double>(w) / static_cast<double>(h);
+    placeOsmCredit();
     emit viewChanged();
 }
 
@@ -1103,14 +1135,16 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
     // 3D : les Z repartent des données d'origine (en mètres) et sont convertis dans l'unité
     // du nouveau système (mètres -> degrés si on passe en lon/lat)
     const double zFactor = 1.0 / prep::metresParUnite(wkt);
-    std::map<int, geoback::VectorData> projected;
+    std::map<int, geoback::VectorData> projected, extruded;
     for (const GpuLayer& l : m_layers) {
         QString layerError;
         if (!projectLayerData(l.id, epsg, projected[l.id], &layerError)) {
             if (error) *error = QStringLiteral("Couche %1 : %2").arg(l.id).arg(layerError);
             return false;
         }
-        prep::rebaserZ(projected[l.id], m_zRef, zFactor);
+        const bool extrudable = m_extruded.count(l.id) > 0;    // même règle que addLayer
+        prep::rebaserZ(projected[l.id], extrudable ? 0.0 : m_zRef, zFactor);
+        if (extrudable) extruded[l.id] = prep::extruder(projected[l.id], zFactor);
     }
 
     // Repères de la vue actuelle, en lat / lon : le centre et les milieux des bords gauche
@@ -1135,11 +1169,13 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
         if (error) *error = rasterError;
         return false;
     }
+    m_baseMap->setTargetCrs(wkt);       // fond OSM : tuiles reprojetées dans le nouveau SCR
 
     // Bascule : nouveau SCR, nouvelles données, renvoi au GPU
     m_viewCrs = epsg;
     setMapCrs(wkt);
     for (auto& entry : projected) m_projected[entry.first] = std::move(entry.second);
+    for (auto& entry : extruded)  m_extruded[entry.first]  = std::move(entry.second);
     if (isValid()) {
         makeCurrent();
         for (GpuLayer& l : m_layers) {
@@ -1320,3 +1356,100 @@ void MapWidget::setRasterVisible(bool v)
     update();
 }
 
+
+// ---------------------------------------------------------------- extrusion GeoJSON (vue 3D)
+
+bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d) const
+{
+    if (!m_backend || d.polygons.empty()) return false;
+    try {
+        const geoback::LayerInfo info = m_backend->getLayerInfo(id);
+        if (info.source.type != geoback::SourceType::File) return false;
+        const QString e = QFileInfo(QString::fromStdString(info.source.location)).suffix().toLower();
+        if (e != QLatin1String("geojson") && e != QLatin1String("json")) return false;
+    } catch (const std::exception&) {
+        return false;
+    }
+    // Extrudable si les sommets ont un Z ou si une colonne « hauteur » / « height » existe
+    return prep::polygonesOntZ(d) || prep::colonneHauteur(d.table) >= 0;
+}
+
+const geoback::VectorData* MapWidget::displayedData(geoback::LayerId id) const
+{
+    if (m_mode3D) {
+        auto e = m_extruded.find(id);
+        if (e != m_extruded.end()) return &e->second;
+    }
+    auto p = m_projected.find(id);
+    return p != m_projected.end() ? &p->second : nullptr;
+}
+
+void MapWidget::set3DMode(bool on)
+{
+    if (on == m_mode3D) return;
+    m_mode3D = on;
+    if (m_extruded.empty()) return;          // aucune couche à extruder : rien ne change
+
+    // Les couches extrudables changent de maillage : renvoi au GPU
+    if (isValid()) makeCurrent();
+    for (GpuLayer& l : m_layers) {
+        if (!m_extruded.count(l.id)) continue;
+        if (isValid()) freeLayer(l);
+        l.data = displayedData(l.id);
+        if (isValid()) upload(l);
+    }
+    if (isValid()) doneCurrent();
+
+    if (m_identifiedLayer != geoback::InvalidLayerId) buildIdentifiedOutline();
+    onSelectionChanged();                    // surbrillance renvoyée dans les nouveaux tampons (+ update)
+}
+
+// ---------------------------------------------------------------- fond de carte OSM
+
+void MapWidget::setBaseMapVisible(bool visible)
+{
+    m_baseMap->setVisible(visible);
+    m_osmCredit->setVisible(visible);
+    update();
+}
+
+bool MapWidget::baseMapVisible() const
+{
+    return m_baseMap->isVisible();
+}
+
+void MapWidget::placeOsmCredit()
+{
+    if (!m_osmCredit) return;
+    m_osmCredit->adjustSize();
+    m_osmCredit->move(width() - m_osmCredit->width() - 2, height() - m_osmCredit->height() - 2);
+}
+
+// Sol visible (points du SCR de la vue) : grille de pixels projetés sur le plan z = 0.
+// Carte inclinée : les points trop lointains (vers l'horizon) sont ramenés à une distance
+// maximale, pour ne pas demander des tuiles jusqu'au bout du monde.
+void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
+{
+    if (!m_baseMap->isVisible() || width() <= 0 || height() <= 0) return;
+
+    const double maxDist = 3.0 * std::max(view.w, view.h);
+    std::vector<std::array<double, 2>> footprint{{view.cx, view.cy}};
+    constexpr int N = 8;
+    for (int j = 0; j <= N; ++j) {
+        for (int i = 0; i <= N; ++i) {
+            double x, y;
+            if (!screenToWorld(width() * i / double(N), height() * j / double(N), x, y)) continue;
+            const double d = std::hypot(x - view.cx, y - view.cy);
+            if (d > maxDist) {
+                x = view.cx + (x - view.cx) * maxDist / d;
+                y = view.cy + (y - view.cy) * maxDist / d;
+            }
+            footprint.push_back({x, y});
+        }
+    }
+
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
+    glDepthMask(GL_TRUE);
+}

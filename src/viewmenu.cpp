@@ -175,6 +175,7 @@ void ViewMenu::apply3DView()
     if (mapWidget != nullptr) {
         const double maxTilt = MapWidget::MaxTilt;   // on ne dépasse pas l'inclinaison maximale
         mapWidget->setTilt(qMin(TILT_3D_DEGREES, maxTilt));
+        mapWidget->set3DMode(true);    // extrusion des GeoJSON avec Z
     }
 }
 
@@ -187,5 +188,10 @@ void ViewMenu::apply2DView()
     BottomBar* bottomBar = m_mainWindow->findChild<BottomBar*>();
     if (bottomBar != nullptr) {
         bottomBar->set3DMode(false);
+    }
+
+    MapWidget* mapWidget = findMapWidget();
+    if (mapWidget != nullptr) {
+        mapWidget->set3DMode(false);   // GeoJSON avec Z : retour à plat
     }
 }
