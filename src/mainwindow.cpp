@@ -431,8 +431,7 @@ void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
         const geoback::LayerId lid = static_cast<geoback::LayerId>(id.toUInt());
         if (m_fluxRefresher->has(lid)) {                 // flux : rechargé s'il réapparaît
             m_fluxRefresher->setLayerVisible(lid, visible);
-        } else if (m_backend.getLayerInfo(lid).kind == geoback::LayerKind::Raster)
-            ui->mapwidget->setRasterVisible(visible);
+        }
     } catch (const std::exception&) {}
 
     qDebug() << "couche" << id << (visible ? "affichée" : "masquée");
@@ -1045,7 +1044,7 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
 
  
         if (info.kind == geoback::LayerKind::Vector)
-            ui->mapwidget->addLayer(id);                    // les rasters sont listés mais pas encore dessinés
+            ui->mapwidget->addLayer(id);                    // les rasters sont ajoutés plus bas
 
         const bool rasterFlux = info.source.type == geoback::SourceType::Wms ||
                                 info.source.type == geoback::SourceType::Wmts;
@@ -1055,13 +1054,13 @@ void MainWindow::onBackendLayerAdded(geoback::LayerId id)
             m_fluxRefresher->addLayer(id, info.source.type == geoback::SourceType::Wmts,
                                       info.source.location, info.source.layerName);
         } else if (info.kind == geoback::LayerKind::Raster) {
-            ui->mapwidget->setRasterImage(rasterToImage(m_backend.getRasterData(id)));
+            ui->mapwidget->addLayer(id);                    // raster : une entrée par couche (RasterLayers)
         }
 
-        // Flux : nom lisible du GetCapabilities plutôt que l'identifiant technique
-        if (!m_pendingFluxTitle.isEmpty()) {
-            m_manager.renameLayer(sid, m_pendingFluxTitle.toStdString());
-            m_layerPanel->renameLayer(QString::fromStdString(sid), m_pendingFluxTitle);
+        // Flux : nom lisible du GetCapabilities ; copie : <nom>_duplicate
+        if (!m_pendingLayerName.isEmpty()) {
+            m_manager.renameLayer(sid, m_pendingLayerName.toStdString());
+            m_layerPanel->renameLayer(QString::fromStdString(sid), m_pendingLayerName);
         }
  
         if (expw && expw->isVisible()) expw->refreshLayers();   // fenêtre d'export à jour
@@ -1140,23 +1139,37 @@ void MainWindow::setupMenuBar()
         if (!id.isEmpty()) expw->openForLayer(static_cast<geoback::LayerId>(id.toUInt()));
     });
     couche->addAction("Dupliquer une couche", this, [this] {
-        // Le backend ne sait pas encore copier une couche (nom prévu : <nom>_duplicate)
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Dupliquer une couche");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) duplicateLayer(id);
     });
     couche->addSeparator();
+    // Même panneau de symbologie que « Symbologie » dans le clic droit sur une couche
     couche->addAction("Gestion de style…", this, [this] {
-        if (!requireCurrentLayer().isEmpty()) notAvailable("Gestion de style");
+        const QString id = requireCurrentLayer();
+        if (!id.isEmpty()) emit m_layerPanel->symbologyChosen(id, layerDisplayName(id));
     });
+    // Copie du style au moment du clic : le collage marche même si la couche source a changé
     couche->addAction("Copier le style", this, [this] {
         const QString id = requireCurrentLayer();
         if (id.isEmpty()) return;
-        m_styleClipboard = id;
+        LayerStyle style;
+        if (ui->mapwidget->layerStyle(static_cast<geoback::LayerId>(id.toUInt()), &style))
+            m_styleClipboard = style;
+        else
+            m_styleClipboard.reset();                // style par défaut
+        m_hasStyleClipboard = true;
         m_pasteStyleAction->setEnabled(true);
+        statusBar()->showMessage(QString("Style de « %1 » copié").arg(layerDisplayName(id)), 5000);
     });
-    // Sans style dans le presse-papier, « Coller le style » ne fait rien (grisé)
+    // Sans style dans le presse-papier, « Coller le style » est grisé
     m_pasteStyleAction = couche->addAction("Coller le style", this, [this] {
-        if (m_styleClipboard.isEmpty() || requireCurrentLayer().isEmpty()) return;
-        notAvailable("Coller le style");
+        if (!m_hasStyleClipboard) return;
+        const QString id = requireCurrentLayer();
+        if (id.isEmpty()) return;
+        const geoback::LayerId target = static_cast<geoback::LayerId>(id.toUInt());
+        if (m_styleClipboard) ui->mapwidget->setLayerStyle(target, *m_styleClipboard);
+        else ui->mapwidget->resetLayerStyle(target);
+        statusBar()->showMessage(QString("Style collé sur « %1 »").arg(layerDisplayName(id)), 5000);
     });
     m_pasteStyleAction->setEnabled(false);
     couche->addSeparator();
@@ -1262,6 +1275,55 @@ void MainWindow::browseAndImportLayer(layerformats::Kind kind)
         importLayerFile(path, kind == layerformats::Kind::Raster);
 }
  
+QString MainWindow::layerDisplayName(const QString& id) const
+{
+    for (const Layer& l : m_manager.getLayers())
+        if (l.id == id.toStdString()) return QString::fromStdString(l.name);
+    try {
+        return QString::fromStdString(m_backend.getLayerInfo(static_cast<geoback::LayerId>(id.toUInt())).name);
+    } catch (const std::exception&) {
+        return id;
+    }
+}
+
+// Le backend ne sait pas copier une couche : on réimporte sa source (fichier, GeoTIFF, flux)
+// sous le nom <nom>_duplicate, puis on lui redonne le style et le choix d'extrusion de l'originale.
+void MainWindow::duplicateLayer(const QString& id)
+{
+    const geoback::LayerId source = static_cast<geoback::LayerId>(id.toUInt());
+    geoback::LayerInfo info;
+    try {
+        info = m_backend.getLayerInfo(source);
+    } catch (const geoback::Error& e) {
+        QMessageBox::warning(this, "Dupliquer une couche", QString::fromStdString(e.what()));
+        return;
+    }
+
+    const QString name = layerDisplayName(id);
+
+    MapWidget::Extrusion extrusion;
+    if (ui->mapwidget->extrusion(source, &extrusion)) m_pendingExtrusion = extrusion;
+    m_pendingLayerName = name + "_duplicate";
+
+    // Le backend émet Added pendant importLayer : on repère la nouvelle couche à son identifiant
+    geoback::LayerId copy = geoback::InvalidLayerId;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    try {
+        copy = m_backend.importLayer(info.source);   // -> onBackendLayerAdded (panneau + carte)
+    } catch (const geoback::Error& e) {
+        QApplication::restoreOverrideCursor();
+        QMessageBox::warning(this, "Dupliquer une couche",
+                             QString("Impossible de dupliquer « %1 » :\n%2").arg(name, QString::fromStdString(e.what())));
+    }
+    if (QApplication::overrideCursor()) QApplication::restoreOverrideCursor();
+    m_pendingLayerName.clear();
+    m_pendingExtrusion.reset();
+    if (copy == geoback::InvalidLayerId) return;
+
+    LayerStyle style;
+    if (ui->mapwidget->layerStyle(source, &style)) ui->mapwidget->setLayerStyle(copy, style);
+}
+
 void MainWindow::showFluxDialog()
 {
     FluxImportDialog dlg(this);
@@ -1290,13 +1352,13 @@ void MainWindow::showFluxDialog()
         case flux::Type::Wmts: src = geoback::SourceDescriptor::wmts(capabilities, name, b[0], b[1], b[2], b[3], w, h); break;
         case flux::Type::Wfs:  src = geoback::SourceDescriptor::wfs (service, name, b[0], b[1], b[2], b[3]); break;
         }
-        m_pendingFluxTitle = layer.title.isEmpty() ? layer.name : layer.title;
+        m_pendingLayerName = layer.title.isEmpty() ? layer.name : layer.title;
         try {
             m_backend.importLayer(src);   // -> onBackendLayerAdded (panneau + carte)
         } catch (const geoback::Error& e) {
-            failures << QString("%1 : %2").arg(m_pendingFluxTitle, QString::fromStdString(e.what()));
+            failures << QString("%1 : %2").arg(m_pendingLayerName, QString::fromStdString(e.what()));
         }
-        m_pendingFluxTitle.clear();
+        m_pendingLayerName.clear();
     }
     QApplication::restoreOverrideCursor();
 
