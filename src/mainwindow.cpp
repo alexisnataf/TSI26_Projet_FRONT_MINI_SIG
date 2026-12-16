@@ -303,6 +303,7 @@ void MainWindow::setupToolBox()
  
     // 1) Le contenu (les deux listes déroulantes) est regroupé dans un widget "corps" qu'on pourra masquer
     m_toolBoxBody = new QWidget;
+    m_toolBoxBody->setObjectName("toolBoxBody");   // repéré par les feuilles de style
     auto* bodyLayout = new QVBoxLayout(m_toolBoxBody);
     bodyLayout->setContentsMargins(0, 0, 0, 0);
     for (QComboBox* combo : {ui->comboBox_4, ui->comboBox_5}) {

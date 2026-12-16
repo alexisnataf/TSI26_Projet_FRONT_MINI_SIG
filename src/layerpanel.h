@@ -37,6 +37,7 @@ signals:
 
 protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
+    void changeEvent(QEvent* event) override;   // changement de thème : recolore les noms
 
 private:
     void toggleAll();

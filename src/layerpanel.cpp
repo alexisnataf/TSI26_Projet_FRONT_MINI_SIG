@@ -41,6 +41,7 @@ LayerPanel::LayerPanel(QWidget* parent) : QWidget(parent)
     header->addWidget(closeBtn);
 
     auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);   // les marges sont celles du cadre « Couches »
     layout->addLayout(header);
     layout->addWidget(m_body);
 
@@ -143,6 +144,14 @@ void LayerPanel::styleItem(QListWidgetItem* item)
     item->setForeground(item->checkState() == Qt::Checked ? palette().text()
                                                           : palette().placeholderText());
     m_updating = wasUpdating;
+}
+
+void LayerPanel::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
+        for (int i = 0; i < m_list->count(); ++i)
+            styleItem(m_list->item(i));
 }
 
 bool LayerPanel::eventFilter(QObject* obj, QEvent* event)

@@ -4,6 +4,8 @@
 #include "geoback/version.hpp"
 #include "qapplication.h"
 #include "mainwindow.h"
+#include "theme.h"
+#include "uitweaks.h"
 
 int main(int argc, char *argv[]) {
     std::cout << "Projet Géomatique TSI26 Front OK" << std::endl;
@@ -19,7 +21,11 @@ int main(int argc, char *argv[]) {
 
     QApplication app(argc, argv);
 
+    theme::init();   // thème clair ou sombre, selon le dernier choix (src/theme.cpp)
+
     MainWindow w;
+    uitweaks::apply(&w);   // petites améliorations de l'interface (src/uitweaks.cpp)
+    theme::addToggleButton(&w);
     w.resize(1024, 551);
     w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements

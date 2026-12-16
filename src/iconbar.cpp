@@ -45,7 +45,7 @@ void IconBar::addButton(const QString &iconPath, const QString &name, void (Icon
 {
     auto *button = new QToolButton(this);
     button->setIcon(QIcon(iconPath));
-    button->setIconSize(QSize(50, 50));
+    button->setIconSize(QSize(36, 36));
     button->setAutoRaise(true);
     button->setToolTip(name);
     if (action) {

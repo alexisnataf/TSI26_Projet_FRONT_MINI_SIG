@@ -42,7 +42,7 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
         colorButton->setFixedSize(20, 20);
         colorButton->setCheckable(true);
         colorButton->setStyleSheet(QString("QToolButton { background-color: %1; border: 1px solid gray; }"
-        "QToolButton:checked { border: 3px solid black; }").arg(paletteColor[i].name()));
+        "QToolButton:checked { border: 3px solid palette(text); }").arg(paletteColor[i].name()));
 
 
     colorfillBGrp->addButton(colorButton, i);
