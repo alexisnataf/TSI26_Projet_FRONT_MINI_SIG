@@ -915,11 +915,28 @@ void MainWindow::saveProject(const QString& path)
     std::vector<Layer> layers = m_manager.getLayers();
     std::vector<std::string> ids;
     std::vector<bool> visible;
-    qDebug()<<ui->mapwidget->viewCrs(); //Récupère le SRC actuel du projet
-    qDebug()<<ui->mapwidget->bearing(); //Récupère la rotation actuelle du projet
-    qDebug()<<ui->mapwidget->tilt(); //Récupère l'inclinaison actuelle du projet
-    qDebug()<<ui->mapwidget->zoomLevel(); //Récupère le zoom actuel 
-    qDebug()<<ui->mapwidget->center(); //Récupère le centre de la carte actuel, probablement à traiter un peu plus avant de le stocker
+    // qDebug()<<ui->mapwidget->viewCrs(); //Récupère le SRC actuel du projet
+    // qDebug()<<ui->mapwidget->bearing(); //Récupère la rotation actuelle du projet
+    // qDebug()<<ui->mapwidget->tilt(); //Récupère l'inclinaison actuelle du projet
+    // qDebug()<<ui->mapwidget->zoomLevel(); //Récupère le zoom actuel 
+    // qDebug()<<ui->mapwidget->center(); //Récupère le centre de la carte actuel, probablement à traiter un peu plus avant de le stocker
+    // ui->mapwidget->setTilt(15.0);
+    // std::string proj;
+    // std::string bearing;
+    // std::string zoom;
+    // std::string center;
+    // std::vector<std::string> camera;
+    // proj = ui->mapwidget->viewCrs().toStdString();
+    // bearing = ui->mapwidget->bearing();
+    // zoom = ui->mapwidget->zoomLevel();
+    // center = ui->mapwidget->center().toString().toStdString();
+    // camera.push_back(proj);
+    // camera.push_back(bearing);
+    // camera.push_back(zoom);
+    // camera.push_back(center);
+    // for (std::string entree : camera){
+    //     qDebug()<<QString::fromStdString(entree);
+    // }
     ///////Probablement plus simple les passe tous dans une sorte de vecteur, soit trouver quelque chose de similaire qui peut stocker plusieurs types
     ///////soit tout convertir en std::string ou quelque chose comme ça
     for (Layer layer : layers){
@@ -936,6 +953,7 @@ void MainWindow::saveProject(const QString& path)
 void MainWindow::loadProject(const QString& path)
 {
     qDebug() << "loadProject appelé:" << path <<"\n";
+    
     
     const std::string p=path.toStdString();
 
