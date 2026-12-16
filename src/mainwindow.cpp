@@ -953,8 +953,10 @@ void MainWindow::saveProject(const QString& path)
 void MainWindow::loadProject(const QString& path)
 {
     qDebug() << "loadProject appelé:" << path <<"\n";
-    
-    
+    std::vector<geoback::LayerInfo> couches = m_backend.listLayers();
+    for (geoback::LayerInfo layer : couches){
+        m_backend.removeLayer(layer.id);
+    }
     const std::string p=path.toStdString();
 
     std::vector<bool> visibles;
