@@ -4,8 +4,15 @@
 #include <ogr_spatialref.h>
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <initializer_list>
+#include <string>
+#include <cstdint>
 #include <limits>
+#include <map>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace prep {
@@ -110,6 +117,136 @@ double metresParUnite(const std::string& wkt)
     if (!lireCrs(wkt, srs)) return 1.0;
     // 111319.49079327357 metres/degres
     return srs.IsGeographic() ? 111319.49079327357 : srs.GetLinearUnits();
+}
+
+bool polygonesOntZ(const geoback::VectorData& d)
+{
+    const std::vector<float>& v = d.polygons.vertices;
+    for (std::size_t i = 2; i < v.size(); i += 3)
+        if (v[i] + d.origin[2] != 0.0) return true;
+    return false;
+}
+
+namespace {
+
+// Colonne dont le nom (sans tenir compte de la casse) est l'un de ceux donnés ; -1 si absente
+int colonne(const geoback::AttributeTable& t, std::initializer_list<const char*> noms)
+{
+    for (std::size_t j = 0; j < t.fields.size(); ++j) {
+        std::string f = t.fields[j];
+        std::transform(f.begin(), f.end(), f.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (const char* n : noms)
+            if (f == n) return static_cast<int>(j);
+    }
+    return -1;
+}
+
+// Valeur numérique de la ligne row, colonne col ; NaN si absente ou illisible
+double valeur(const geoback::AttributeTable& t, std::size_t row, int col)
+{
+    if (col < 0 || row >= t.rows.size() || col >= static_cast<int>(t.rows[row].size()))
+        return std::numeric_limits<double>::quiet_NaN();
+    const std::string& s = t.rows[row][col];
+    try {
+        std::size_t lu = 0;
+        const double v = std::stod(s, &lu);
+        return lu > 0 ? v : std::numeric_limits<double>::quiet_NaN();
+    } catch (...) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+}
+
+}  // namespace
+
+int colonneHauteur(const geoback::AttributeTable& t)
+{
+    return colonne(t, {"hauteur", "height"});
+}
+
+geoback::VectorData extruder(const geoback::VectorData& d, double facteur)
+{
+    geoback::VectorData out = d;            // table, origine, emprise, points et lignes
+    const geoback::Mesh& in = d.polygons;
+    geoback::Mesh& m = out.polygons;        // toit : mêmes sommets, mêmes triangles (z ajusté)
+    const double zOrigine = d.origin[2];    // 0 après rebaserZ
+
+    // Haut et bas de chaque objet, dans l'unité de la carte (NaN : pas d'attribut)
+    const std::size_t n = d.table.rows.size();
+    const int colH = colonneHauteur(d.table);
+    const int colB = colonne(d.table, {"base", "min_height", "hauteur_base"});
+    std::vector<float> haut(n), bas(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const double h = valeur(d.table, i, colH);
+        const double b = valeur(d.table, i, colB);
+        haut[i] = static_cast<float>(h * facteur - zOrigine);
+        bas[i]  = static_cast<float>((std::isnan(b) ? 0.0 : b * facteur) - zOrigine);
+    }
+    auto objet = [&](std::uint32_t v) -> std::uint32_t {
+        return v < in.featureIds.size() ? in.featureIds[v] : 0;
+    };
+    auto sol = [&](std::uint32_t v) {
+        const std::uint32_t f = objet(v);
+        return f < n ? bas[f] : static_cast<float>(-zOrigine);
+    };
+    auto toit = [&](std::uint32_t v) {
+        const std::uint32_t f = objet(v);
+        return f < n && !std::isnan(haut[f]) ? haut[f] : in.vertices[3 * v + 2];
+    };
+
+    // Toit à son altitude
+    for (std::size_t v = 0; v < in.vertices.size() / 3; ++v)
+        m.vertices[3 * v + 2] = toit(static_cast<std::uint32_t>(v));
+
+    auto ajouter = [&m](float x, float y, float z, std::uint32_t feature) {
+        const auto index = static_cast<std::uint32_t>(m.vertices.size() / 3);
+        m.vertices.insert(m.vertices.end(), {x, y, z});
+        m.featureIds.push_back(feature);
+        return index;
+    };
+    auto volume = [&](std::uint32_t v) { return toit(v) > sol(v); };
+
+    // Côtés du contour (et des trous) : arêtes qui n'appartiennent qu'à un seul triangle
+    std::map<std::pair<std::uint32_t, std::uint32_t>, int> aretes;
+    auto cle = [](std::uint32_t a, std::uint32_t b) {
+        return a < b ? std::make_pair(a, b) : std::make_pair(b, a);
+    };
+    for (std::size_t t = 0; t + 2 < in.indices.size(); t += 3)
+        for (int k = 0; k < 3; ++k)
+            ++aretes[cle(in.indices[t + k], in.indices[t + (k + 1) % 3])];
+
+    for (std::size_t t = 0; t + 2 < in.indices.size(); t += 3) {
+        // Volume suspendu (base au-dessus du sol) : face du dessous
+        const std::uint32_t t0 = in.indices[t], t1 = in.indices[t + 1], t2 = in.indices[t + 2];
+        if (volume(t0) && sol(t0) > static_cast<float>(-zOrigine)) {
+            std::uint32_t idx[3];
+            const std::uint32_t tri[3] = {t0, t1, t2};
+            for (int k = 0; k < 3; ++k)
+                idx[k] = ajouter(in.vertices[3 * tri[k]], in.vertices[3 * tri[k] + 1],
+                                 sol(tri[k]), objet(tri[k]));
+            m.indices.insert(m.indices.end(), {idx[0], idx[1], idx[2]});
+        }
+
+        // Murs : un rectangle (2 triangles) par côté, du bas jusqu'au haut.
+        // Sommets propres à chaque mur : l'ombrage les éclaire séparément du toit.
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t a = in.indices[t + k];
+            const std::uint32_t b = in.indices[t + (k + 1) % 3];
+            if (aretes[cle(a, b)] != 1) continue;   // arête intérieure : pas de mur
+            if (!volume(a) && !volume(b)) continue; // polygone plat : pas de mur
+
+            const float ax = in.vertices[3 * a], ay = in.vertices[3 * a + 1];
+            const float bx = in.vertices[3 * b], by = in.vertices[3 * b + 1];
+            const std::uint32_t f = objet(a);
+
+            const std::uint32_t a0 = ajouter(ax, ay, sol(a), f);
+            const std::uint32_t b0 = ajouter(bx, by, sol(b), f);
+            const std::uint32_t b1 = ajouter(bx, by, toit(b), f);
+            const std::uint32_t a1 = ajouter(ax, ay, toit(a), f);
+            m.indices.insert(m.indices.end(), {a0, b0, b1, a0, b1, a1});
+        }
+    }
+    return out;
 }
 
 }  // namespace prep

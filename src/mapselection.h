@@ -51,8 +51,12 @@ public:
     bool onMouseRelease(QMouseEvent* e);
 
     // Sélectionne les éléments qui touchent le rectangle (coordonnées réelles)
-    void select(const std::vector<LayerInput>& layers, double x0, double y0, double x1, double y1);
+    // additive = true : la nouvelle sélection s'ajoute à l'ancienne (Ctrl)
+    void select(const std::vector<LayerInput>& layers, double x0, double y0, double x1, double y1,
+                bool additive = false);
     void clear();
+    void replaceRows(geoback::LayerId id, std::size_t rowCount,
+                     const std::vector<std::size_t>& rows);
     void invert(); // Inverts the selection of the visible layers
     void removeLayer(geoback::LayerId id);
 
@@ -67,6 +71,8 @@ signals:
     void selectionChanged(int count); // nombre d'éléments sélectionnés (toutes couches confondues)
 
 private:
+    void selectAt(const QPoint& p, bool additive);   // simple clic : sélectionne l'objet cliqué
+    int  merge(const std::map<geoback::LayerId, std::vector<char>>& previous);
     QWidget*     m_canvas = nullptr;
     QRubberBand* m_rubber = nullptr;
     bool         m_active = false;
@@ -80,4 +86,4 @@ private:
     std::map<geoback::LayerId, std::vector<char>> m_selected;
 };
 
-#endif 
+#endif

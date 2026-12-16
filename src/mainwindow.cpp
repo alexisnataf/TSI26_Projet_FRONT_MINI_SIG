@@ -40,6 +40,7 @@
 #include "BoxLayerInfo.h"
 #include "rasterimport.h"
 #include "BoxIntersectionShapefileGML.h"
+#include "osmbasemap.h"
  
 #include "layerstyle.h"
 #include "rasterimage.h"
@@ -52,6 +53,7 @@
 #include <QCheckBox>
 #include <QMenu>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QTimer>
 #include <QButtonGroup>
 #include <QMenuBar>
@@ -307,6 +309,10 @@ void MainWindow::setupLayerPanel()
             this, &MainWindow::onLayerContextMenu);
     connect(m_layerPanel, &LayerPanel::layerInfoRequested,
             this, &MainWindow::showLayerInfo);
+
+    // Fond de carte OSM : affiché par défaut, tout en bas du panneau (case = afficher / masquer)
+    m_layerPanel->addBaseLayer(kOsmLayerId, QStringLiteral("Fond OpenStreetMap"),
+                               ui->mapwidget->baseMapVisible());
     ui->groupBox->resize(220, 400);
     //ui->verticalLayoutWidget->setGeometry(0, 30, 220, 370);
  
@@ -421,6 +427,10 @@ void MainWindow::setToolBoxCollapsed(bool collapsed)
  
 void MainWindow::onLayerVisibilityChanged(const QString& id, bool visible)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : pas une couche du backend
+        ui->mapwidget->setBaseMapVisible(visible);
+        return;
+    }
     m_manager.setVisible(id.toStdString(), visible);
     ui->mapwidget->setLayerVisible(static_cast<geoback::LayerId>(id.toUInt()), visible);
     try {
@@ -446,6 +456,13 @@ void MainWindow::onLayerOrderChanged(const QStringList& idsTopToBottom)
  
 void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
 {
+    if (id == kOsmLayerId) {                 // fond de carte : seulement afficher / masquer
+        QMenu menu(this);
+        const bool visible = ui->mapwidget->baseMapVisible();
+        QAction* toggle = menu.addAction(visible ? "Masquer le fond de carte" : "Afficher le fond de carte");
+        if (menu.exec(globalPos) == toggle) m_layerPanel->setCheck(!visible, m_layerPanel->indexOf(id));
+        return;
+    }
     // Nom de la couche, pour les messages
     QString layerName = id;
     for (const Layer& l : m_manager.getLayers())
@@ -461,6 +478,7 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     QMenu menu(this);
     QAction* actSymbology  = menu.addAction("Symbologie");
     QAction* actZoom       = menu.addAction("Zoomer sur la couche");
+    QAction* actRename     = menu.addAction("Renommer la couche…");
     QAction* actAttrTable  = menu.addAction("Ouvrir la table attributaire");
     QAction* actProjection = menu.addAction("Changer la projection");
     QAction* actSelectAttr = menu.addAction("Sélectionner par attribut");
@@ -491,6 +509,15 @@ void MainWindow::onLayerContextMenu(const QString& id, const QPoint& globalPos)
     }
     else if (chosen == actZoom) {
         emit m_layerPanel->zoomToLayerRequested(id);    // -> LayerZoomController -> MapWidget
+    }
+    else if (chosen == actRename) {
+        bool ok = false;
+        const QString newName = QInputDialog::getText(this, "Renommer la couche", "Nouveau nom :",
+                                                      QLineEdit::Normal, layerName, &ok).trimmed();
+        if (ok && !newName.isEmpty()) {
+            m_manager.renameLayer(id.toStdString(), newName.toStdString());
+            m_layerPanel->renameLayer(id, newName);
+        }
     }
 
     else if (chosen == actSymbology) {
@@ -827,6 +854,15 @@ void MainWindow::setupVecteurZoneTampon() {
 void MainWindow::setupVecteurSelectionRayon() {
     vectSelectionRayon = new BVSelectionRayon(this);
     vectSelectionRayon->hide();
+    connect(vectSelectionRayon, &BVSelectionRayon::selectionRequested, this, [this](double radius) {
+        try {
+            ui->mapwidget->selectWithinRadius(radius);
+            vectSelectionRayon->hide();
+        } catch (const geoback::Error& e) {
+            QMessageBox::warning(vectSelectionRayon, tr("Sélection dans un rayon"),
+                                 QString::fromUtf8(e.what()));
+        }
+    });
     connect(ui->comboBox_5, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_5->itemText(index) == "Sélection dans un rayon"){
             vectSelectionRayon->show();
@@ -1161,7 +1197,8 @@ void MainWindow::notAvailable(const QString& feature)
  
 QString MainWindow::requireCurrentLayer()
 {
-    const QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    QString id = m_layerPanel ? m_layerPanel->currentLayerId() : QString();
+    if (id == kOsmLayerId) id.clear();       // le fond de carte n'est pas une couche du projet
     if (id.isEmpty())
         QMessageBox::information(this, "Aucune couche sélectionnée",
                                  "Sélectionnez d'abord une couche dans le panneau des couches.");
@@ -1174,7 +1211,8 @@ void MainWindow::browseAndImportLayer(bool raster)
         ? QFileDialog::getOpenFileName(this, "Importer une couche raster", QString(),
                                        "GeoTIFF (*.tif *.tiff)")
         : QFileDialog::getOpenFileName(this, "Importer une couche vecteur", QString(),
-                                       "Couches vecteur (*.shp *.gpkg);;Shapefile (*.shp);;GeoPackage (*.gpkg)");
+                                       "Couches vecteur (*.shp *.gpkg *.geojson *.json);;Shapefile (*.shp);;"
+                                       "GeoPackage (*.gpkg);;GeoJSON (*.geojson *.json)");
     if (!path.isEmpty()) importLayerFile(path, raster);   // -> backend -> panneau + carte
 }
  
