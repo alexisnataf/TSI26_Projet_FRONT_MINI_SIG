@@ -1,6 +1,9 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "mapwidget.h"
+#include <optional>
+#include "layerformats.h"
 #include "export.h"
 #include <QMainWindow>
 #include <QPoint>
@@ -8,17 +11,17 @@
 #include <QStringList>
 #include "layer_manager.h"
 #include "geoback/layer_manager.h"
-#include "filesimport.h"
 #include "projectsave.h"
 #include "projectload.h"
 class LayerZoomController;
 class BottomReturn;
 class LayerPanel;
+class AttributeTablePanel;
+class FluxRefresher;
 class SymbologyPanel;
 class ResizeGrip;
 class QToolButton;
 class QAction;
-class ImportFilesPanel;
 class SaveProjectPanel;
 class LoadProjectPanel;
 class BRCalculator;
@@ -63,7 +66,6 @@ private:
     void setupLayerPanel();
     void setupToolBox();
     void setToolBoxCollapsed(bool collapsed);
-    void setupImportFiles();
     void importLayerFile(const QString& path, bool raster);
     void setupSaveProject();
     void setupLoadProject();
@@ -100,17 +102,22 @@ private:
     void showTool(QWidget* w);
     void notAvailable(const QString& feature);
     QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
-    void browseAndImportLayer(bool raster);
+    void browseAndImportLayers();                        // tous les formats acceptés
+    void browseAndImportLayer(layerformats::Kind kind);  // une catégorie (menu Couche)
     void showFluxDialog();
 
     Ui::MainWindow *ui;
     LayerPanel *m_layerPanel = nullptr;
+    AttributeTablePanel *m_attrPanel = nullptr;
+    FluxRefresher *m_fluxRefresher = nullptr;     // rechargement des flux WMS / WMTS quand la vue change
+    QString m_pendingFluxTitle;                   // titre (GetCapabilities) du flux en cours d'import
+    // Hauteur choisie dans le panneau 2.5D pour le GeoJSON en cours d'import (cf. importLayerFile)
+    std::optional<MapWidget::Extrusion> m_pendingExtrusion;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)
     QToolButton *m_toolBoxCollapseBtn = nullptr;
     ResizeGrip *m_toolBoxGrip = nullptr;
     bool m_toolBoxCollapsed = false;
     SymbologyPanel *m_symbologyPanel = nullptr;
-    ImportFilesPanel *m_importPanel = nullptr;
     SaveProjectPanel *m_savePanel = nullptr;
     LoadProjectPanel *m_loadPanel = nullptr;
     BRCalculator *rastcalc = nullptr;

@@ -311,13 +311,17 @@ bool MapWidget::addLayer(geoback::LayerId id, QString* error){
     // (sans cela la caméra coupe les bâtiments, et en degrés ils seraient écrasés).
     // GeoJSON extrudable (Z ou colonne « hauteur ») : les hauteurs sont comptées depuis
     // le sol (z = 0), elles ne sont pas rebasées et ne fixent pas le sol de la carte.
-    const bool extrudable = isExtrudable(id, projected);
+    int heightColumn = -1;
+    const bool extrudable = isExtrudable(id, projected, &heightColumn);
     if (m_layers.empty() && !extrudable) m_zRef = prep::altitudeMin(projected);
     prep::rebaserZ(projected, extrudable ? 0.0 : m_zRef,
                    1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
 
-    if (extrudable)
-        m_extruded[id] = prep::extruder(projected, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)));
+    if (extrudable) {
+        m_extrusionColumn[id] = heightColumn;
+        m_extruded[id] = prep::extruder(projected, 1.0 / prep::metresParUnite(crs::wktFor(m_viewCrs)),
+                                        heightColumn);
+    }
     m_projected[id] = std::move(projected);
     layer.data = displayedData(id);
 
@@ -362,6 +366,8 @@ void MapWidget::removeLayer(geoback::LayerId id)
         m_layers.erase(it);
         m_projected.erase(id);
         m_extruded.erase(id);
+        m_extrusionChoice.erase(id);
+        m_extrusionColumn.erase(id);
         drawOrderRemove(id);
         m_selection->removeLayer(id);
         if (selectedLayer == id) { selectedLayer = geoback::InvalidLayerId; selectedId = -1; }
@@ -1147,7 +1153,8 @@ bool MapWidget::setViewCrs(const QString& epsg, QString* error)
         }
         const bool extrudable = m_extruded.count(l.id) > 0;    // même règle que addLayer
         prep::rebaserZ(projected[l.id], extrudable ? 0.0 : m_zRef, zFactor);
-        if (extrudable) extruded[l.id] = prep::extruder(projected[l.id], zFactor);
+        if (extrudable)
+            extruded[l.id] = prep::extruder(projected[l.id], zFactor, m_extrusionColumn[l.id]);
     }
 
     // Repères de la vue actuelle, en lat / lon : le centre et les milieux des bords gauche
@@ -1362,9 +1369,29 @@ void MapWidget::setRasterVisible(bool v)
 
 // ---------------------------------------------------------------- extrusion GeoJSON (vue 3D)
 
-bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d) const
+void MapWidget::setExtrusion(geoback::LayerId id, const Extrusion& extrusion)
 {
+    m_extrusionChoice[id] = extrusion;
+}
+
+bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d, int* column) const
+{
+    *column = -1;
     if (!m_backend || d.polygons.empty()) return false;
+
+    // Choix fait à l'import : il prime sur la détection
+    auto choice = m_extrusionChoice.find(id);
+    if (choice != m_extrusionChoice.end()) {
+        const Extrusion& e = choice->second;
+        if (e.mode == Extrusion::None) return false;
+        if (e.mode == Extrusion::Z) return true;
+        const std::string field = e.field.toStdString();
+        for (std::size_t j = 0; j < d.table.fields.size(); ++j)
+            if (d.table.fields[j] == field) { *column = static_cast<int>(j); return true; }
+        qWarning() << "Champ de hauteur introuvable :" << e.field;
+        return false;
+    }
+
     try {
         const geoback::LayerInfo info = m_backend->getLayerInfo(id);
         if (info.source.type != geoback::SourceType::File) return false;
@@ -1373,8 +1400,9 @@ bool MapWidget::isExtrudable(geoback::LayerId id, const geoback::VectorData& d) 
     } catch (const std::exception&) {
         return false;
     }
-    // Extrudable si les sommets ont un Z ou si une colonne « hauteur » / « height » existe
-    return prep::polygonesOntZ(d) || prep::colonneHauteur(d.table) >= 0;
+    // Sans choix : extrudable si les sommets ont un Z ou si une colonne « hauteur » / « height » existe
+    *column = prep::colonneHauteur(d.table);
+    return prep::polygonesOntZ(d) || *column >= 0;
 }
 
 const geoback::VectorData* MapWidget::displayedData(geoback::LayerId id) const
@@ -1435,6 +1463,15 @@ void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
 {
     if (!m_baseMap->isVisible() || width() <= 0 || height() <= 0) return;
 
+    const std::vector<std::array<double, 2>> footprint = visibleFootprint();
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
+    glDepthMask(GL_TRUE);
+}
+
+std::vector<std::array<double, 2>> MapWidget::visibleFootprint() const
+{
     const double maxDist = 3.0 * std::max(view.w, view.h);
     std::vector<std::array<double, 2>> footprint{{view.cx, view.cy}};
     constexpr int N = 8;
@@ -1450,9 +1487,19 @@ void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
             footprint.push_back({x, y});
         }
     }
+    return footprint;
+}
 
-    glDisable(GL_DEPTH_TEST);
-    glDepthMask(GL_FALSE);
-    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
-    glDepthMask(GL_TRUE);
+bool MapWidget::visibleExtent(double out[4], QSize* pixels) const
+{
+    if (width() <= 0 || height() <= 0) return false;
+    const auto footprint = visibleFootprint();
+    out[0] = out[2] = footprint.front()[0];
+    out[1] = out[3] = footprint.front()[1];
+    for (const auto& p : footprint) {
+        out[0] = std::min(out[0], p[0]);  out[2] = std::max(out[2], p[0]);
+        out[1] = std::min(out[1], p[1]);  out[3] = std::max(out[3], p[1]);
+    }
+    if (pixels) *pixels = QSize(width(), height()) * devicePixelRatioF();
+    return out[2] > out[0] && out[3] > out[1];
 }

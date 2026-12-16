@@ -59,7 +59,7 @@ SymbologyPanel::SymbologyPanel(LayerPanel *layerPanel, MapWidget *mapWidget, QWi
     ///////////////// Layout of layer's stroke ////////////////
     borderGBox = new QGroupBox ("Contour");
     borderGBox->setCheckable(true);
-    borderGBox->setChecked(false);
+    borderGBox->setChecked(true);    // comme le style par défaut : contour noir 1 px
 
     auto *gridBorder= new QGridLayout(borderGBox);
 

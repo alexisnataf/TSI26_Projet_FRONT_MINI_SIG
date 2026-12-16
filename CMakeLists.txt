@@ -29,7 +29,7 @@ target_link_libraries(projet_geomatique PRIVATE geoback)
 
 find_package(Qt5 REQUIRED COMPONENTS
     Core Gui Widgets Positioning Location 
-    OpenGL Network)
+    OpenGL Network Concurrent)
 
 
 find_package(GDAL CONFIG REQUIRED)
@@ -45,7 +45,7 @@ target_link_libraries(projet_geomatique PRIVATE
 target_link_libraries(projet_geomatique PRIVATE
     Qt5::Core Qt5::Gui Qt5::Widgets
     Qt5::Positioning Qt5::Location 
-    Qt5::OpenGL Qt5::Network)
+    Qt5::OpenGL Qt5::Network Qt5::Concurrent)
 
 # Vérification en console du module SCR (src/crs.cpp), sans interface graphique :
 #   ./build/crs_check [fichier.shp]
