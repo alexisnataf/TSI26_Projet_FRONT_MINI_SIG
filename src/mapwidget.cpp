@@ -1,6 +1,7 @@
 #include "mapwidget.h"
 #include "crs.h"
 #include "layer_prep.h"
+#include "layerstyle.h"
 
 #include <QDebug>
 #include <QFileInfo>
@@ -30,8 +31,6 @@
 #include "rasterlayers.h"
 
 #include <QLabel>
-#include "layerstyle.h"
-
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -78,10 +77,8 @@ void main() {
         c = vec3(1.0, 0.72, 0.72);     // entité interrogée : rouge pâle
     else if (vSel != 0u || int(vFeatureId) == uSelectedId)
         c = vec3(1.0, 0.85, 0.2);
-    if (uShade == 1) {
-        vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
-        c *= 0.55 + 0.45 * abs(dot(n, vec3(-0.42, -0.56, 0.71)));
-    }
+    vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    c *= 0.55 + 0.45 * abs(dot(n, vec3(-0.42, -0.56, 0.71)));
     FragColor = vec4(c, 1.0);
 }
 )";
@@ -552,9 +549,9 @@ void MapWidget::freeLayer(GpuLayer& l)
     freeMesh(l.polygons);
     freeMesh(l.lines);
     freeMesh(l.points);
-    l.uploaded = false;
     freeLayerOutline(l.id);
-
+    l.uploaded = false;
+    
 }
 
 void MapWidget::freeMesh(GpuMesh& g)
@@ -622,18 +619,14 @@ void MapWidget::paintGL() {
         glUniform3f(uColor, l.color[0], l.color[1], l.color[2]);
         glUniform1i(uSelectedId, l.id == selectedLayer ? selectedId : -1);
         glUniform1i(uIdentifiedId, l.id == m_identifiedLayer ? m_identifiedId : -1);
-        drawLayerStyled(l);
 
-        // Faces ombrées, légèrement reculées pour laisser passer les lignes devant
         glUniform1i(uShade, 1);
         glEnable(GL_POLYGON_OFFSET_FILL);
         glPolygonOffset(1.0f, 1.0f);
         drawMesh(l.polygons);
         glDisable(GL_POLYGON_OFFSET_FILL);
+        drawLayerStyled(l);
 
-        glUniform1i(uShade, 0);
-        drawMesh(l.lines);
-        drawMesh(l.points);
     }
     glBindVertexArray(0);
     if (progBound) prog.release();
