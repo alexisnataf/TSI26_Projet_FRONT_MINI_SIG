@@ -101,6 +101,7 @@ private:
     void setupMenuBar();
     void showTool(QWidget* w);
     void notAvailable(const QString& feature);
+    void duplicateLayer(const QString& id);         // réimporte la source de la couche : <nom>_duplicate
     QString requireCurrentLayer();                  // id de la couche sélectionnée, ou message + vide
     void browseAndImportLayers();                        // tous les formats acceptés
     void browseAndImportLayer(layerformats::Kind kind);  // une catégorie (menu Couche)
@@ -110,7 +111,7 @@ private:
     LayerPanel *m_layerPanel = nullptr;
     AttributeTablePanel *m_attrPanel = nullptr;
     FluxRefresher *m_fluxRefresher = nullptr;     // rechargement des flux WMS / WMTS quand la vue change
-    QString m_pendingFluxTitle;                   // titre (GetCapabilities) du flux en cours d'import
+    QString m_pendingLayerName;                   // nom à donner à la couche en cours d'import (flux, copie)
     // Hauteur choisie dans le panneau 2.5D pour le GeoJSON en cours d'import (cf. importLayerFile)
     std::optional<MapWidget::Extrusion> m_pendingExtrusion;   // tables attributaires, superposées en bas de la carte
     QWidget *m_toolBoxBody = nullptr;            // contenu de la ToolBox (masqué quand on réduit)

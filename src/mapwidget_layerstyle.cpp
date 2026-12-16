@@ -67,6 +67,14 @@ void MapWidget::setLayerStyle(geoback::LayerId id, const LayerStyle& style)
     update();
 }
 
+bool MapWidget::layerStyle(geoback::LayerId id, LayerStyle* style) const
+{
+    auto it = g_styles.find({this, id});
+    if (it == g_styles.end() || !it->second.userStyle) return false;
+    *style = it->second.style;
+    return true;
+}
+
 // Called by freeLayer() : le contour est lié aux sommets affichés, il doit être refait
 // quand la couche est rechargée sur le GPU (changement de SCR...). Le style, lui, est gardé.
 void MapWidget::freeLayerOutline(geoback::LayerId id)

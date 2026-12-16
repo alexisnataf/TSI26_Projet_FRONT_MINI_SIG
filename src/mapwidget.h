@@ -71,6 +71,8 @@ public:
     void setLayerOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
     void zoomToLayer(geoback::LayerId id);
     void setLayerStyle(geoback::LayerId id, const LayerStyle& style);
+    // Style choisi par l'utilisateur pour la couche ; false si elle a le style par défaut
+    bool layerStyle(geoback::LayerId id, LayerStyle* style) const;
     void refresh();
 
     // SCR de la vue (« EPSG:2154 » par défaut) : toutes les couches sont reprojetées dedans.
@@ -129,6 +131,7 @@ public:
         QString field;                     // mode Field : nom du champ qui donne la hauteur
     };
     void setExtrusion(geoback::LayerId id, const Extrusion& extrusion);   // avant addLayer
+    bool extrusion(geoback::LayerId id, Extrusion* extrusion) const;      // false : pas de choix fait
     bool is3DMode() const { return m_mode3D; }
 
     // Partie visible de la carte : emprise [minX, minY, maxX, maxY] dans le SCR de la vue et taille
