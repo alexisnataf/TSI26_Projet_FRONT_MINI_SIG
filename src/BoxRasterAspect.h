@@ -19,8 +19,8 @@ class QDialogButtonBox;
 
 bool BRAexportRaster(const QString &path);
 
-class BRAspect: public QMainWindow
-{
+class BRAspect: public QMainWindow{
+    Q_OBJECT
 public:
     explicit BRAspect(QWidget *parent = nullptr);
 

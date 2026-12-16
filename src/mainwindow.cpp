@@ -683,6 +683,11 @@ void MainWindow::setupRasterSlope() {
 void MainWindow::setupRasterAspect() {
     rastaspect = new BRAspect(this);
     rastaspect->hide();
+
+    // Import du fichier de sortie
+    connect(rastaspect, &BRAspect::layerFileSelected,
+            this, &MainWindow::importLayerFile);
+
     connect(ui->comboBox_4, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this, [this](int index){
         if (ui->comboBox_4->itemText(index) == "Aspect"){
             rastaspect->show();

@@ -25,7 +25,7 @@
 #include <QGroupBox>
 
 
-bool BRAexportRaster(const QString &path)
+bool BRexportRaster(const QString &path)
 {
     Q_UNUSED(path);
     return false; // pas encore implemente
@@ -142,10 +142,14 @@ BRAspect::BRAspect(QWidget *parent)
 
             const QString outputPath = QDir(outputDirectory).filePath(outputName);
             try {
+                const QString inputPath = editRaster->text();
+                qDebug() << "Chemin reçu:" << inputPath;
+                qDebug() << "CWD:" << QDir::currentPath();
+                qDebug() << "Existe?" << QFileInfo(inputPath).exists();
                 const geoback::LayerId idInput =
                     manager.importLayer(inputPath.toStdString()); // marche avec les raster aussi
                 manager.aspect(idInput, outputPath.toStdString());
-                Q_EMIT layerFileSelected(outputPath, false);
+                Q_EMIT layerFileSelected(outputPath, true);
                 QMessageBox::information(this, "Aspect",
                                             "Le fichier d'intersection a été créé.");
             } catch (const geoback::Error& error) {
@@ -160,7 +164,7 @@ BRAspect::BRAspect(QWidget *parent)
 }
 
 void BRAspect::browseRasterFiles(){
-    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.GeoTIFF)");
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.tif *.tiff *.GeoTIFF)");
     if (!file.isEmpty()){
         rasterfile = file;
         editRaster->setText(file);
@@ -189,7 +193,7 @@ void BRAspect::doExport()
 
     QStringList ok, ko;
     const QString p = QDir(dir).filePath(m_lineEditRaster->text());
-    (BRAexportRaster(p) ? ok : ko) << p;
+    (BRexportRaster(p) ? ok : ko) << p;
 
     QString msg;
     if (!ok.isEmpty()) msg += "Exporté :\n" + ok.join('\n') + "\n";
