@@ -1463,6 +1463,15 @@ void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
 {
     if (!m_baseMap->isVisible() || width() <= 0 || height() <= 0) return;
 
+    const std::vector<std::array<double, 2>> footprint = visibleFootprint();
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
+    glDepthMask(GL_TRUE);
+}
+
+std::vector<std::array<double, 2>> MapWidget::visibleFootprint() const
+{
     const double maxDist = 3.0 * std::max(view.w, view.h);
     std::vector<std::array<double, 2>> footprint{{view.cx, view.cy}};
     constexpr int N = 8;
@@ -1478,9 +1487,19 @@ void MapWidget::drawBaseMap(const QMatrix4x4& mvp)
             footprint.push_back({x, y});
         }
     }
+    return footprint;
+}
 
-    glDisable(GL_DEPTH_TEST);
-    glDepthMask(GL_FALSE);
-    m_baseMap->draw(mvp, view.cx, view.cy, footprint, view.w / width());
-    glDepthMask(GL_TRUE);
+bool MapWidget::visibleExtent(double out[4], QSize* pixels) const
+{
+    if (width() <= 0 || height() <= 0) return false;
+    const auto footprint = visibleFootprint();
+    out[0] = out[2] = footprint.front()[0];
+    out[1] = out[3] = footprint.front()[1];
+    for (const auto& p : footprint) {
+        out[0] = std::min(out[0], p[0]);  out[2] = std::max(out[2], p[0]);
+        out[1] = std::min(out[1], p[1]);  out[3] = std::max(out[3], p[1]);
+    }
+    if (pixels) *pixels = QSize(width(), height()) * devicePixelRatioF();
+    return out[2] > out[0] && out[3] > out[1];
 }

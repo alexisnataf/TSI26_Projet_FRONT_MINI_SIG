@@ -30,6 +30,10 @@ public:
     // (emprise ou système de coordonnées inutilisable) ; un avertissement est alors écrit.
     bool add(geoback::LayerId id, const geoback::RasterData& data);
     bool remove(geoback::LayerId id);                  // false si ce n'est pas un raster connu
+    // Nouvelle image pour un raster déjà affiché (flux rechargé sur une autre emprise) ; même règle
+    // de durée de vie que add(). false si le raster est inconnu ou si la nouvelle image est inutilisable
+    // (l'ancienne reste alors affichée).
+    bool replaceData(geoback::LayerId id, const geoback::RasterData& data);
     bool setVisible(geoback::LayerId id, bool visible);
     // Ordre du panneau : le premier est au-dessus des autres. Les identifiants inconnus sont ignorés.
     void setOrder(const std::vector<geoback::LayerId>& idsTopToBottom);
