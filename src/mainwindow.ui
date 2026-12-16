@@ -242,6 +242,26 @@
                  <string>Intersection Shapefile GML</string>
                 </property>
                </item>
+               <item>
+                <property name="text">
+                 <string>Découper suivant une emprise shapefile</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Indicateurs morphologiques 3D</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Emprise des bâtiments (en .shp)</string>
+                </property>
+               </item>
+               <item>
+                <property name="text">
+                 <string>Fusionner</string>
+                </property>
+               </item>
               </widget>
              </item>
              <item>
