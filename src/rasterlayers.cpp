@@ -9,6 +9,12 @@
 
 #include "rasterutils.h"
 
+namespace {
+// Grille de reprojection d'un raster : kGrid x kGrid cases, 2 triangles chacune (x, y, u, v par sommet)
+constexpr int kGrid = 32;
+constexpr int kMeshFloats = kGrid * kGrid * 6 * 4;
+}
+
 // Un quadrilatère texturé. Même principe que les vecteurs : les sommets sont relatifs à un point
 // proche (uOffset est calculé en double côté processeur), puis la matrice de la carte est appliquée,
 // donc rotation, inclinaison et zoom s'appliquent aux rasters comme au reste.
@@ -93,7 +99,7 @@ bool RasterLayers::setTargetCrs(const std::string& wkt, QString* error)
     m_targetWkt = wkt;
     for (std::size_t i = 0; i < m_entries.size(); ++i) {
         Entry& e = m_entries[i];
-        std::copy(&prepared[i].corners[0][0], &prepared[i].corners[0][0] + 8, &e.corners[0][0]);
+        e.grid = prepared[i].grid;
         std::copy(prepared[i].extent, prepared[i].extent + 4, e.extent);
         e.origin[0] = prepared[i].origin[0];
         e.origin[1] = prepared[i].origin[1];
@@ -102,10 +108,9 @@ bool RasterLayers::setTargetCrs(const std::string& wkt, QString* error)
         m_owner->makeCurrent();
         for (const Entry& e : m_entries) {
             if (!e.uploaded || !e.vbo) continue;
-            float quad[16];
-            fillQuad(e, quad);
+            const std::vector<float> mesh = fillMesh(e);
             glBindBuffer(GL_ARRAY_BUFFER, e.vbo);
-            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(quad), quad);
+            glBufferSubData(GL_ARRAY_BUFFER, 0, mesh.size() * sizeof(float), mesh.data());
         }
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         m_owner->doneCurrent();
@@ -233,9 +238,9 @@ void RasterLayers::setOrder(const std::vector<geoback::LayerId>& idsTopToBottom)
     m_entries = std::move(sorted);
 }
 
-// Emprise du raster dans le système de la carte : on reprojette les 4 coins (comme les vecteurs).
-// L'image est ensuite posée comme un quadrilatère : un raster en degrés, par exemple, devient
-// un trapèze en Lambert 93.
+// Emprise du raster dans le système de la carte : on reprojette une grille de points de l'image
+// (comme le fond OSM). L'image est posée sur cette grille : un raster en degrés, par exemple,
+// devient en Lambert 93 une surface légèrement courbée, et l'intérieur reste bien calé.
 bool RasterLayers::prepare(Entry& e, const std::string& targetWkt) const
 {
     const geoback::RasterData& r = *e.data;
@@ -246,23 +251,30 @@ bool RasterLayers::prepare(Entry& e, const std::string& targetWkt) const
         return false;
     }
 
-    double xs[4] = {ext[0], ext[2], ext[0], ext[2]};    // haut-gauche, haut-droite, bas-gauche, bas-droite
-    double ys[4] = {ext[3], ext[3], ext[1], ext[1]};
-    if (!rasterutils::toCrs(r.crsWkt, targetWkt, xs, ys, 4)) {
+    constexpr int n = kGrid + 1;
+    std::vector<double> xs(n * n), ys(n * n);
+    for (int j = 0; j < n; ++j) {                       // j = 0 : haut de l'image
+        for (int i = 0; i < n; ++i) {
+            xs[j * n + i] = ext[0] + (ext[2] - ext[0]) * i / kGrid;
+            ys[j * n + i] = ext[3] - (ext[3] - ext[1]) * j / kGrid;
+        }
+    }
+    if (!rasterutils::toCrs(r.crsWkt, targetWkt, xs.data(), ys.data(), n * n)) {
         qWarning() << "Raster impossible à reprojeter dans le système de la carte, couche" << e.id;
         return false;
     }
 
     double minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
-    for (int i = 0; i < 4; ++i) {
-        if (!std::isfinite(xs[i]) || !std::isfinite(ys[i])) {
+    e.grid.resize(2 * n * n);
+    for (int k = 0; k < n * n; ++k) {
+        if (!std::isfinite(xs[k]) || !std::isfinite(ys[k])) {
             qWarning() << "Raster hors du domaine de validité du système de la carte, couche" << e.id;
             return false;
         }
-        e.corners[i][0] = xs[i];
-        e.corners[i][1] = ys[i];
-        minX = std::min(minX, xs[i]);  maxX = std::max(maxX, xs[i]);
-        minY = std::min(minY, ys[i]);  maxY = std::max(maxY, ys[i]);
+        e.grid[2 * k] = xs[k];
+        e.grid[2 * k + 1] = ys[k];
+        minX = std::min(minX, xs[k]);  maxX = std::max(maxX, xs[k]);
+        minY = std::min(minY, ys[k]);  maxY = std::max(maxY, ys[k]);
     }
     e.extent[0] = minX;  e.extent[1] = minY;
     e.extent[2] = maxX;  e.extent[3] = maxY;
@@ -304,14 +316,13 @@ void RasterLayers::upload(Entry& e)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    float quad[16];
-    fillQuad(e, quad);
+    const std::vector<float> mesh = fillMesh(e);
 
     glGenVertexArrays(1, &e.vao);
     glGenBuffers(1, &e.vbo);
     glBindVertexArray(e.vao);
     glBindBuffer(GL_ARRAY_BUFFER, e.vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(quad), quad, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, mesh.size() * sizeof(float), mesh.data(), GL_STATIC_DRAW);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
@@ -324,15 +335,25 @@ void RasterLayers::upload(Entry& e)
 
 // Sommets relatifs au centre de l'emprise (précis même avec des coordonnées en Lambert 93).
 // La première ligne de pixels est le HAUT de l'image : v = 0 en haut.
-void RasterLayers::fillQuad(const Entry& e, float quad[16]) const
+std::vector<float> RasterLayers::fillMesh(const Entry& e) const
 {
-    const float uv[4][2] = {{0.f, 0.f}, {1.f, 0.f}, {0.f, 1.f}, {1.f, 1.f}};
-    for (int i = 0; i < 4; ++i) {
-        quad[i * 4]     = static_cast<float>(e.corners[i][0] - e.origin[0]);
-        quad[i * 4 + 1] = static_cast<float>(e.corners[i][1] - e.origin[1]);
-        quad[i * 4 + 2] = uv[i][0];
-        quad[i * 4 + 3] = uv[i][1];
+    constexpr int n = kGrid + 1;
+    std::vector<float> out;
+    out.reserve(kMeshFloats);
+    auto vertex = [&](int i, int j) {
+        const int k = j * n + i;
+        out.push_back(static_cast<float>(e.grid[2 * k] - e.origin[0]));
+        out.push_back(static_cast<float>(e.grid[2 * k + 1] - e.origin[1]));
+        out.push_back(static_cast<float>(i) / kGrid);   // u
+        out.push_back(static_cast<float>(j) / kGrid);   // v (0 en haut)
+    };
+    for (int j = 0; j < kGrid; ++j) {
+        for (int i = 0; i < kGrid; ++i) {               // deux triangles par case
+            vertex(i, j);     vertex(i + 1, j);     vertex(i, j + 1);
+            vertex(i + 1, j); vertex(i + 1, j + 1); vertex(i, j + 1);
+        }
     }
+    return out;
 }
 
 void RasterLayers::freeEntry(Entry& e)
@@ -381,7 +402,7 @@ void RasterLayers::drawEntries(const QMatrix4x4& mvp, double viewCx, double view
                     static_cast<float>(e.origin[1] - viewCy));
         glBindTexture(GL_TEXTURE_2D, e.tex);
         glBindVertexArray(e.vao);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glDrawArrays(GL_TRIANGLES, 0, kMeshFloats / 4);
     }
 
     glBindVertexArray(0);
