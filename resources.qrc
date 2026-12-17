@@ -1,6 +1,7 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/">
+        <file>img/regis_icon.png</file>
         <file>img/save.svg</file>
         <file>img/add_layer.svg</file>
         <file>img/hand.svg</file>
