@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 
+#include "geoback/layer_manager.h"
 
 class QGroupBox;
 class QLineEdit;
@@ -18,8 +19,8 @@ class QDialogButtonBox;
 
 bool BRAexportRaster(const QString &path);
 
-class BRAspect: public QMainWindow
-{
+class BRAspect: public QMainWindow{
+    Q_OBJECT
 public:
     explicit BRAspect(QWidget *parent = nullptr);
 
@@ -38,6 +39,11 @@ private:
     QString rasterfile;
     QRadioButton *radioRaster;
     QLineEdit *editRaster;
+    geoback::LayerManager manager;
+
+signals:
+    // Un fichier a été choisi et validé par « Importer » (raster = GeoTIFF)
+    void layerFileSelected(const QString& path, bool raster);
 };
 
 
