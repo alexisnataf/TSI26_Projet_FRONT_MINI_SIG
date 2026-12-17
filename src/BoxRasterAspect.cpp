@@ -1,5 +1,7 @@
 #include "BoxRasterAspect.h"
 
+#include "geoback/layer_manager.h"
+
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -23,7 +25,7 @@
 #include <QGroupBox>
 
 
-bool BRAexportRaster(const QString &path)
+bool BRexportRaster(const QString &path)
 {
     Q_UNUSED(path);
     return false; // pas encore implemente
@@ -117,13 +119,52 @@ BRAspect::BRAspect(QWidget *parent)
     connect(m_toolButtonBrowse, &QToolButton::clicked,
             this, &BRAspect::browse);
     connect(m_buttonBox, &QDialogButtonBox::accepted,
-            this, &BRAspect::doExport);
+            this, [this]() {
+            const QString inputPath = editRaster->text();
+            const QString outputDirectory = m_lineEditDirectory->text();
+            const QString outputName = m_lineEditRaster->text();
+
+            if (inputPath.isEmpty()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Choisissez les deux fichiers vecteurs.");
+                return;
+            }
+            if (!QDir(outputDirectory).exists()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Le dossier de sortie n'existe pas.");
+                return;
+            }
+            if (outputName.isEmpty()) {
+                QMessageBox::warning(this, "Aspect",
+                                        "Saisissez un nom de fichier de sortie.");
+                return;
+            }
+
+            const QString outputPath = QDir(outputDirectory).filePath(outputName);
+            try {
+                const QString inputPath = editRaster->text();
+                qDebug() << "Chemin reçu:" << inputPath;
+                qDebug() << "CWD:" << QDir::currentPath();
+                qDebug() << "Existe?" << QFileInfo(inputPath).exists();
+                const geoback::LayerId idInput =
+                    manager.importLayer(inputPath.toStdString()); // marche avec les raster aussi
+                manager.aspect(idInput, outputPath.toStdString());
+                Q_EMIT layerFileSelected(outputPath, true);
+                QMessageBox::information(this, "Aspect",
+                                            "Le fichier d'intersection a été créé.");
+            } catch (const geoback::Error& error) {
+                QMessageBox::warning(this, "Aspect",
+                                        QString::fromStdString(error.what()));
+            }
+        });
     connect(m_buttonBox, &QDialogButtonBox::rejected,
             this, &QWidget::close);
+
+    //aspect()
 }
 
 void BRAspect::browseRasterFiles(){
-    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.GeoTIFF)");
+    QString file = QFileDialog::getOpenFileName(this, "Choisir un fichier", QString(), "GeoTIFF (*.tif *.tiff *.GeoTIFF)");
     if (!file.isEmpty()){
         rasterfile = file;
         editRaster->setText(file);
@@ -152,7 +193,7 @@ void BRAspect::doExport()
 
     QStringList ok, ko;
     const QString p = QDir(dir).filePath(m_lineEditRaster->text());
-    (BRAexportRaster(p) ? ok : ko) << p;
+    (BRexportRaster(p) ? ok : ko) << p;
 
     QString msg;
     if (!ok.isEmpty()) msg += "Exporté :\n" + ok.join('\n') + "\n";

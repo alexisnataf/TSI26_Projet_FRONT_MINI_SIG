@@ -126,17 +126,14 @@ BVPlusPetitRect::BVPlusPetitRect(QWidget *parent): QMainWindow(parent){
                 << "outputName=" << outputName;
 
         if (inputPath.isEmpty()) {
-            qDebug() << "[3] inputPath vide → return";
             QMessageBox::warning(this, "PPRect", "Choisissez le fichier vecteur.");
             return;
         }
         if (!QDir(outputDirectory).exists()) {
-            qDebug() << "[4] dossier de sortie inexistant → return";
             QMessageBox::warning(this, "PPRect", "Le dossier de sortie n'existe pas.");
             return;
         }
         if (outputName.isEmpty()) {
-            qDebug() << "[5] outputName vide → return";
             QMessageBox::warning(this, "PPRect", "Saisissez un nom de fichier de sortie.");
             return;
         }
