@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=RéGIS
+Comment=Système d'information géographique (projet TSI26)
+Exec=projet_geomatique
+Icon=regis
+Terminal=false
+Categories=Science;Geography;

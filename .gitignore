@@ -75,3 +75,6 @@ data/
 .qtcreator/
 *.user
 doxygen/
+
+# Paquets .deb générés
+dist/
