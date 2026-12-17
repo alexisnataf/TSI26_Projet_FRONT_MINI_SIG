@@ -17,6 +17,10 @@ FetchContent_MakeAvailable(geoback)
 file(GLOB_RECURSE TSI26_Projet_FRONT_MINI_SIG CONFIGURE_DEPENDS "src/*.cpp" "src/*.h"
     "src/*.ui")
 add_executable(projet_geomatique ${TSI26_Projet_FRONT_MINI_SIG} resources.qrc  )
+# Icône de l'exécutable sous Windows (Explorateur, barre des tâches épinglée)
+if(WIN32)
+    target_sources(projet_geomatique PRIVATE regis.rc)
+endif()
 
 target_include_directories(projet_geomatique PRIVATE ${CMAKE_SOURCE_DIR}/src)
 

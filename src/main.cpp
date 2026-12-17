@@ -3,6 +3,7 @@
 #include "export.h"
 #include "geoback/version.hpp"
 #include "qapplication.h"
+#include <QIcon>
 #include "mainwindow.h"
 #include "theme.h"
 #include "uitweaks.h"
@@ -20,12 +21,16 @@ int main(int argc, char *argv[]) {
     QSurfaceFormat::setDefaultFormat(fmt);
 
     QApplication app(argc, argv);
+    QApplication::setApplicationDisplayName(QStringLiteral("RéGIS"));
+    // Logo RéGIS (img/regis_icon.png, recadré depuis img/RéGIS-transparent.png) : fenêtres et barre des tâches
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/img/regis_icon.png")));
 
     theme::init();   // thème clair ou sombre, selon le dernier choix (src/theme.cpp)
 
     MainWindow w;
     uitweaks::apply(&w);   // petites améliorations de l'interface (src/uitweaks.cpp)
     theme::addToggleButton(&w);
+    w.setWindowTitle(QStringLiteral("RéGIS"));
     w.resize(1024, 551);
     w.show();  // Affiche la fenêtre principale
     return app.exec(); // Lance la boucle d'événements
