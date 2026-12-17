@@ -1,0 +1,381 @@
+/* =====================================================================================
+   Thème CLAIR : proposition pour l'interface du SIG.
+   Sobre, proche des logiciels SIG de bureau ; la carte (fond sombre) reste le centre de l'écran.
+
+   Palette :
+     fond fenêtre   #f4f5f7     panneaux     #ffffff     bordures   #d5d8de
+     texte          #1f2328     texte doux   #5f6672     accent     #1a73e8
+   ===================================================================================== */
+
+/* ---- Base ---------------------------------------------------------------------------- */
+QWidget {
+    background-color: #f4f5f7;
+    color: #1f2328;
+    font-size: 10pt;
+}
+
+QToolTip {
+    background-color: #ffffff;
+    color: #1f2328;
+    border: 1px solid #d5d8de;
+    padding: 4px;
+}
+
+/* ---- Barre de menus et menus ---------------------------------------------------------- */
+QMenuBar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #d5d8de;
+}
+QMenuBar::item {
+    padding: 4px 10px;
+    background: transparent;
+}
+QMenuBar::item:selected {
+    background-color: #e8f0fe;
+    color: #1a73e8;
+    border-radius: 4px;
+}
+
+QMenu {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 5px 24px 5px 12px;
+    border-radius: 4px;
+}
+QMenu::item:selected {
+    background-color: #e8f0fe;
+    color: #1a73e8;
+}
+QMenu::item:disabled {
+    background: transparent;
+    color: #a0a6b0;
+}
+QMenu::separator {
+    height: 1px;
+    background: #e3e5e9;
+    margin: 4px 8px;
+}
+
+/* ---- Panneaux « Couches » et « ToolBox » (QGroupBox du .ui) --------------------------- */
+QGroupBox#groupBox, QGroupBox#groupBox_2 {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    border-radius: 8px;
+    margin-top: 0;
+    padding: 0;
+    font-weight: bold;
+}
+QGroupBox#groupBox *, QGroupBox#groupBox_2 * {
+    font-weight: normal;           /* seul le titre du panneau est en gras */
+}
+/* Le titre est dans le panneau, sur la même ligne que les boutons réduire / fermer */
+QGroupBox#groupBox::title, QGroupBox#groupBox_2::title {
+    subcontrol-origin: padding;
+    subcontrol-position: top left;
+    left: 12px;
+    top: 13px;
+    background: transparent;
+}
+/* Le contenu laisse voir le fond du panneau */
+LayerPanel, LayerPanel > QWidget, QWidget#toolBoxBody {
+    background: transparent;
+}
+
+/* ---- Groupes des boîtes de dialogue (Entrée, Sortie…) -------------------------------- */
+QGroupBox {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    border-radius: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0 4px;
+    color: #5f6672;
+}
+QLabel, QCheckBox, QRadioButton, QSizeGrip {
+    background: transparent;
+}
+
+/* ---- Liste des couches (LayerPanel) --------------------------------------------------- */
+LayerPanel QListWidget {
+    background-color: #ffffff;
+    border: 1px solid #e3e5e9;
+    border-radius: 6px;
+    outline: none;
+}
+LayerPanel QListWidget::item {
+    padding: 5px;
+    border-radius: 4px;
+}
+LayerPanel QListWidget::item:hover {
+    background-color: #f1f3f4;
+}
+LayerPanel QListWidget::item:selected {
+    background-color: #e8f0fe;
+    color: #1a73e8;
+}
+
+/* ---- Barre d'icônes (IconBar) --------------------------------------------------------- */
+IconBar QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px;
+}
+IconBar QToolButton:hover {
+    background-color: #e8eaed;
+}
+IconBar QToolButton:checked {               /* outil actif : navigation, sélection… */
+    background-color: #e8f0fe;
+    border-color: #1a73e8;
+}
+
+IconBar > QFrame {                         /* séparateurs */
+    background-color: #d5d8de;
+    border: none;
+    max-width: 1px;
+    margin: 8px 4px;
+}
+
+/* Bouton thème clair / sombre (cf. src/theme.cpp) */
+QToolButton#themeButton {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    border-radius: 6px;
+    padding: 3px;
+}
+QToolButton#themeButton:hover {
+    border-color: #1a73e8;
+}
+
+/* ---- Boutons -------------------------------------------------------------------------- */
+QPushButton {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    border-radius: 6px;
+    padding: 5px 12px;
+}
+QPushButton:hover {
+    background-color: #f1f3f4;
+    border-color: #1a73e8;
+}
+QPushButton:pressed {
+    background-color: #e8f0fe;
+}
+QPushButton:disabled {
+    color: #a0a6b0;
+}
+
+QPushButton[text="..."] {                /* boutons « parcourir » étroits (30 px) */
+    padding: 5px 2px;
+}
+
+QDialogButtonBox {                         /* OK / Annuler : texte seul */
+    dialogbuttonbox-buttons-have-icons: 0;
+}
+
+QToolButton {
+    border: 1px solid #d5d8de;
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+QToolButton:hover {
+    background-color: #e8eaed;
+}
+
+/* ---- Champs de saisie et listes déroulantes ------------------------------------------- */
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    border-radius: 5px;
+    padding: 3px 6px;
+    selection-background-color: #1a73e8;
+}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+    border-color: #1a73e8;
+}
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+    background-color: #eceef1;
+    color: #a0a6b0;
+}
+
+/* Une fois la bordure redéfinie, Qt ne dessine plus les flèches : on fournit les images */
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+QComboBox::down-arrow {
+    image: url(:/styles/icons/chevron-down-clair.svg);
+    width: 10px;
+    height: 6px;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button,
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    border: none;
+    width: 16px;
+    background: transparent;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #e8eaed;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(:/styles/icons/chevron-up-clair.svg);
+    width: 8px;
+    height: 5px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(:/styles/icons/chevron-down-clair.svg);
+    width: 8px;
+    height: 5px;
+}
+QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    border: 1px solid #d5d8de;
+    selection-background-color: #e8f0fe;
+    selection-color: #1a73e8;
+}
+
+/* ---- Cases à cocher (seules, titres de groupes, liste des couches) -------------------- */
+QCheckBox::indicator, QGroupBox::indicator, LayerPanel QListWidget::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #a0a6b0;
+    border-radius: 3px;
+    background-color: #ffffff;
+}
+QCheckBox::indicator:hover, QGroupBox::indicator:hover, LayerPanel QListWidget::indicator:hover {
+    border-color: #1a73e8;
+}
+QCheckBox::indicator:checked, QGroupBox::indicator:checked,
+LayerPanel QListWidget::indicator:checked {
+    background-color: #1a73e8;
+    border-color: #1a73e8;
+    image: url(:/styles/icons/coche.svg);
+}
+
+/* ---- Tables (table attributaire) ------------------------------------------------------ */
+QTableView, QTableWidget {
+    background-color: #ffffff;
+    alternate-background-color: #f8f9fa;
+    gridline-color: #e3e5e9;
+    selection-background-color: #e8f0fe;
+    selection-color: #1f2328;
+}
+QHeaderView::section {
+    background-color: #f4f5f7;
+    color: #5f6672;
+    border: none;
+    border-right: 1px solid #e3e5e9;
+    border-bottom: 1px solid #d5d8de;
+    padding: 4px;
+    font-weight: bold;
+}
+
+/* ---- Barre d'état et barre inférieure (BottomBar) ------------------------------------- */
+QStatusBar {
+    background-color: #ffffff;
+    border-top: 1px solid #d5d8de;
+    color: #5f6672;
+}
+QStatusBar::item {
+    border: none;
+}
+BottomBar, BottomBar QLabel {
+    background: transparent;
+    color: #5f6672;
+}
+
+/* ---- Barres de défilement fines ------------------------------------------------------- */
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+}
+QScrollBar::handle:vertical {
+    background: #c9cdd3;
+    border-radius: 5px;
+    min-height: 24px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #1a73e8;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    height: 0;
+}
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+}
+QScrollBar::handle:horizontal {
+    background: #c9cdd3;
+    border-radius: 5px;
+    min-width: 24px;
+}
+
+/* ---- Ajouts : lisibilité et repères (voir aussi src/uitweaks.cpp) -------------------- */
+
+/* Cadre autour de la carte (QFrame#mapFrame créé par uitweaks) */
+QFrame#mapFrame {
+    border: 1px solid #c9cdd3;
+    border-radius: 4px;
+    padding: 0px;
+    background-color: #ffffff;
+}
+
+/* Boutons « + » / « - » posés sur la carte */
+MapWidget QPushButton {
+    background-color: rgba(255, 255, 255, 230);
+    color: #1f2328;
+    border: 1px solid #c9cdd3;
+    border-radius: 18px;               /* boutons ronds (36 px, cf. viewmenu.cpp) */
+    font-size: 14pt;
+    font-weight: bold;
+    padding: 0;
+}
+MapWidget QPushButton:hover {
+    border-color: #1a73e8;
+    color: #1a73e8;
+}
+MapWidget QPushButton:pressed {
+    background-color: #1a73e8;
+    color: white;
+}
+
+/* Boutons à bascule (2D / 3D) : le mode actif est mis en avant */
+QPushButton:checked {
+    background-color: #1a73e8;
+    border-color: #1a73e8;
+    color: white;
+    font-weight: bold;
+}
+
+/* Réduire / fermer les panneaux : discrets, « fermer » devient rouge au survol */
+QToolButton[text="–"], QToolButton[text="+"], QToolButton[text="×"] {
+    background: transparent;
+    border: none;
+    min-width: 20px;
+    min-height: 20px;
+    font-weight: bold;
+    color: #5f6672;
+}
+QToolButton[text="–"]:hover, QToolButton[text="+"]:hover {
+    background-color: #e8eaed;
+    color: #1f2328;
+}
+QToolButton[text="×"]:hover {
+    background-color: #e5484d;
+    color: white;
+}
+
+/* Message « Aucune couche » du panneau vide */
+QLabel#emptyLayerHint {
+    background: transparent;
+    color: #5f6672;
+}

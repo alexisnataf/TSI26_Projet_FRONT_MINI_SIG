@@ -13,5 +13,14 @@
         <file>img/return.svg</file>
         <file>img/restore.svg</file>
         <file>img/refresh.svg</file>
+        <file>styles/clair.qss</file>
+        <file>styles/sombre.qss</file>
+        <file>styles/icons/lune.svg</file>
+        <file>styles/icons/soleil.svg</file>
+        <file>styles/icons/coche.svg</file>
+        <file>styles/icons/chevron-down-clair.svg</file>
+        <file>styles/icons/chevron-up-clair.svg</file>
+        <file>styles/icons/chevron-down-sombre.svg</file>
+        <file>styles/icons/chevron-up-sombre.svg</file>
     </qresource>
 </RCC>
