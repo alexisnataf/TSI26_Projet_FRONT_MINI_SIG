@@ -1,3 +1,75 @@
+# RéGIS — Installer et lancer l'application
+
+RéGIS s'installe sur **Ubuntu 24.04** ou **Ubuntu 26.04** (un PC Ubuntu, ou Ubuntu dans WSL sous Windows).
+Aucune compilation n'est nécessaire : l'installateur télécharge tout seul ce dont l'application a besoin (Qt, GDAL, PROJ).
+
+### 1. Connaître sa version d'Ubuntu
+
+```bash
+lsb_release -d
+```
+
+### 2. Télécharger l'installateur
+
+Sur la page [Releases](https://github.com/alexisnataf/TSI26_Projet_FRONT_MINI_SIG/releases) du dépôt, téléchargez le fichier qui correspond à votre version :
+
+| Votre Ubuntu | Fichier à télécharger |
+|---|---|
+| 24.04 | `regis_<version>_ubuntu24.04_amd64.deb` |
+| 26.04 | `regis_<version>_ubuntu26.04_amd64.deb` |
+
+### 3. Installer
+
+Dans un terminal, depuis le dossier où se trouve le fichier (par exemple `~/Téléchargements`) :
+
+```bash
+sudo apt install ./regis_1.0.0_ubuntu24.04_amd64.deb
+```
+
+Le `./` est indispensable : il indique à `apt` qu'il s'agit d'un fichier local.
+
+### 4. Lancer RéGIS
+
+- Ouvrez **RéGIS** depuis le menu des applications, ou
+- tapez `projet_geomatique` dans un terminal.
+
+### Sous Windows (avec WSL)
+
+1. Dans PowerShell : `wsl --install -d Ubuntu-24.04`, puis redémarrez le PC.
+2. Ouvrez « Ubuntu » et copiez l'installateur depuis vos Téléchargements Windows :
+   ```bash
+   cp /mnt/c/Users/<votre_nom>/Downloads/regis_1.0.0_ubuntu24.04_amd64.deb ~
+   sudo apt install ~/regis_1.0.0_ubuntu24.04_amd64.deb
+   ```
+3. RéGIS apparaît dans le menu Démarrer de Windows (dossier « Ubuntu »).
+
+### Mettre à jour ou désinstaller
+
+- **Mettre à jour** : téléchargez le nouvel installateur et relancez `sudo apt install ./regis_....deb`.
+- **Désinstaller** : `sudo apt remove regis`
+
+> Les données d'exemple (`data/`) et la base de données 3D (Docker) ne sont pas incluses dans l'installateur : voir la section « Base de données 3D » plus bas.
+
+---
+
+# Fabriquer l'installateur (développeurs)
+
+Seul Docker est nécessaire. Depuis la racine du dépôt :
+
+```bash
+docker build --target deb --output dist .                                    # Ubuntu 24.04
+docker build --target deb --output dist --build-arg UBUNTU_VERSION=26.04 .   # Ubuntu 26.04
+```
+
+Les installateurs sont créés dans `dist/` (ce dossier n'est pas versionné). Pour les distribuer :
+1. Augmentez la version dans `CMakeLists.txt` : `project(ProjetGeomatique VERSION x.y.z ...)`.
+2. Fabriquez les deux installateurs avec les commandes ci-dessus.
+3. Sur GitHub : **Releases → Draft a new release**, créez un tag `vx.y.z` et joignez les fichiers `.deb` de `dist/`.
+
+`docker build .` (sans `--target`) construit toujours l'image qui lance l'application (CI, `docker compose`).
+
+---
+
 # Les Règles pour tous 
 ## Ubuntu : 
 

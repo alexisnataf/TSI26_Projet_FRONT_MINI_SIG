@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ProjetGeomatique LANGUAGES CXX)
+project(ProjetGeomatique VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -79,3 +79,29 @@ if(MSVC)
 endif()
 target_link_libraries(map_render_check PRIVATE geoback GDAL::GDAL PROJ::proj OpenGL::GL
     Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Positioning Qt5::OpenGL Qt5::Network)
+
+# ---------------------------------------------------------------------------
+# Installateur .deb (Ubuntu) fabriqué avec Docker, depuis la racine du projet :
+#   docker build --target deb --output dist .
+#   sudo apt install ./dist/regis_*.deb     -> installe aussi Qt, GDAL, PROJ
+# RéGIS apparaît ensuite dans le menu des applications.
+# ---------------------------------------------------------------------------
+include(GNUInstallDirs)
+install(TARGETS projet_geomatique RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/regis.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES img/regis_icon.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+    RENAME regis.png)
+
+set(CPACK_GENERATOR "DEB")
+set(CPACK_PACKAGE_NAME "regis")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "RéGIS - système d'information géographique (projet TSI26)")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Equipe TSI26")
+set(CPACK_DEBIAN_PACKAGE_SECTION "science")
+# Dépendances calculées automatiquement à partir des bibliothèques liées (Qt5, GDAL, PROJ...)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+# Chargées à l'exécution, invisibles pour dpkg-shlibdeps : icônes SVG, données PROJ/GDAL
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt5svg5, proj-data, gdal-data")
+include(CPack)
