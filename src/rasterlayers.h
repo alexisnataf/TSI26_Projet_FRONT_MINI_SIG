@@ -65,7 +65,10 @@ private:
         bool   visible  = true;
         bool   uploaded = false;
         double extent[4] = {0, 0, 0, 0};       // boîte englobante dans le système de la carte
-        double corners[4][2] = {};             // haut-gauche, haut-droite, bas-gauche, bas-droite
+        // Grille de (kGrid+1)² points de l'image reprojetés dans le système de la carte, ligne par
+        // ligne depuis le haut (x, y entrelacés). Reprojeter seulement les 4 coins décalait l'intérieur
+        // de l'image : la reprojection n'est pas linéaire (≈ 330 m sur une image de 100 km en 3857).
+        std::vector<double> grid;
         double origin[2] = {0, 0};             // centre de l'emprise : les sommets sont relatifs à lui
         GLuint vao = 0, vbo = 0, tex = 0;
     };
@@ -74,7 +77,7 @@ private:
     const Entry* find(geoback::LayerId id) const;
     bool prepare(Entry& e, const std::string& targetWkt) const;   // emprise + coins dans targetWkt
     void upload(Entry& e);                     // texture + quadrilatère (contexte courant)
-    void fillQuad(const Entry& e, float quad[16]) const;   // sommets du quadrilatère
+    std::vector<float> fillMesh(const Entry& e) const;     // triangles de la grille (x, y, u, v)
     void freeEntry(Entry& e);                  // (contexte courant)
     bool contextReady() const;
     // Dessine tous les rasters (onlyId invalide) ou seulement onlyId

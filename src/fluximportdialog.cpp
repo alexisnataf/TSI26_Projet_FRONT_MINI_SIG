@@ -40,8 +40,8 @@ FluxImportDialog::FluxImportDialog(QWidget* parent)
     m_urlBox = new QComboBox(this);
     m_urlBox->setEditable(true);
     m_urlBox->setInsertPolicy(QComboBox::NoInsert);
-    m_urlBox->addItems({"https://data.geopf.fr/wms-r/wms?", "https://data.geopf.fr/wmts?",
-                        "https://data.geopf.fr/wfs/ows?"});
+    m_urlBox->addItems({"https://data.geopf.fr/wms-r/wms?", "https://data.geopf.fr/wms-v/wms?",
+                        "https://data.geopf.fr/wmts?", "https://data.geopf.fr/wfs/ows?"});
     m_urlBox->setCurrentText(QString());
     m_urlBox->lineEdit()->setPlaceholderText(
         tr("URL du service ou du GetCapabilities, ex. https://data.geopf.fr/wms-r/wms?"));
