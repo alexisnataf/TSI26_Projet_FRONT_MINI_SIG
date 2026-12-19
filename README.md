@@ -66,9 +66,11 @@ Examples of data you can find in this repository:
 
 ## Using RéGIS
  
-![RéGIS](img/main_window.jpg)
+![RéGIS](img/interface_app_2.png)
  
-The interface is in French.
+The interface is in French. The icons of the toolbar, from left to right: 
+
+![Toolbar icons](img/boutons_ReGIS.png)
  
 ### Main functions
  
